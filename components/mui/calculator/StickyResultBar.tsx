@@ -3,6 +3,7 @@
 import { RefObject, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, Paper, Typography } from '@mui/material';
+import { alpha, getContrastRatio, type Theme } from '@mui/material/styles';
 import { KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material';
 import {
   estimateBarRect,
@@ -15,6 +16,15 @@ import {
 
 const subscribeNoop = () => () => {};
 const useIsClient = () => useSyncExternalStore(subscribeNoop, () => true, () => false);
+
+/** contrastText is white even on a light primary, so fall back when it would be unreadable. */
+function onPrimaryInk(theme: Theme): string {
+  const { main, contrastText } = theme.palette.primary;
+  if (getContrastRatio(contrastText, main) >= theme.palette.contrastThreshold) {
+    return contrastText;
+  }
+  return theme.palette.getContrastText(main);
+}
 
 export interface StickyResultBarProps {
   label: string;
@@ -132,55 +142,64 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
       data-sticky-result-bar=""
       elevation={8}
       square
-      sx={{
-        display: { xs: 'flex', sm: 'none' },
-        position: 'fixed',
-        left: 0,
-        right: 0,
-        width: '100%',
-        zIndex: (theme) => theme.zIndex.appBar,
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 2,
-        px: 2.5,
-        border: 'none',
-        color: 'white',
-        cursor: 'pointer',
-        textAlign: 'left',
-        font: 'inherit',
-        background: 'linear-gradient(135deg, #196bc0 0%, #0F4F8F 100%)',
-        transition: 'transform 0.2s ease, visibility 0.2s, top 0.2s ease, bottom 0.2s ease',
-        visibility: show ? 'visible' : 'hidden',
-        WebkitTapHighlightColor: 'transparent',
-        ...(placement === 'top'
-          ? {
-              top: viewportOffset.top,
-              bottom: 'auto',
-              pt: 'calc(10px + env(safe-area-inset-top, 0px))',
-              pb: 1.25,
-              borderBottom: '1px solid',
-              borderBottomColor: 'rgba(255,255,255,0.2)',
-              transform: show ? 'translateY(0)' : 'translateY(-110%)',
-            }
-          : {
-              top: 'auto',
-              bottom: viewportOffset.bottom,
-              pt: 1.25,
-              pb: 'calc(10px + env(safe-area-inset-bottom, 0px))',
-              borderTop: '1px solid',
-              borderTopColor: 'rgba(255,255,255,0.2)',
-              transform: show ? 'translateY(0)' : 'translateY(110%)',
-            }),
-        '&:focus-visible': {
-          outline: '3px solid #FDE047',
-          outlineOffset: -3,
-        },
+      sx={(theme) => {
+        const ink = onPrimaryInk(theme);
+        const hairline = alpha(ink, 0.2);
+        return {
+          display: { xs: 'flex', sm: 'none' },
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          width: '100%',
+          zIndex: theme.zIndex.appBar,
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 2,
+          px: 2.5,
+          border: 'none',
+          color: ink,
+          cursor: 'pointer',
+          textAlign: 'left',
+          font: 'inherit',
+          background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+          transition: 'transform 0.2s ease, visibility 0.2s, top 0.2s ease, bottom 0.2s ease',
+          visibility: show ? 'visible' : 'hidden',
+          WebkitTapHighlightColor: 'transparent',
+          ...(placement === 'top'
+            ? {
+                top: viewportOffset.top,
+                bottom: 'auto',
+                pt: 'calc(10px + env(safe-area-inset-top, 0px))',
+                pb: 1.25,
+                borderBottom: '1px solid',
+                borderBottomColor: hairline,
+                transform: show ? 'translateY(0)' : 'translateY(-110%)',
+              }
+            : {
+                top: 'auto',
+                bottom: viewportOffset.bottom,
+                pt: 1.25,
+                pb: 'calc(10px + env(safe-area-inset-bottom, 0px))',
+                borderTop: '1px solid',
+                borderTopColor: hairline,
+                transform: show ? 'translateY(0)' : 'translateY(110%)',
+              }),
+          '&:focus-visible': {
+            outline: `3px solid ${ink}`,
+            outlineOffset: -3,
+          },
+        };
       }}
     >
       <Box sx={{ minWidth: 0 }}>
         <Typography
           variant="caption"
-          sx={{ display: 'block', color: '#EBF5FF', fontWeight: 500, lineHeight: 1.2 }}
+          sx={(theme) => ({
+            display: 'block',
+            color: alpha(onPrimaryInk(theme), 0.85),
+            fontWeight: 500,
+            lineHeight: 1.2,
+          })}
         >
           {label}
         </Typography>
