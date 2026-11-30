@@ -35,9 +35,21 @@ function parseDate(raw: string | undefined): string | null {
   return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
 }
 
+/**
+ * Freddie Mac quotes every field from 11/17/2022 onward. Strip those quotes
+ * and surrounding whitespace so quoted and unquoted rows share one parse path.
+ */
+function stripCsvField(field: string): string {
+  const trimmed = field.trim();
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 export function parsePmmsCsv(csv: string): MarketRates {
   const lines = csv.trim().split('\n');
-  const header = lines[0].split(',').map((col) => col.trim().toLowerCase());
+  const header = lines[0].split(',').map((col) => stripCsvField(col).toLowerCase());
   const dateIdx = header.indexOf('date');
   const rate30Idx = header.indexOf('pmms30');
   const rate15Idx = header.indexOf('pmms15');
@@ -47,7 +59,7 @@ export function parsePmmsCsv(csv: string): MarketRates {
 
   // Walk backwards to the most recent row with a valid 30-year rate.
   for (let i = lines.length - 1; i > 0; i--) {
-    const cols = lines[i].split(',');
+    const cols = lines[i].split(',').map(stripCsvField);
     const rate30 = parseRate(cols[rate30Idx]);
     const asOf = parseDate(cols[dateIdx]);
     if (rate30 !== null && asOf !== null) {
