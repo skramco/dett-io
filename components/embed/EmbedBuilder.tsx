@@ -61,7 +61,7 @@ const AUDIENCE_ICONS = {
 const FAQ_ITEMS = [
   {
     q: 'Is this really free?',
-    a: 'Yes — embed them, free, forever. No signup, no API key, no usage limits, no watermark beyond the small “Powered by Dett.io” link. Dett.io is owned by Knowe LLC. We are not a lender and we do not take leads.',
+    a: 'Yes — embed them, free, forever. Consumers can use the calculators without signing up. Loan officers who create a page sign up with a business account. No API key, no usage limits, no watermark beyond the small “Powered by Dett.io” link. Dett.io is owned by Knowe LLC. We are not a lender and we do not take leads.',
   },
   {
     q: 'Do I have to credit Dett.io?',
