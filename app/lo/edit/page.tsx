@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { LoEditor } from '@/components/lo/LoEditor';
 import { toLoDraftProfile } from '@/lib/lo/auth/slugClaim';
 import type { LoCalculatorPick } from '@/lib/lo/profile';
+import { confirmLoCheckoutReturn } from '@/lib/stripe/confirmReturn';
+import { stripeCheckoutConfigured } from '@/lib/stripe/env';
 import { getLoSessionUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -12,9 +14,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function LoEditPage() {
+export default async function LoEditPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkout?: string; session_id?: string }>;
+}) {
   const session = await getLoSessionUser();
   if (!session) redirect('/lo/start');
+  const params = await searchParams;
+  const checkoutNotice = params.checkout === 'success' ? 'success' : params.checkout === 'cancel' ? 'cancel' : null;
+  if (checkoutNotice === 'success' && params.session_id) {
+    await confirmLoCheckoutReturn(session.user.id, params.session_id);
+  }
 
   const { data, error } = await session.supabase
     .from('lo_profiles')
@@ -36,5 +47,12 @@ export default async function LoEditPage() {
     sort_order: row.sort_order,
   }));
 
-  return <LoEditor initialProfile={toLoDraftProfile(data)} initialPicks={picks} />;
+  return (
+    <LoEditor
+      initialProfile={toLoDraftProfile(data)}
+      initialPicks={picks}
+      checkoutAvailable={stripeCheckoutConfigured()}
+      checkoutNotice={checkoutNotice}
+    />
+  );
 }

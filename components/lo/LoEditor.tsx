@@ -22,7 +22,12 @@ import {
   publishFieldsFromEditor,
   type LoEditorForm,
 } from '@/lib/lo/editor';
-import { isLoProfileReadyToPublish, loProfilePublishChecklist, type LoCalculatorPick } from '@/lib/lo/profile';
+import {
+  isLoProfileReadyToPublish,
+  loProfilePublishChecklist,
+  loSubscriptionAllowsPublish,
+  type LoCalculatorPick,
+} from '@/lib/lo/profile';
 import { US_LICENSE_STATES } from '@/lib/lo/states';
 import { BRAND_WHITE, brandColorTokens, parseBrandHex } from '@/lib/theme/contrast';
 import { createLoBrowserClient } from '@/lib/supabase/browser';
@@ -32,9 +37,13 @@ const UNAVAILABLE = 'That request did not finish. Try again shortly.';
 export function LoEditor({
   initialProfile,
   initialPicks,
+  checkoutAvailable,
+  checkoutNotice,
 }: {
   initialProfile: LoDraftProfile;
   initialPicks: LoCalculatorPick[];
+  checkoutAvailable: boolean;
+  checkoutNotice: 'success' | 'cancel' | null;
 }) {
   const [profile, setProfile] = useState(initialProfile);
   const [form, setForm] = useState(() => editorFormFromProfile(initialProfile, initialPicks));
@@ -48,11 +57,14 @@ export function LoEditor({
       publishFieldsFromEditor(form, {
         nmls_manually_verified: profile.nmls_manually_verified,
         published: profile.published,
+        billing_exempt: profile.billing_exempt,
+        subscription_status: profile.subscription_status,
       }),
-    [form, profile.nmls_manually_verified, profile.published],
+    [form, profile.nmls_manually_verified, profile.published, profile.billing_exempt, profile.subscription_status],
   );
   const checks = loProfilePublishChecklist(fields, picks);
   const ready = isLoProfileReadyToPublish(fields, picks);
+  const subscriptionActive = loSubscriptionAllowsPublish(profile);
   const tokens = brandColorTokens(form.primary_color || null);
   const colorInvalid = form.primary_color.trim() !== '' && parseBrandHex(form.primary_color) === null;
   const textAdjusted = tokens.text.toLowerCase() !== tokens.color.toLowerCase();
@@ -148,6 +160,29 @@ export function LoEditor({
     }
   }
 
+  async function startCheckout() {
+    setError(null);
+    setSaved(null);
+    setPending(true);
+    try {
+      const response = await fetch('/api/stripe/checkout', { method: 'POST' });
+      const body = (await response.json()) as { ok?: boolean; url?: string; alreadyActive?: boolean; error?: string };
+      if (body.ok && body.url) {
+        window.location.assign(body.url);
+        return;
+      }
+      if (body.ok && body.alreadyActive) {
+        setSaved('Subscription is active. Publish when the checklist is done.');
+        return;
+      }
+      setError(body.error ?? UNAVAILABLE);
+    } catch {
+      setError(UNAVAILABLE);
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function signOut() {
     const supabase = createLoBrowserClient();
     if (supabase) await supabase.auth.signOut();
@@ -184,7 +219,12 @@ export function LoEditor({
               </Typography>
             ))}
           </Stack>
-          {profile.published && !ready ? (
+          {profile.published && !subscriptionActive ? (
+            <Typography variant="body2">
+              The subscription is not active, so visitors see a not-found page. Your preview still works.
+            </Typography>
+          ) : null}
+          {profile.published && subscriptionActive && !ready ? (
             <Typography variant="body2">
               The checklist is incomplete. After you save, visitors see a not-found page until it is complete.
             </Typography>
@@ -360,6 +400,53 @@ export function LoEditor({
         </Stack>
 
         <LoCalculatorPicker slugs={form.calculators} onChange={(calculators) => setField('calculators', calculators)} />
+
+        <Stack spacing={1.5}>
+          <Typography variant="subtitle1" component="h2">
+            Subscription
+          </Typography>
+          {checkoutNotice === 'cancel' ? (
+            <Typography variant="body2">
+              Checkout was canceled. The page stays private until the subscription is active.
+            </Typography>
+          ) : null}
+          {checkoutNotice === 'success' ? (
+            <Typography variant="body2">
+              Stripe checkout finished. Publish when the subscription is active and the checklist is done.
+            </Typography>
+          ) : null}
+          {profile.billing_exempt ? (
+            <Typography variant="body2">This sample page does not need a subscription.</Typography>
+          ) : subscriptionActive ? (
+            <Typography variant="body2">
+              Subscription is active.
+              {profile.published
+                ? ' Visitors can open the page.'
+                : ' Publish when the checklist is done. Visitors see a not-found page until you publish.'}
+            </Typography>
+          ) : (
+            <Typography variant="body2">
+              {profile.published
+                ? 'The subscription is not active, so visitors see a not-found page. Your preview still works.'
+                : 'A subscription is required before visitors can open this page. Payment details are entered on Stripe. You can return here if you leave checkout.'}
+            </Typography>
+          )}
+          {!profile.nmls_manually_verified && !profile.billing_exempt ? (
+            <Typography variant="body2">
+              Checkout opens after NMLS review is verified. The page stays private until then.
+            </Typography>
+          ) : null}
+          {profile.nmls_manually_verified && !subscriptionActive && checkoutAvailable ? (
+            <Button type="button" variant="contained" disabled={pending} onClick={startCheckout}>
+              Continue to Stripe
+            </Button>
+          ) : null}
+          {profile.nmls_manually_verified && !subscriptionActive && !checkoutAvailable ? (
+            <Typography variant="body2">
+              Billing is not available right now. The page stays private until a subscription is active.
+            </Typography>
+          ) : null}
+        </Stack>
 
         {saved ? <Typography variant="body2">{saved}</Typography> : null}
         {error ? (

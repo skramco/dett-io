@@ -166,12 +166,16 @@ CREATE TRIGGER update_calculator_sessions_updated_at
 -- Access review. lo_profiles_lock_owner_fields keeps a signed-in owner from
 -- setting that flag. published defaults to false, so a verified complete
 -- draft stays private until the owner publishes.
+-- A public page also needs billing_exempt (seeded samples) or
+-- subscription_status = 'active'. lo_billing stores the Stripe customer,
+-- subscription, status, and period. Card numbers are not stored.
 -- Automated NMLS Consumer Access lookups and monthly re-checks are step 2.
 -- anon can read only publishable rows.
 -- Sample rows: lib/supabase/seed-lo-profiles.sql
 -- On a database that already has these tables, paste
--- lib/supabase/lo-publish.sql (published flag) and, if the ENG-605 owner
--- policies are missing, lib/supabase/lo-owner-auth.sql.
+-- lib/supabase/lo-billing.sql after lib/supabase/lo-publish.sql.
+-- If the ENG-605 owner policies are missing, also paste
+-- lib/supabase/lo-owner-auth.sql.
 CREATE TABLE IF NOT EXISTS lo_profiles (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
@@ -201,6 +205,12 @@ CREATE TABLE IF NOT EXISTS lo_profiles (
   -- Owner turns this on from the editor. Default false, so a verified
   -- complete draft stays private until they publish.
   published BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Seeded sample pages stay public without a Stripe customer.
+  -- Signed-in owners cannot change this.
+  billing_exempt BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Copy of lo_billing.status. Only 'active' makes a non-exempt page public.
+  -- Signed-in owners cannot change this.
+  subscription_status TEXT,
   -- Auth user who claimed this page. At most one profile per user.
   owner_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   CONSTRAINT lo_profiles_slug_format CHECK (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'),
@@ -216,6 +226,18 @@ CREATE TABLE IF NOT EXISTS lo_profiles (
 -- One auth user owns at most one profile. Unclaimed rows (NULL) may repeat.
 DROP INDEX IF EXISTS lo_profiles_owner_user_id_idx;
 CREATE UNIQUE INDEX IF NOT EXISTS lo_profiles_owner_user_id_key ON lo_profiles (owner_user_id);
+
+-- Databases created before billing get the columns here. Fresh CREATE TABLE
+-- already includes them, so these adds are no-ops there.
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS billing_exempt BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS subscription_status TEXT;
+
+-- Known sample slugs stay public without a Stripe subscription.
+UPDATE public.lo_profiles
+SET billing_exempt = TRUE
+WHERE slug IN ('casey-rivera', 'jordan-hale-draft');
 
 -- Calculators an LO shows, in display order.
 -- calculator_slug must be one of the 16 catalog slugs in lib/embed/catalog.ts
@@ -344,9 +366,38 @@ BEGIN
   END IF;
 END $$;
 
+-- Stripe customer, subscription, and period for one loan officer page.
+-- The webhook writes this with the service role. Owners can read their row.
+-- They cannot insert or update it. Card numbers are not stored.
+-- lo_billing_copy_status copies status onto lo_profiles.subscription_status.
+CREATE TABLE IF NOT EXISTS lo_billing (
+  profile_id UUID PRIMARY KEY REFERENCES lo_profiles(id) ON DELETE CASCADE,
+  owner_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  stripe_customer_id TEXT,
+  stripe_subscription_id TEXT,
+  status TEXT NOT NULL,
+  current_period_start TIMESTAMP WITH TIME ZONE,
+  current_period_end TIMESTAMP WITH TIME ZONE,
+  cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Stripe event.created in unix seconds. Older events do not replace status.
+  last_event_created BIGINT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  CONSTRAINT lo_billing_status_format CHECK (status ~ '^[a-z_]{1,40}$'),
+  CONSTRAINT lo_billing_last_event_nonnegative CHECK (last_event_created >= 0)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS lo_billing_customer_id_key
+  ON lo_billing (stripe_customer_id)
+  WHERE stripe_customer_id IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS lo_billing_subscription_id_key
+  ON lo_billing (stripe_subscription_id)
+  WHERE stripe_subscription_id IS NOT NULL;
+
 -- True only when /lo/<slug> may show this profile to anonymous visitors.
 -- Requires published, manual NMLS verification, required fields, a disclosure
--- line for every licensed state, and Affordability at sort_order 0.
+-- line for every licensed state, Affordability at sort_order 0, and either
+-- billing_exempt (seeded samples) or subscription_status active.
 -- Reads as the function owner so the policies below can call it without
 -- recursing through RLS. Names are schema-qualified; search_path lists public
 -- before pg_temp so a caller temp table cannot shadow these tables.
@@ -362,6 +413,10 @@ AS $$
     FROM public.lo_profiles AS p
     WHERE p.id = target_id
       AND p.published IS TRUE
+      AND (
+        p.billing_exempt IS TRUE
+        OR p.subscription_status = 'active'
+      )
       AND lo_profile_fields_ready(
         p.nmls_manually_verified,
         p.full_name,
@@ -375,6 +430,28 @@ AS $$
       )
       AND lo_profile_has_affordability_first(p.id)
   );
+$$;
+
+-- Copies lo_billing.status onto the profile so the public gate can see it
+-- without exposing the Stripe customer id. Service role writes lo_billing.
+CREATE OR REPLACE FUNCTION lo_billing_copy_status()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    UPDATE public.lo_profiles
+    SET subscription_status = NULL
+    WHERE id = OLD.profile_id;
+    RETURN OLD;
+  END IF;
+  UPDATE public.lo_profiles
+  SET subscription_status = NEW.status
+  WHERE id = NEW.profile_id;
+  RETURN NEW;
+END;
 $$;
 
 ALTER TABLE lo_profiles ENABLE ROW LEVEL SECURITY;
@@ -460,6 +537,16 @@ CREATE POLICY "Owners update own lo profile calculators"
   USING (lo_profile_owned_by_current_user(profile_id))
   WITH CHECK (lo_profile_owned_by_current_user(profile_id));
 
+ALTER TABLE lo_billing ENABLE ROW LEVEL SECURITY;
+
+-- Owners can read their billing status. They cannot write Stripe fields.
+DROP POLICY IF EXISTS "Owners select own lo billing" ON lo_billing;
+CREATE POLICY "Owners select own lo billing"
+  ON lo_billing
+  FOR SELECT
+  TO authenticated
+  USING (owner_user_id = auth.uid());
+
 -- Owners can remove a calculator they turned off. They cannot delete the profile.
 DROP POLICY IF EXISTS "Owners delete own lo profile calculators" ON lo_profile_calculators;
 CREATE POLICY "Owners delete own lo profile calculators"
@@ -486,8 +573,10 @@ END;
 $$;
 
 -- Manual NMLS verification stays an admin flag. Signed-in owners cannot set it.
--- They can set published only when the row is ready. New drafts start unpublished.
--- service_role and the SQL editor (no authenticated JWT) can still set either flag.
+-- They also cannot set billing_exempt or subscription_status.
+-- They can set published only when the row is ready and the subscription is
+-- active (or the row is a billing-exempt sample). New drafts start unpublished.
+-- service_role and the SQL editor (no authenticated JWT) can still set these.
 -- Automated NMLS checks are step 2.
 CREATE OR REPLACE FUNCTION lo_profiles_lock_owner_fields()
 RETURNS TRIGGER
@@ -501,9 +590,13 @@ BEGIN
       NEW.owner_user_id := auth.uid();
       NEW.nmls_manually_verified := FALSE;
       NEW.published := FALSE;
+      NEW.billing_exempt := FALSE;
+      NEW.subscription_status := NULL;
     ELSE
       NEW.owner_user_id := OLD.owner_user_id;
       NEW.nmls_manually_verified := OLD.nmls_manually_verified;
+      NEW.billing_exempt := OLD.billing_exempt;
+      NEW.subscription_status := OLD.subscription_status;
       IF NEW.published IS TRUE AND OLD.published IS DISTINCT FROM TRUE THEN
         IF NOT lo_profile_fields_ready(
           NEW.nmls_manually_verified,
@@ -515,7 +608,11 @@ BEGIN
           NEW.phone,
           NEW.licensed_states,
           NEW.state_disclosures
-        ) OR NOT lo_profile_has_affordability_first(NEW.id) THEN
+        ) OR NOT lo_profile_has_affordability_first(NEW.id)
+          OR NOT (
+            NEW.billing_exempt IS TRUE
+            OR NEW.subscription_status = 'active'
+          ) THEN
           RAISE EXCEPTION 'This page is not ready to publish'
             USING ERRCODE = '42501';
         END IF;
@@ -534,6 +631,9 @@ GRANT SELECT ON TABLE lo_profile_calculators TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE lo_profile_calculators TO authenticated;
 GRANT ALL ON TABLE lo_profiles TO service_role;
 GRANT ALL ON TABLE lo_profile_calculators TO service_role;
+REVOKE ALL ON TABLE lo_billing FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE lo_billing TO authenticated;
+GRANT ALL ON TABLE lo_billing TO service_role;
 
 REVOKE ALL ON FUNCTION lo_profile_fields_ready(BOOLEAN, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT[], JSONB) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_profile_fields_ready(BOOLEAN, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT[], JSONB) TO anon, authenticated, service_role;
@@ -547,6 +647,8 @@ REVOKE ALL ON FUNCTION lo_profiles_lock_owner_fields() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_profiles_lock_owner_fields() TO authenticated, service_role;
 REVOKE ALL ON FUNCTION lo_profile_calculators_keep_affordability() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_profile_calculators_keep_affordability() TO authenticated, service_role;
+REVOKE ALL ON FUNCTION lo_billing_copy_status() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_billing_copy_status() TO service_role;
 
 DROP TRIGGER IF EXISTS update_lo_profiles_updated_at ON lo_profiles;
 CREATE TRIGGER update_lo_profiles_updated_at
@@ -565,6 +667,18 @@ CREATE TRIGGER lo_profile_calculators_keep_affordability
   BEFORE DELETE ON lo_profile_calculators
   FOR EACH ROW
   EXECUTE FUNCTION lo_profile_calculators_keep_affordability();
+
+DROP TRIGGER IF EXISTS update_lo_billing_updated_at ON lo_billing;
+CREATE TRIGGER update_lo_billing_updated_at
+  BEFORE UPDATE ON lo_billing
+  FOR EACH ROW
+  EXECUTE FUNCTION update_updated_at_column();
+
+DROP TRIGGER IF EXISTS lo_billing_copy_status ON lo_billing;
+CREATE TRIGGER lo_billing_copy_status
+  AFTER INSERT OR UPDATE OR DELETE ON lo_billing
+  FOR EACH ROW
+  EXECUTE FUNCTION lo_billing_copy_status();
 
 -- Send times and failed-attempt counts for loan officer email codes.
 -- The code itself stays in Supabase Auth. This is not an OTP table.

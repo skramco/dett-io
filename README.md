@@ -91,11 +91,13 @@ The property-facts tables are at the bottom of `lib/supabase/schema.sql`. A norm
 
 ### Loan officer sign-in
 
-Loan officers sign in at `/lo/start` with a 6-digit email code or Google. There is no password field. After sign-in they claim one page slug at `/lo/claim` and edit the draft at `/lo/edit`. The owner can preview that draft at `/lo/<slug>`. Everyone else still gets a not-found page until the profile is verified, complete, and published.
+Loan officers sign in at `/lo/start` with a 6-digit email code or Google. There is no password field. After sign-in they claim one page slug at `/lo/claim` and edit the draft at `/lo/edit`. The owner can preview that draft at `/lo/<slug>`. Everyone else still gets a not-found page until the profile is verified, complete, published, and the subscription is active. Seeded sample pages stay public without a Stripe customer.
 
-`nmls_manually_verified` stays an admin flag. The editor shows pending or verified and does not let the loan officer set it. Publish stays off until that flag is true and the required fields, state disclosures, and Affordability-first picks are in place. Unpublish hides the page again. Calculator results stay estimates. The editor does not promise rates, approvals, or closing times.
+`nmls_manually_verified` stays an admin flag. The editor shows pending or verified and does not let the loan officer set it. Publish stays off until that flag is true, the required fields, state disclosures, and Affordability-first picks are in place, and the subscription is active. Unpublish hides the page again. A lapsed or canceled subscription hides the public page until it is active again. The owner can still preview it. Calculator results stay estimates. The editor does not promise rates, approvals, or closing times.
 
 On a database that already has `lo_profiles`, paste `lib/supabase/lo-publish.sql` into the Supabase SQL editor. It is safe to run more than once. It adds `published` (default false). On its first run it marks rows that were already public as published, so seeded `casey-rivera` stays public. `jordan-hale-draft` stays hidden. If the ENG-605 owner policies are not there yet, paste `lib/supabase/lo-owner-auth.sql` after `lo-publish.sql`. To mark a loan officer verified after NMLS Consumer Access review, uncomment the `UPDATE` at the bottom of `lo-publish.sql`, set the slug, and run that statement on its own. The loan officer still has to click Publish.
+
+Then paste `lib/supabase/lo-billing.sql`. It is safe to run more than once. It adds the billing columns and `lo_billing`. It marks `casey-rivera` and `jordan-hale-draft` billing-exempt so those samples do not need a Stripe customer. `jordan-hale-draft` stays hidden. Re-running `lo-publish.sql` restores the older publish rule. Paste `lo-billing.sql` again after that.
 
 Netlify environment variables (never commit the values):
 
@@ -103,6 +105,10 @@ Netlify environment variables (never commit the values):
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY` (server only; the email-code route uses it to ask Supabase Auth for the code)
 - `RESEND_API_KEY` (server only; the code is mailed from `Dett <noreply@dett.io>`)
+- `STRIPE_SECRET_KEY` (server only)
+- `STRIPE_WEBHOOK_SECRET` (server only)
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+- `STRIPE_PRICE_ID` (server only; the Stripe Price id, not an amount)
 
 Supabase Auth settings (manual, not in code):
 
@@ -113,6 +119,24 @@ Supabase Auth settings (manual, not in code):
    - `https://dett.io/lo/auth/callback`
    - `http://localhost:3000/lo/auth/callback`
    - `https://*.netlify.app/lo/auth/callback` (or each preview origin, if the project does not accept a wildcard)
+
+### Loan officer billing (Stripe)
+
+After NMLS review is verified, the editor can open Stripe Checkout for one subscription. The Price id comes from `STRIPE_PRICE_ID`, so the amount can change in the Stripe Dashboard without a code change. Card numbers are entered on Stripe Checkout. This app has no card fields. Checkout success and cancel both return to `/lo/edit`. Publish stays off until the subscription status is `active`. If the subscription lapses, the public page is not found until it is active again. The owner preview still works.
+
+When the Stripe env vars are missing, checkout responds that billing is not available and does not crash. The public sample pages stay readable.
+
+Stripe Dashboard setup (do this in Stripe, then put only the ids and keys in Netlify):
+
+1. Create one Product and one recurring Price. Leave the amount and interval in Stripe. Copy the Price id (`price_...`) into the Netlify env var `STRIPE_PRICE_ID`.
+2. Developers, API keys. Put the secret key in `STRIPE_SECRET_KEY` and the publishable key in `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`. The publishable key is not used to collect card data.
+3. Developers, Webhooks, Add endpoint.
+   - Endpoint URL: `https://dett.io/api/stripe/webhook`
+   - Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+   - Copy the signing secret into `STRIPE_WEBHOOK_SECRET`
+4. A preview deploy needs its own endpoint (`https://<deploy-name>.netlify.app/api/stripe/webhook`) and its own signing secret if you want webhooks there. Production uses the `https://dett.io` endpoint above.
+
+Canceling or marking a subscription past due in the Stripe Dashboard sends `customer.subscription.updated` or `customer.subscription.deleted`. That takes the public page down. A Customer Portal for self-serve cancel can be added later. Do not put key values in the repo or in chat.
 
 ### Email Setup (Resend)
 
@@ -200,8 +224,12 @@ Each calculator returns a `CalculatorResult` with:
    - `RENTCAST_API_KEY` (server-only; property facts)
    - `SUPABASE_SERVICE_ROLE_KEY` (server only; property-facts cache and loan officer email codes)
    - `RESEND_API_KEY` (server only)
+   - `STRIPE_SECRET_KEY` (server only)
+   - `STRIPE_WEBHOOK_SECRET` (server only)
+   - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+   - `STRIPE_PRICE_ID` (server only; Stripe Price id)
 
-Google OAuth client secrets go in Supabase Auth settings, not in Netlify. See "Loan officer sign-in" above.
+Google OAuth client secrets go in Supabase Auth settings, not in Netlify. Stripe key values stay in Netlify env vars. See "Loan officer sign-in" and "Loan officer billing (Stripe)" above.
 5. Deploy!
 
 Netlify will automatically:

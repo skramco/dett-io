@@ -50,6 +50,8 @@ function draft(overrides: Partial<LoDraftProfile> = {}): LoDraftProfile {
     equal_housing_variant: 'opportunity',
     nmls_manually_verified: true,
     published: false,
+    billing_exempt: false,
+    subscription_status: 'active',
     ...overrides,
   };
 }
@@ -213,6 +215,8 @@ describe('verify then publish', () => {
     const fields = publishFieldsFromEditor(editorFormFromProfile(pending, readyPicks), {
       nmls_manually_verified: false,
       published: false,
+      billing_exempt: pending.billing_exempt,
+      subscription_status: pending.subscription_status,
     });
     expect(isLoProfileReadyToPublish(fields, readyPicks)).toBe(false);
     expect(loProfilePublishChecklist(fields, readyPicks).find((item) => item.id === 'nmls')?.met).toBe(false);
@@ -233,7 +237,12 @@ describe('verify then publish', () => {
     expect(
       isLoProfilePublishable(
         {
-          ...publishFieldsFromEditor(form, { nmls_manually_verified: true, published: true }),
+          ...publishFieldsFromEditor(form, {
+            nmls_manually_verified: true,
+            published: true,
+            billing_exempt: false,
+            subscription_status: 'active',
+          }),
         },
         readyPicks,
       ),
@@ -243,6 +252,27 @@ describe('verify then publish', () => {
     expect(hidden.status).toBe(200);
     expect(memory.saved()?.published).toBe(false);
     expect(memory.saved()?.nmls_manually_verified).toBe(true);
+
+    const lapsed = await setLoPublished(
+      'user-1',
+      { published: true },
+      memoryStore(draft({ subscription_status: 'canceled' }), readyPicks).store,
+    );
+    expect(lapsed.status).toBe(400);
+    if (lapsed.body.ok) throw new Error('expected publish to stay off');
+    expect(lapsed.body.error).toMatch(/subscription/i);
+
+    const unpaid = await setLoPublished(
+      'user-1',
+      { published: true },
+      memoryStore(draft({ subscription_status: null }), readyPicks).store,
+    );
+    expect(unpaid.status).toBe(400);
+
+    const sample = memoryStore(draft({ billing_exempt: true, subscription_status: null }), readyPicks);
+    const samplePublished = await setLoPublished('user-1', { published: true }, sample.store);
+    expect(samplePublished.status).toBe(200);
+    expect(sample.saved()?.published).toBe(true);
   });
 
   it('does not let the editor body set verification or publish', () => {
@@ -260,6 +290,8 @@ describe('verify then publish', () => {
       <LoEditor
         initialProfile={draft({ nmls_manually_verified: false, full_name: null, phone: null })}
         initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
+        checkoutAvailable={false}
+        checkoutNotice={null}
       />,
     );
     expect(html).toContain('NMLS pending review');
@@ -271,6 +303,29 @@ describe('verify then publish', () => {
     expect(html.toLowerCase()).not.toContain('guaranteed');
     expect(html.toLowerCase()).not.toContain('you are approved');
     expect(html.toLowerCase()).not.toContain('will close');
+    expect(html).toContain('Checkout opens after NMLS review is verified');
+    expect(html).not.toContain('Continue to Stripe');
+  });
+
+  it('offers hosted checkout and keeps card fields off the page', () => {
+    const html = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={draft({ subscription_status: null })}
+        initialPicks={readyPicks}
+        checkoutAvailable
+        checkoutNotice="cancel"
+      />,
+    );
+    expect(html).toContain('Continue to Stripe');
+    expect(html).toContain('Payment details are entered on Stripe');
+    expect(html).toContain('Checkout was canceled');
+    expect(html.toLowerCase()).not.toContain('card number');
+    expect(html.toLowerCase()).not.toContain('cvc');
+    expect(html.toLowerCase()).not.toContain('cvv');
+    expect(html).not.toContain('CardElement');
+    const publish = html.indexOf('>Publish<');
+    const button = html.slice(Math.max(0, publish - 180), publish);
+    expect(button).toContain('disabled');
   });
 
   it('keeps the public rule and the admin flag in the pasteable SQL', () => {

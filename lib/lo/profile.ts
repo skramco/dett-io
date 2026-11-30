@@ -5,6 +5,8 @@ import type { Json } from '../supabase/types';
  * Publish rule for /lo/<slug>. Mirrors lo_profile_is_publishable() in
  * lib/supabase/schema.sql. nmls_manually_verified is an admin flag.
  * published is a separate owner action and defaults to false.
+ * A non-exempt page also needs subscription_status active.
+ * Seeded samples set billing_exempt and stay public without Stripe.
  * Automated NMLS Consumer Access lookups are a later step.
  */
 export const AFFORDABILITY_CALCULATOR_SLUG = 'affordability';
@@ -23,6 +25,10 @@ export interface LoProfilePublishFields {
   nmls_manually_verified: boolean;
   /** Owner action. A verified complete draft stays private until this is true. */
   published: boolean;
+  /** Seeded sample pages stay public without a Stripe subscription. */
+  billing_exempt: boolean;
+  /** Stripe subscription status. Only `active` publishes a non-exempt page. */
+  subscription_status: string | null;
   full_name: string | null;
   individual_nmls_id: string | null;
   company_legal_name: string | null;
@@ -31,6 +37,14 @@ export interface LoProfilePublishFields {
   phone: string | null;
   licensed_states: readonly string[] | null;
   state_disclosures: Json;
+}
+
+/** Active Stripe subscription, or a seeded sample that does not bill. */
+export function loSubscriptionAllowsPublish(profile: {
+  billing_exempt: boolean;
+  subscription_status: string | null;
+}): boolean {
+  return profile.billing_exempt === true || profile.subscription_status === 'active';
 }
 
 export interface PublishChecklistItem {
@@ -103,12 +117,17 @@ export function loProfilePublishChecklist(
       label: 'Affordability stays first',
       met: picksIncludeAffordabilityFirst(picks),
     },
+    {
+      id: 'subscription',
+      label: 'Subscription is active',
+      met: loSubscriptionAllowsPublish(profile),
+    },
   ];
 }
 
 /**
- * Verification, required fields, disclosures, and Affordability.
- * Does not look at the published flag.
+ * Verification, required fields, disclosures, Affordability, and an active
+ * subscription (or billing_exempt). Does not look at the published flag.
  */
 export function isLoProfileReadyToPublish(
   profile: LoProfilePublishFields,

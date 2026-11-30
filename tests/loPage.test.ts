@@ -27,6 +27,8 @@ function profile(overrides: Partial<LoProfileHeaderSource> = {}): LoProfileHeade
   return {
     nmls_manually_verified: true,
     published: true,
+    billing_exempt: true,
+    subscription_status: null,
     full_name: 'Casey Rivera',
     photo_url: null,
     tagline: 'Sample loan officer page. Not a real originator.',
@@ -70,6 +72,8 @@ function row(overrides: Partial<LoProfileRow> = {}): LoProfileRow {
     equal_housing_variant: 'opportunity',
     nmls_manually_verified: source.nmls_manually_verified,
     published: source.published,
+    billing_exempt: source.billing_exempt,
+    subscription_status: source.subscription_status,
     owner_user_id: null,
     ...overrides,
   };
@@ -167,6 +171,28 @@ describe('loan officer page display', () => {
     }));
     await expect(fetchPublishableLoProfile('casey-rivera', unpublished)).resolves.toBeNull();
     expect(toPublicLoProfile(profile({ published: false }))).toBeNull();
+
+    const lapsed = vi.fn(async () => ({
+      data: row({
+        slug: 'paid-lo',
+        billing_exempt: false,
+        subscription_status: 'past_due',
+        owner_user_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      }),
+      error: null,
+    }));
+    await expect(fetchPublishableLoProfile('paid-lo', lapsed)).resolves.toBeNull();
+    expect(toPublicLoProfile(profile({ billing_exempt: false, subscription_status: 'canceled' }))).toBeNull();
+    expect(toPublicLoProfile(profile({ billing_exempt: false, subscription_status: null }))).toBeNull();
+
+    const active = vi.fn(async () => ({
+      data: row({ slug: 'paid-lo', billing_exempt: false, subscription_status: 'active' }),
+      error: null,
+    }));
+    await expect(fetchPublishableLoProfile('paid-lo', active)).resolves.toMatchObject({
+      slug: 'paid-lo',
+      subscription_status: 'active',
+    });
 
     const skipped = vi.fn();
     await expect(fetchPublishableLoProfile('Casey Rivera', skipped)).resolves.toBeNull();
@@ -291,6 +317,17 @@ describe('owner draft preview', () => {
     expect(resolveLoPageKind({ publishable: null, ownerDraft: verifiedDraft, viewerUserId: null })).toBe('not-found');
     expect(toOwnerPreviewProfile(verifiedDraft).fullName).toBe('Casey Rivera');
     expect(toPublicLoProfile(verifiedDraft)).toBeNull();
+
+    const lapsed = row({
+      slug: 'paid-lo',
+      published: true,
+      billing_exempt: false,
+      subscription_status: 'canceled',
+      owner_user_id: ownerId,
+    });
+    expect(resolveLoPageKind({ publishable: null, ownerDraft: lapsed, viewerUserId: ownerId })).toBe('preview');
+    expect(resolveLoPageKind({ publishable: null, ownerDraft: lapsed, viewerUserId: null })).toBe('not-found');
+    expect(toOwnerPreviewProfile(lapsed).fullName).toBe('Casey Rivera');
   });
 
   it('drops drafts for anonymous viewers and other users', async () => {

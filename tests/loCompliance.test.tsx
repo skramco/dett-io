@@ -41,6 +41,8 @@ function profile(overrides: Partial<LoProfileHeaderSource> = {}): LoProfileHeade
   return {
     nmls_manually_verified: true,
     published: true,
+    billing_exempt: false,
+    subscription_status: 'active',
     full_name: 'Casey Rivera',
     photo_url: null,
     tagline: 'Sample loan officer page. Not a real originator.',

@@ -91,6 +91,8 @@ const profile: LoDraftProfile = {
   equal_housing_variant: 'opportunity',
   nmls_manually_verified: false,
   published: false,
+  billing_exempt: false,
+  subscription_status: null,
 };
 
 function memoryClaimStore(options: {

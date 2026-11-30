@@ -182,7 +182,12 @@ export function editorFormToBody(form: LoEditorForm): Record<string, unknown> {
 
 export function publishFieldsFromEditor(
   form: LoEditorForm,
-  flags: { nmls_manually_verified: boolean; published: boolean },
+  flags: {
+    nmls_manually_verified: boolean;
+    published: boolean;
+    billing_exempt: boolean;
+    subscription_status: string | null;
+  },
 ): LoProfilePublishFields {
   const disclosures: Record<string, string> = {};
   for (const code of form.licensed_states) {
@@ -192,6 +197,8 @@ export function publishFieldsFromEditor(
   return {
     nmls_manually_verified: flags.nmls_manually_verified,
     published: flags.published,
+    billing_exempt: flags.billing_exempt,
+    subscription_status: flags.subscription_status,
     full_name: emptyToNull(form.full_name),
     individual_nmls_id: normalizeNmlsId(form.individual_nmls_id),
     company_legal_name: emptyToNull(form.company_legal_name),

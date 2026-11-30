@@ -20,6 +20,8 @@ function completeProfile(overrides: Partial<LoProfilePublishFields> = {}): LoPro
   return {
     nmls_manually_verified: true,
     published: true,
+    billing_exempt: false,
+    subscription_status: 'active',
     full_name: 'Casey Rivera',
     individual_nmls_id: '0000001',
     company_legal_name: 'Fictional Harbor Mortgage LLC',
@@ -49,6 +51,35 @@ const publicPicks: LoCalculatorPick[] = [
 describe('LO profile publish rule', () => {
   it('publishes a verified profile with disclosures and Affordability first', () => {
     expect(isLoProfilePublishable(completeProfile(), publicPicks)).toBe(true);
+  });
+
+  it('requires an active subscription and keeps seeded samples public', () => {
+    expect(isLoProfilePublishable(completeProfile({ subscription_status: null }), publicPicks)).toBe(false);
+    expect(isLoProfilePublishable(completeProfile({ subscription_status: 'past_due' }), publicPicks)).toBe(
+      false,
+    );
+    expect(isLoProfilePublishable(completeProfile({ subscription_status: 'canceled' }), publicPicks)).toBe(
+      false,
+    );
+    expect(isLoProfilePublishable(completeProfile({ subscription_status: 'unpaid' }), publicPicks)).toBe(false);
+    expect(isLoProfilePublishable(completeProfile({ subscription_status: 'trialing' }), publicPicks)).toBe(
+      false,
+    );
+    expect(
+      isLoProfileReadyToPublish(completeProfile({ subscription_status: 'canceled' }), publicPicks),
+    ).toBe(false);
+    expect(
+      isLoProfilePublishable(
+        completeProfile({ billing_exempt: true, subscription_status: null }),
+        publicPicks,
+      ),
+    ).toBe(true);
+    expect(
+      isLoProfilePublishable(
+        completeProfile({ billing_exempt: true, subscription_status: null, published: false }),
+        publicPicks,
+      ),
+    ).toBe(false);
   });
 
   it('hides unverified, unpublished, blank, and incomplete disclosure rows', () => {
@@ -196,6 +227,8 @@ describe('LO profile schema and seed', () => {
       loSection.indexOf('ALTER TABLE lo_profiles ENABLE ROW LEVEL SECURITY'),
     );
     expect(publishFn).toContain('p.published IS TRUE');
+    expect(publishFn).toContain('p.billing_exempt IS TRUE');
+    expect(publishFn).toContain("p.subscription_status = 'active'");
     expect(publishFn).toContain('nmls_manually_verified');
     expect(publishFn).toContain('full_name');
     expect(publishFn).toContain('individual_nmls_id');
@@ -218,7 +251,11 @@ describe('LO profile schema and seed', () => {
     expect(seed).toContain('TRUE');
     expect(seed).toContain('FALSE');
     expect(seed).toMatch(/'opportunity',\s*TRUE,\s*TRUE/);
+    expect(seed).toMatch(/'opportunity',\s*TRUE,\s*TRUE,\s*TRUE/);
     expect(seed).toMatch(/'lender',\s*FALSE,\s*FALSE/);
+    expect(seed).toMatch(/'lender',\s*FALSE,\s*FALSE,\s*TRUE/);
+    expect(seed).toContain('billing_exempt');
+    expect(seed).toContain('SET billing_exempt = TRUE');
 
     const picks = [...seed.matchAll(/\('([^']+)', '([^']+)', (\d+)\)/g)].map((match) => ({
       slug: match[1],

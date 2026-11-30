@@ -137,6 +137,8 @@ export interface Database {
           equal_housing_variant: 'opportunity' | 'lender'
           nmls_manually_verified: boolean
           published: boolean
+          billing_exempt: boolean
+          subscription_status: string | null
           owner_user_id: string | null
         }
         Insert: {
@@ -161,6 +163,8 @@ export interface Database {
           equal_housing_variant: 'opportunity' | 'lender'
           nmls_manually_verified?: boolean
           published?: boolean
+          billing_exempt?: boolean
+          subscription_status?: string | null
           owner_user_id?: string | null
         }
         Update: {
@@ -185,7 +189,48 @@ export interface Database {
           equal_housing_variant?: 'opportunity' | 'lender'
           nmls_manually_verified?: boolean
           published?: boolean
+          billing_exempt?: boolean
+          subscription_status?: string | null
           owner_user_id?: string | null
+        }
+        Relationships: []
+      }
+      lo_billing: {
+        Row: {
+          profile_id: string
+          owner_user_id: string | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          status: string
+          current_period_start: string | null
+          current_period_end: string | null
+          cancel_at_period_end: boolean
+          last_event_created: number
+          updated_at: string
+        }
+        Insert: {
+          profile_id: string
+          owner_user_id?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          status: string
+          current_period_start?: string | null
+          current_period_end?: string | null
+          cancel_at_period_end?: boolean
+          last_event_created?: number
+          updated_at?: string
+        }
+        Update: {
+          profile_id?: string
+          owner_user_id?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          status?: string
+          current_period_start?: string | null
+          current_period_end?: string | null
+          cancel_at_period_end?: boolean
+          last_event_created?: number
+          updated_at?: string
         }
         Relationships: []
       }

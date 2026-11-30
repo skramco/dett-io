@@ -5,10 +5,11 @@
 -- publish gating are step 2. Step 1 sets nmls_manually_verified by hand.
 -- The names, companies, addresses, phones, and NMLS IDs below are fictional.
 --
--- casey-rivera is complete, manually verified, and published, so the anon key
--- can read it. jordan-hale-draft is unpublished, unverified, and incomplete
--- (no phone, and California is licensed with no disclosure line), so RLS hides
--- that profile and its picks.
+-- casey-rivera is complete, manually verified, published, and billing_exempt,
+-- so the anon key can read it without a Stripe customer.
+-- jordan-hale-draft is unpublished, unverified, and incomplete (no phone, and
+-- California is licensed with no disclosure line), so RLS hides that profile
+-- and its picks. It is also billing_exempt so the sample does not need Stripe.
 -- company_dba is NULL on the draft because that sample company has no DBA.
 
 INSERT INTO lo_profiles (
@@ -30,7 +31,8 @@ INSERT INTO lo_profiles (
   state_disclosures,
   equal_housing_variant,
   nmls_manually_verified,
-  published
+  published,
+  billing_exempt
 ) VALUES
 (
   '11111111-1111-4111-8111-111111111111',
@@ -53,6 +55,7 @@ INSERT INTO lo_profiles (
     'CO', 'Sample Colorado licensing line for fictional Casey Rivera, NMLS 0000001, of Fictional Harbor Mortgage LLC, company NMLS 0000002. Not a real license.'
   ),
   'opportunity',
+  TRUE,
   TRUE,
   TRUE
 ),
@@ -77,9 +80,15 @@ INSERT INTO lo_profiles (
   ),
   'lender',
   FALSE,
-  FALSE
+  FALSE,
+  TRUE
 )
 ON CONFLICT (slug) DO NOTHING;
+
+-- Re-runs skip the insert above. Keep both sample rows exempt.
+UPDATE lo_profiles
+SET billing_exempt = TRUE
+WHERE slug IN ('casey-rivera', 'jordan-hale-draft');
 
 -- Public profile: Affordability first, then seven more catalog calculators.
 INSERT INTO lo_profile_calculators (profile_id, calculator_slug, sort_order)
