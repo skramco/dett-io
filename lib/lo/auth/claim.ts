@@ -1,3 +1,8 @@
+import {
+  COMPANY_APPROVAL_ATTESTATION,
+  companyLicensingChanged,
+  type CompanyAttestationFields,
+} from '@/lib/lo/attestation';
 import { isLoSlug } from '@/lib/lo/display';
 import { draftSaveFromBody } from '@/lib/lo/editor';
 import {
@@ -34,7 +39,14 @@ export interface ClaimStore {
   updateProfile(profileId: string, userId: string, patch: DraftPatch): Promise<LoDraftProfile | null>;
   loadPicks(profileId: string): Promise<LoCalculatorPick[]>;
   replacePicks(profileId: string, picks: readonly LoCalculatorPick[]): Promise<void>;
-  setPublished(profileId: string, userId: string, published: boolean): Promise<LoDraftProfile | null>;
+  setPublished(
+    profileId: string,
+    userId: string,
+    published: boolean,
+    attestation: CompanyAttestationFields | null,
+  ): Promise<LoDraftProfile | null>;
+  /** Service-role write. Clears attestation and unpublishes after a licensing edit. */
+  clearCompanyAttestation(profileId: string, userId: string): Promise<LoDraftProfile | null>;
 }
 
 export function draftToPublishFields(profile: LoDraftProfile): LoProfilePublishFields {
@@ -51,6 +63,8 @@ export function draftToPublishFields(profile: LoDraftProfile): LoProfilePublishF
     phone: profile.phone,
     licensed_states: profile.licensed_states,
     state_disclosures: profile.state_disclosures,
+    company_attested_at: profile.company_attested_at,
+    company_attestation_text: profile.company_attestation_text,
   };
 }
 
@@ -130,13 +144,21 @@ export async function saveLoDraft(userId: string, body: unknown, store: ClaimSto
   if (!owned) {
     return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before saving a draft.' } };
   }
-  const profile = await store.updateProfile(owned.id, userId, parsed.patch);
+  let profile = await store.updateProfile(owned.id, userId, parsed.patch);
   if (!profile) {
     return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before saving a draft.' } };
   }
+  const attestationCleared = companyLicensingChanged(owned, parsed.patch);
+  if (attestationCleared) {
+    const cleared = await store.clearCompanyAttestation(profile.id, userId);
+    if (!cleared) {
+      return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before saving a draft.' } };
+    }
+    profile = cleared;
+  }
   if (parsed.picks) await store.replacePicks(profile.id, parsed.picks);
   const picks = await store.loadPicks(profile.id);
-  return { status: 200 as const, body: { ok: true as const, profile, picks } };
+  return { status: 200 as const, body: { ok: true as const, profile, picks, attestationCleared } };
 }
 
 export async function setLoPublished(userId: string, body: unknown, store: ClaimStore) {
@@ -149,7 +171,15 @@ export async function setLoPublished(userId: string, body: unknown, store: Claim
     return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before publishing.' } };
   }
   const picks = await store.loadPicks(owned.id);
-  const fields = draftToPublishFields(owned);
+  const attestation = published && readCompanyAttested(body) ? currentCompanyAttestation() : null;
+  const stored = draftToPublishFields(owned);
+  const fields = published
+    ? {
+        ...stored,
+        company_attested_at: attestation?.company_attested_at ?? null,
+        company_attestation_text: attestation?.company_attestation_text ?? null,
+      }
+    : stored;
   if (published && !loSubscriptionAllowsPublish(fields)) {
     return {
       status: 400 as const,
@@ -167,7 +197,7 @@ export async function setLoPublished(userId: string, body: unknown, store: Claim
     };
   }
   try {
-    const profile = await store.setPublished(owned.id, userId, published);
+    const profile = await store.setPublished(owned.id, userId, published, attestation);
     if (!profile) {
       return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before publishing.' } };
     }
@@ -187,4 +217,16 @@ function readPublishedFlag(body: unknown): boolean | null {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
   const value = (body as Record<string, unknown>).published;
   return typeof value === 'boolean' ? value : null;
+}
+
+function readCompanyAttested(body: unknown): boolean {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
+  return (body as Record<string, unknown>).company_attested === true;
+}
+
+function currentCompanyAttestation(): CompanyAttestationFields {
+  return {
+    company_attested_at: new Date().toISOString(),
+    company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
+  };
 }

@@ -35,6 +35,10 @@ export interface LoDraftProfile {
   billing_exempt: boolean;
   /** Read-only copy of the Stripe subscription status. */
   subscription_status: string | null;
+  /** Read-only. The publish route sets this. Owners cannot write it. */
+  company_attested_at: string | null;
+  /** Read-only exact attestation sentence. Owners cannot write it. */
+  company_attestation_text: string | null;
 }
 
 export interface DraftPatch {
@@ -223,12 +227,15 @@ export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
     published: row.published === true,
     billing_exempt: row.billing_exempt === true,
     subscription_status: row.subscription_status ?? null,
+    company_attested_at: row.company_attested_at ?? null,
+    company_attestation_text: row.company_attestation_text ?? null,
   };
 }
 
 /**
  * Fields an LO may save on a draft.
- * nmls_manually_verified, published, owner_user_id, id, and slug are ignored.
+ * nmls_manually_verified, published, owner_user_id, id, slug,
+ * company_attested_at, and company_attestation_text are ignored.
  */
 export function draftPatchFromBody(body: unknown): { ok: true; patch: DraftPatch } | { ok: false; error: string } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {

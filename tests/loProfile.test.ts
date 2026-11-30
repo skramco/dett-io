@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EMBED_CALCULATOR_SLUGS } from '../lib/embed/catalog';
+import { COMPANY_APPROVAL_ATTESTATION } from '../lib/lo/attestation';
 import {
   AFFORDABILITY_CALCULATOR_SLUG,
   EQUAL_HOUSING_VARIANTS,
@@ -33,6 +34,8 @@ function completeProfile(overrides: Partial<LoProfilePublishFields> = {}): LoPro
       TX: 'Sample Texas licensing line. Not a real license.',
       CO: 'Sample Colorado licensing line. Not a real license.',
     },
+    company_attested_at: '2026-11-30T00:00:00.000Z',
+    company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
     ...overrides,
   };
 }
@@ -96,6 +99,11 @@ describe('LO profile publish rule', () => {
     expect(isLoProfilePublishable(completeProfile({ individual_nmls_id: '' }), publicPicks)).toBe(false);
     expect(isLoProfilePublishable(completeProfile({ company_legal_name: null }), publicPicks)).toBe(false);
     expect(isLoProfilePublishable(completeProfile({ company_nmls_id: null }), publicPicks)).toBe(false);
+    expect(isLoProfilePublishable(completeProfile({ company_attested_at: null }), publicPicks)).toBe(false);
+    expect(isLoProfilePublishable(completeProfile({ company_attestation_text: 'forged' }), publicPicks)).toBe(
+      false,
+    );
+    expect(isLoProfileReadyToPublish(completeProfile({ company_attested_at: null }), publicPicks)).toBe(false);
     expect(isLoProfilePublishable(completeProfile({ address: '' }), publicPicks)).toBe(false);
     expect(isLoProfilePublishable(completeProfile({ licensed_states: [] }), publicPicks)).toBe(false);
     expect(isLoProfilePublishable(completeProfile({ licensed_states: ['TX'] }), publicPicks)).toBe(true);
@@ -198,6 +206,10 @@ describe('LO profile schema and seed', () => {
     expect(loSection).toContain('NEW.nmls_manually_verified := FALSE');
     expect(loSection).toContain('NEW.nmls_manually_verified := OLD.nmls_manually_verified');
     expect(loSection).toContain('NEW.published := FALSE');
+    expect(loSection).toContain('NEW.company_attested_at := NULL');
+    expect(loSection).toContain('NEW.company_attested_at := OLD.company_attested_at');
+    expect(loSection).toContain('NEW.company_attestation_text := OLD.company_attestation_text');
+    expect(loSection).toContain('ADD COLUMN IF NOT EXISTS company_attested_at TIMESTAMP WITH TIME ZONE');
     expect(loSection).toContain('This page is not ready to publish');
     expect(loSection).toContain('ADD COLUMN published BOOLEAN NOT NULL DEFAULT FALSE');
     expect(loSection).toContain('NEW.owner_user_id := auth.uid()');
