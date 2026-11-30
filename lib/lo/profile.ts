@@ -1,4 +1,5 @@
 import { EMBED_CALCULATOR_SLUGS } from '../embed/catalog';
+import { companyAttestationIsCurrent } from './attestation';
 import type { Json } from '../supabase/types';
 
 /**
@@ -38,6 +39,10 @@ export interface LoProfilePublishFields {
   phone: string | null;
   licensed_states: readonly string[] | null;
   state_disclosures: Json;
+  /** Set by the publish route. Null until the owner attests. */
+  company_attested_at: string | null;
+  /** Exact sentence stored with company_attested_at. */
+  company_attestation_text: string | null;
 }
 
 /** Active Stripe subscription, or a seeded sample that does not bill. */
@@ -117,6 +122,11 @@ export function loProfilePublishChecklist(
       id: 'affordability',
       label: 'Affordability stays first',
       met: picksIncludeAffordabilityFirst(picks),
+    },
+    {
+      id: 'company_attestation',
+      label: 'Company approval is confirmed',
+      met: companyAttestationIsCurrent(profile),
     },
     {
       id: 'subscription',
