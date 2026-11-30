@@ -68,8 +68,8 @@ const FAQ_ITEMS = [
     a: 'Yes. The free embed includes a small do-follow “Powered by Dett.io” link back to the matching calculator page. That credit is the entire price. Please leave it in place.',
   },
   {
-    q: 'Do you track my visitors or their numbers?',
-    a: 'No. Calculator inputs stay in the visitor’s browser. We do not collect names, emails, or the numbers they type. We only record that an embed loaded, counted by referring domain, so we can see which sites use the widgets.',
+    q: 'Do you collect what I type into the calculators?',
+    a: "We keep anonymous usage data, such as which calculator was used and the numbers entered, rounded into ranges, so we can improve our tools. We don't ask for your name or email, we don't store your IP address with this data, and we don't use cookies or IDs to connect your visits. We never sell this data or use it for advertising. Consumers can use the calculators without signing up. Loan officers who create a page sign up with a business account.",
   },
   {
     q: 'Will it slow down my site?',

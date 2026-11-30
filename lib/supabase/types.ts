@@ -60,6 +60,33 @@ export interface Database {
         }
         Relationships: []
       }
+      calculator_events: {
+        Row: {
+          id: number
+          event_date: string
+          calculator_slug: string
+          source: 'site' | 'embed' | 'lo'
+          referring_domain: string | null
+          inputs: Json
+        }
+        Insert: {
+          id?: number
+          event_date?: string
+          calculator_slug: string
+          source: 'site' | 'embed' | 'lo'
+          referring_domain?: string | null
+          inputs?: Json
+        }
+        Update: {
+          id?: number
+          event_date?: string
+          calculator_slug?: string
+          source?: 'site' | 'embed' | 'lo'
+          referring_domain?: string | null
+          inputs?: Json
+        }
+        Relationships: []
+      }
       scenarios: {
         Row: {
           id: string

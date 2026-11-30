@@ -10,7 +10,7 @@ import { Header } from '@/components/mui/Header';
 import { Footer } from '@/components/mui/Footer';
 
 export default function PrivacyPolicyPage() {
-  const effectiveDate = 'October 18, 2026';
+  const effectiveDate = 'November 30, 2026';
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -56,7 +56,7 @@ export default function PrivacyPolicyPage() {
             <h3>2.1 Information You Provide Voluntarily</h3>
             <p>We may collect information that you voluntarily provide when using our Services, including:</p>
             <ul>
-              <li><strong>Calculator Inputs:</strong> Financial data you enter into our calculators, such as income, loan amounts, interest rates, and property values. This data is processed locally in your browser and is not stored on our servers unless you explicitly choose to save or email your results.</li>
+              <li><strong>Calculator Inputs:</strong> Financial data you enter into our calculators, such as income, loan amounts, interest rates, and property values. Calculations run in your browser. We also store anonymous calculator usage data, described under Calculator usage data: which calculator was used and the values entered, rounded or grouped into ranges. That usage data does not include your name, email, phone, or IP address. If you email your results to yourself, we use the address you provide only to deliver that email.</li>
               <li><strong>My scenario profile:</strong> If you use My scenario, those values (income, debts, home price, rate, and optional details you choose to save) are stored in your browser&apos;s local storage so other calculators can pre-fill. They are not sent to our servers. You can edit or delete this profile at any time from the My scenario page.</li>
               <li><strong>Email Address:</strong> If you choose to email your calculator results to yourself, we collect the email address you provide solely for the purpose of delivering that email.</li>
               <li><strong>Contact Information:</strong> If you contact us directly, we may collect your name, email address, and the content of your communication.</li>
@@ -77,13 +77,28 @@ export default function PrivacyPolicyPage() {
               <li>Social Security numbers</li>
               <li>Bank account numbers or financial account credentials</li>
               <li>Credit card or payment information</li>
-              <li>Credit reports or credit scores</li>
+              <li>Credit reports or exact credit scores</li>
               <li>Government-issued identification numbers</li>
             </ul>
+            <p>Calculator usage data may include a credit score grouped into a 20-point band. We do not collect credit reports or an exact credit score.</p>
             <p>Our Services are entirely free and do not require account creation, login, or payment of any kind.</p>
 
             <h3>2.4 Embedded Calculators</h3>
-            <p>When a Dett calculator is embedded on a third-party website, the numbers a visitor types stay in that visitor&apos;s browser and are not sent to us. We may record that an embed loaded so we can see which sites use the widgets. That record includes only the calculator identifier and the referring website&apos;s domain — not names, emails, IP addresses stored by us, or calculator inputs.</p>
+            <p>When a Dett calculator is embedded on another company&apos;s website, we record anonymous calculator usage as described under Calculator usage data: which calculator was used, the values entered rounded or grouped into ranges, the date (not the exact time), and the website the calculator appeared on. We may also record that an embed loaded, counted by the referring domain only. We do not store the visitor&apos;s name, email, phone, IP address, or cookies that link visits with those records. When our calculator appears on another company&apos;s website, that company&apos;s privacy policy also applies to their site.</p>
+
+            <h2>Calculator usage data</h2>
+            <p>When you use a calculator, we keep a record of that use so we can improve and maintain the calculators and produce aggregate statistics.</p>
+            <p>With that record we collect:</p>
+            <ul>
+              <li>Which calculator was used</li>
+              <li>The values entered, rounded or grouped into ranges (for example, a home price to the nearest $10,000, income to the nearest $5,000 per year, and a credit score into a 20-point band)</li>
+              <li>The date of the use, not the exact time</li>
+              <li>For a calculator embedded on another website, the website the calculator appeared on (the site&apos;s domain only)</li>
+            </ul>
+            <p>We do not collect, with this record, your name, email, phone, IP address, device or advertising IDs, or cookies that link your visits. We do not use this data for advertising, profiling, sale, or sharing. IP addresses that our host or CDN may record for ordinary site operation are not stored with this calculator usage data.</p>
+            <p>We maintain this data in deidentified form, will not attempt to reidentify it, and require anyone we share it with to do the same.</p>
+            <p>Raw events are deleted after 24 months. Aggregate statistics may be kept longer.</p>
+            <p>When our calculator appears on another company&apos;s website, that company&apos;s privacy policy also applies to their site.</p>
 
             <h2>3. How We Use Your Information</h2>
             <p>We use the information we collect for the following purposes:</p>
@@ -117,9 +132,9 @@ export default function PrivacyPolicyPage() {
             <h2>6. Data Retention</h2>
             <p>We retain your information only for as long as necessary to fulfill the purposes described in this Privacy Policy:</p>
             <ul>
-              <li><strong>Calculator Inputs:</strong> Processed in real-time in your browser. If you choose to save results, they may be stored in our database and retained until you request deletion.</li>
+              <li><strong>Calculator usage data:</strong> Raw events are deleted after 24 months. Aggregate statistics may be kept longer.</li>
               <li><strong>Email Addresses:</strong> Retained only as long as necessary to deliver your requested email. We do not add your email to any mailing list.</li>
-              <li><strong>Usage Data:</strong> Retained in anonymized or aggregated form for up to twenty-four (24) months for analytics purposes.</li>
+              <li><strong>Site usage data:</strong> Pages visited and similar site analytics are retained in anonymized or aggregated form for up to twenty-four (24) months.</li>
             </ul>
 
             <h2>7. Data Security</h2>
