@@ -2,6 +2,7 @@ import { isLoSlug } from '@/lib/lo/display';
 import { draftSaveFromBody } from '@/lib/lo/editor';
 import {
   loProfilePublishChecklist,
+  loSubscriptionAllowsPublish,
   isLoProfileReadyToPublish,
   type LoCalculatorPick,
   type LoProfilePublishFields,
@@ -40,6 +41,8 @@ export function draftToPublishFields(profile: LoDraftProfile): LoProfilePublishF
   return {
     nmls_manually_verified: profile.nmls_manually_verified,
     published: profile.published,
+    billing_exempt: profile.billing_exempt,
+    subscription_status: profile.subscription_status,
     full_name: profile.full_name,
     individual_nmls_id: profile.individual_nmls_id,
     company_legal_name: profile.company_legal_name,
@@ -147,6 +150,12 @@ export async function setLoPublished(userId: string, body: unknown, store: Claim
   }
   const picks = await store.loadPicks(owned.id);
   const fields = draftToPublishFields(owned);
+  if (published && !loSubscriptionAllowsPublish(fields)) {
+    return {
+      status: 400 as const,
+      body: { ok: false as const, error: 'Publish stays off until the subscription is active.' },
+    };
+  }
   if (published && !isLoProfileReadyToPublish(fields, picks)) {
     return {
       status: 400 as const,

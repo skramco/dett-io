@@ -23,6 +23,8 @@ function filled(value: string | null | undefined): value is string {
 export interface LoProfileHeaderSource {
   nmls_manually_verified: boolean;
   published: boolean;
+  billing_exempt: boolean;
+  subscription_status: string | null;
   full_name: string | null;
   photo_url: string | null;
   tagline: string | null;
@@ -69,6 +71,7 @@ export interface PublicLoProfile {
 export function isRenderableLoProfile(profile: LoProfileHeaderSource): boolean {
   if (profile.published !== true) return false;
   if (profile.nmls_manually_verified !== true) return false;
+  if (profile.billing_exempt !== true && profile.subscription_status !== 'active') return false;
   if (!filled(profile.full_name)) return false;
   if (!filled(profile.individual_nmls_id)) return false;
   if (!filled(profile.company_legal_name)) return false;

@@ -28,6 +28,10 @@ export interface LoDraftProfile {
   nmls_manually_verified: boolean;
   /** Read-only on draft save. The publish action sets this. */
   published: boolean;
+  /** Read-only. Seeded samples are exempt. Owners cannot set this. */
+  billing_exempt: boolean;
+  /** Read-only copy of the Stripe subscription status. */
+  subscription_status: string | null;
 }
 
 export interface DraftPatch {
@@ -210,6 +214,8 @@ export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
     equal_housing_variant: isEqualHousingVariant(row.equal_housing_variant) ? row.equal_housing_variant : 'opportunity',
     nmls_manually_verified: row.nmls_manually_verified === true,
     published: row.published === true,
+    billing_exempt: row.billing_exempt === true,
+    subscription_status: row.subscription_status ?? null,
   };
 }
 

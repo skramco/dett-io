@@ -2,6 +2,11 @@
 -- Paste this file into the Supabase SQL editor on a database that already
 -- has lo_profiles. Safe to run more than once.
 --
+-- ENG-607 billing is a later paste: lib/supabase/lo-billing.sql.
+-- Re-running this file restores the publish rule from before billing.
+-- Paste lo-billing.sql again after that so a public page needs an active
+-- subscription, except seeded sample rows.
+--
 -- The first run adds published (default false) and marks rows that were
 -- already public as published, including seeded casey-rivera. Later runs do
 -- not publish a page the owner has unpublished.
