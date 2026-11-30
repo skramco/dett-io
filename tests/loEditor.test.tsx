@@ -7,23 +7,31 @@ import { saveLoDraft, setLoPublished, type ClaimStore } from '../lib/lo/auth/cla
 import { draftPatchFromBody, type LoDraftProfile } from '../lib/lo/auth/slugClaim';
 import { EMBED_CALCULATOR_SLUGS } from '../lib/embed/catalog';
 import {
+  applyLicensingLineTemplate,
+  canDraftLicensingLines,
   draftSaveFromBody,
   editorFormFromProfile,
   editorFormToBody,
   editorPicksFromList,
+  fillEmptyStateDisclosures,
+  licensingDraftForState,
   moveCalculatorSlug,
   planCalculatorPickWrites,
   publishFieldsFromEditor,
+  selectAllLicenseStates,
   toggleCalculatorSlug,
+  withLicensedStates,
   type LoEditorForm,
 } from '../lib/lo/editor';
+import { licensingLineDraft } from '../lib/lo/licensingLine';
+import { nmlsConsumerAccessUrl } from '../lib/lo/display';
 import {
   isLoProfilePublishable,
   isLoProfileReadyToPublish,
   loProfilePublishChecklist,
   type LoCalculatorPick,
 } from '../lib/lo/profile';
-import { US_LICENSE_STATES } from '../lib/lo/states';
+import { filterLicenseStates, US_LICENSE_STATES } from '../lib/lo/states';
 import { locations } from '../lib/locations/locationData';
 import { brandColorTokens } from '../lib/theme/contrast';
 
@@ -207,6 +215,152 @@ describe('loan officer editor constraints', () => {
   });
 });
 
+function buttonMarkup(html: string, label: string): string {
+  const labelAt = html.indexOf(label);
+  const buttonAt = html.lastIndexOf('<button', labelAt);
+  return html.slice(buttonAt, labelAt);
+}
+
+function controlAfter(html: string, label: string): 'input' | 'textarea' | 'missing' {
+  const labelAt = html.indexOf(label);
+  const inputAt = html.indexOf('<input', labelAt);
+  const areaAt = html.indexOf('<textarea', labelAt);
+  if (areaAt !== -1 && (inputAt === -1 || areaAt < inputAt)) return 'textarea';
+  if (inputAt !== -1) return 'input';
+  return 'missing';
+}
+
+describe('licensing line drafts', () => {
+  const form = editorFormFromProfile(
+    draft({
+      licensed_states: ['TX', 'CO'],
+      state_disclosures: { TX: 'Sample Texas licensing line.' },
+      company_dba: 'Harbor Home Loans',
+    }),
+    readyPicks,
+  );
+
+  it('builds a generic line from entered fields and the state name', () => {
+    expect(
+      licensingLineDraft(
+        {
+          fullName: '  Casey Demo ',
+          companyLegalName: ' Fictional Harbor Mortgage LLC ',
+          companyDba: ' Harbor Home Loans ',
+          companyNmlsId: ' 0000002 ',
+          individualNmlsId: ' 0000001 ',
+        },
+        ' Texas ',
+      ),
+    ).toBe(
+      'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID 0000002). Casey Demo (NMLS ID 0000001), licensed in Texas.',
+    );
+    expect(
+      licensingLineDraft(
+        {
+          fullName: 'Casey Demo',
+          companyLegalName: 'Fictional Harbor Mortgage LLC',
+          companyDba: '   ',
+          companyNmlsId: '0000002',
+          individualNmlsId: '0000001',
+        },
+        'Colorado',
+      ),
+    ).toBe(
+      'Fictional Harbor Mortgage LLC (NMLS ID 0000002). Casey Demo (NMLS ID 0000001), licensed in Colorado.',
+    );
+    expect(licensingDraftForState(form, 'DC')).toBe(
+      'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID 0000002). Casey Demo (NMLS ID 0000001), licensed in District of Columbia.',
+    );
+    expect(licensingDraftForState(form, 'ZZ')).toContain('licensed in ZZ.');
+    const line = licensingDraftForState(form, 'TX') ?? '';
+    expect(line.length).toBeLessThanOrEqual(500);
+    expect(line).not.toMatch(/department|commission|bureau|regulator|division of/i);
+    expect(line).not.toMatch(/dett/i);
+
+    expect(licensingLineDraft({ ...formFields(), companyLegalName: '' }, 'Texas')).toBeNull();
+    expect(licensingLineDraft({ ...formFields(), fullName: ' ' }, 'Texas')).toBeNull();
+    expect(licensingLineDraft({ ...formFields(), companyNmlsId: '12ab' }, 'Texas')).toBeNull();
+    expect(licensingLineDraft({ ...formFields(), individualNmlsId: '' }, 'Texas')).toBeNull();
+    expect(licensingLineDraft(formFields(), '   ')).toBeNull();
+
+    const company = 'Acme';
+    const fullName = 'Ada';
+    const prefix = `${company} (NMLS ID 1). ${fullName} (NMLS ID 2), licensed in `;
+    const state = 'S'.repeat(500 - prefix.length - 1);
+    expect(
+      licensingLineDraft(
+        { fullName, companyLegalName: company, companyNmlsId: '1', individualNmlsId: '2' },
+        state,
+      ),
+    ).toHaveLength(500);
+    expect(
+      licensingLineDraft(
+        { fullName, companyLegalName: company, companyNmlsId: '1', individualNmlsId: '2' },
+        `${state}S`,
+      ),
+    ).toBeNull();
+    expect(draftPatchFromBody({ licensed_states: ['TX'], state_disclosures: { TX: 'x'.repeat(500) } }).ok).toBe(true);
+    expect(draftPatchFromBody({ licensed_states: ['TX'], state_disclosures: { TX: 'x'.repeat(501) } }).ok).toBe(false);
+  });
+
+  it('fills empty lines and overwrites only through apply-to-all', () => {
+    expect(canDraftLicensingLines(form)).toBe(true);
+    const filled = fillEmptyStateDisclosures(form);
+    expect(filled.TX).toBe('Sample Texas licensing line.');
+    expect(filled.CO).toBe(licensingDraftForState(form, 'CO'));
+    expect(filled.CA).toBeUndefined();
+
+    const applied = applyLicensingLineTemplate(form);
+    expect(applied.TX).toBe(licensingDraftForState(form, 'TX'));
+    expect(applied.CO).toBe(licensingDraftForState(form, 'CO'));
+    expect(applied.TX).not.toBe(filled.TX);
+
+    const added = withLicensedStates(form, ['TX', 'CO', 'UT']);
+    expect(added.licensed_states).toEqual(['TX', 'CO', 'UT']);
+    expect(added.state_disclosures.TX).toBe('Sample Texas licensing line.');
+    expect(added.state_disclosures.CO).toBeUndefined();
+    expect(added.state_disclosures.UT).toBe(licensingDraftForState(form, 'UT'));
+    const cleared = withLicensedStates(added, []);
+    expect(cleared.licensed_states).toEqual([]);
+    expect(cleared.state_disclosures.TX).toBe('Sample Texas licensing line.');
+
+    const nameless = editorFormFromProfile(draft({ full_name: '' }), readyPicks);
+    expect(canDraftLicensingLines(nameless)).toBe(false);
+    expect(fillEmptyStateDisclosures({ ...nameless, licensed_states: ['TX', 'CO'], state_disclosures: {} }).CO).toBeUndefined();
+    expect(applyLicensingLineTemplate({ ...nameless, state_disclosures: { TX: 'Keep me' } }).TX).toBe('Keep me');
+    expect(withLicensedStates(nameless, ['TX', 'CO']).state_disclosures.CO).toBeUndefined();
+
+    const huge = editorFormFromProfile(
+      draft({ company_legal_name: 'A'.repeat(300), full_name: 'B'.repeat(200) }),
+      readyPicks,
+    );
+    expect(canDraftLicensingLines(huge)).toBe(true);
+    expect(licensingDraftForState(huge, 'TX')).toBeNull();
+    expect(applyLicensingLineTemplate({ ...huge, state_disclosures: { TX: 'Keep me' } }).TX).toBe('Keep me');
+    expect(fillEmptyStateDisclosures({ ...huge, state_disclosures: {} }).TX).toBeUndefined();
+
+    expect(selectAllLicenseStates(['ZZ', 'TX'])[0]).toBe('ZZ');
+    expect(selectAllLicenseStates(['ZZ', 'TX'])).toContain('DC');
+    expect(selectAllLicenseStates(['ZZ', 'TX'])).toHaveLength(52);
+    expect(new Set(selectAllLicenseStates(['ZZ', 'TX'])).size).toBe(52);
+    expect(filterLicenseStates('')).toHaveLength(51);
+    expect(filterLicenseStates('dc').map((state) => state.code)).toEqual(['DC']);
+    expect(filterLicenseStates('wyoming').map((state) => state.code)).toEqual(['WY']);
+    expect(filterLicenseStates('tex').map((state) => state.code)).toEqual(['TX']);
+    expect(filterLicenseStates('zzz')).toEqual([]);
+  });
+});
+
+function formFields() {
+  return {
+    fullName: 'Casey Demo',
+    companyLegalName: 'Fictional Harbor Mortgage LLC',
+    companyNmlsId: '0000002',
+    individualNmlsId: '0000001',
+  };
+}
+
 describe('verify then publish', () => {
   const form: LoEditorForm = editorFormFromProfile(draft(), readyPicks);
 
@@ -326,6 +480,65 @@ describe('verify then publish', () => {
     const publish = html.indexOf('>Publish<');
     const button = html.slice(Math.max(0, publish - 180), publish);
     expect(button).toContain('disabled');
+  });
+
+  it('links to NMLS Consumer Access and keeps licensing lines on one row', () => {
+    const html = renderToStaticMarkup(
+      <LoEditor initialProfile={draft()} initialPicks={readyPicks} checkoutAvailable={false} checkoutNotice={null} />,
+    );
+    expect(html).toContain('Look up on NMLS Consumer Access');
+    expect(html).toContain(nmlsConsumerAccessUrl('0000001'));
+    expect(html).toContain('https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/0000002');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain('Select all');
+    expect(html).toContain('Clear');
+    expect(html).toContain('Fill empty from template');
+    expect(html).toContain('Apply to all selected states');
+    expect(html).toContain('Texas licensing line');
+    expect(html).toContain('does not verify or certify');
+    expect(html).toContain('This page does not read that site.');
+    expect(html).not.toContain('Dett.io verified');
+    expect(html.toLowerCase()).not.toContain('guaranteed');
+    expect(html.toLowerCase()).not.toContain('you are approved');
+    expect(html.toLowerCase()).not.toContain('will close');
+    expect(controlAfter(html, 'Texas licensing line')).toBe('input');
+    expect(buttonMarkup(html, 'Fill empty from template')).not.toContain('disabled');
+
+    const invalid = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={draft({ individual_nmls_id: 'ABC', full_name: '' })}
+        initialPicks={readyPicks}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+      />,
+    );
+    expect(invalid).not.toContain('Look up on NMLS Consumer Access');
+    expect(invalid).toContain('Fill stays off until your name');
+    expect(buttonMarkup(invalid, 'Fill empty from template')).toContain('disabled');
+
+    const extra = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={draft({ licensed_states: ['TX', 'ZZ'] })}
+        initialPicks={readyPicks}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+      />,
+    );
+    expect(extra).toContain('ZZ (saved code)');
+    expect(extra).toContain('ZZ licensing line');
+
+    const editorSource = readFileSync(path.join(root, 'components/lo/LoEditor.tsx'), 'utf8');
+    const licensingSource = readFileSync(path.join(root, 'lib/lo/licensingLine.ts'), 'utf8');
+    expect(editorSource).not.toContain('maxHeight');
+    expect(editorSource).not.toContain("overflow: 'auto'");
+    expect(editorSource).not.toMatch(/https?:\/\/www\.nmlsconsumeraccess/i);
+    expect(editorSource).not.toMatch(/fetch\([^)]*nmls/i);
+    expect(licensingSource).not.toMatch(/fetch\(|openai|anthropic|generativelanguage|nmlsconsumeraccess/i);
+    expect(readFileSync(path.join(root, 'lib/lo/profile.ts'), 'utf8')).not.toMatch(/later step/i);
+    expect(readFileSync(path.join(root, 'lib/lo/compliance.ts'), 'utf8')).toContain(
+      'State licensing lines are supplied by the loan officer. Dett does not certify them.',
+    );
   });
 
   it('keeps the public rule and the admin flag in the pasteable SQL', () => {

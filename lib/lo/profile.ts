@@ -7,7 +7,8 @@ import type { Json } from '../supabase/types';
  * published is a separate owner action and defaults to false.
  * A non-exempt page also needs subscription_status active.
  * Seeded samples set billing_exempt and stay public without Stripe.
- * Automated NMLS Consumer Access lookups are a later step.
+ * NMLS Consumer Access has no public API. The editor only links to the
+ * public record. Do not scrape, fetch, cache, or automate those lookups.
  */
 export const AFFORDABILITY_CALCULATOR_SLUG = 'affordability';
 

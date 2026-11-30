@@ -56,3 +56,12 @@ export const US_LICENSE_STATES: readonly { code: string; name: string }[] = [
 export const US_LICENSE_STATE_CODES: ReadonlySet<string> = new Set(
   US_LICENSE_STATES.map((state) => state.code),
 );
+
+/** Match a state name or code. An empty query returns every license state. */
+export function filterLicenseStates(query: string): readonly { code: string; name: string }[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return US_LICENSE_STATES;
+  return US_LICENSE_STATES.filter(
+    (state) => state.name.toLowerCase().includes(needle) || state.code.toLowerCase().includes(needle),
+  );
+}

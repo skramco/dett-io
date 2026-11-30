@@ -2,11 +2,12 @@
 
 import { useMemo, useState, type FormEvent } from 'react';
 import {
+  Autocomplete,
   Box,
   Button,
-  Checkbox,
+  Chip,
   Container,
-  FormControlLabel,
+  Link,
   MenuItem,
   Stack,
   TextField,
@@ -15,11 +16,19 @@ import {
 import { LoCalculatorPicker } from '@/components/lo/LoCalculatorPicker';
 import { NmlsVerifyBadge } from '@/components/lo/NmlsVerifyBadge';
 import type { LoDraftProfile } from '@/lib/lo/auth/slugClaim';
+import { nmlsCompanyConsumerAccessUrl, nmlsConsumerAccessUrl } from '@/lib/lo/display';
 import {
+  applyLicensingLineTemplate,
+  canDraftLicensingLines,
   editorFormFromProfile,
   editorFormToBody,
   editorPicksForForm,
+  fillEmptyStateDisclosures,
+  licenseStateLabel,
+  normalizeNmlsId,
   publishFieldsFromEditor,
+  selectAllLicenseStates,
+  withLicensedStates,
   type LoEditorForm,
 } from '@/lib/lo/editor';
 import {
@@ -28,7 +37,7 @@ import {
   loSubscriptionAllowsPublish,
   type LoCalculatorPick,
 } from '@/lib/lo/profile';
-import { US_LICENSE_STATES } from '@/lib/lo/states';
+import { filterLicenseStates, US_LICENSE_STATE_CODES, US_LICENSE_STATES } from '@/lib/lo/states';
 import { BRAND_WHITE, brandColorTokens, parseBrandHex } from '@/lib/theme/contrast';
 import { createLoBrowserClient } from '@/lib/supabase/browser';
 
@@ -68,7 +77,18 @@ export function LoEditor({
   const tokens = brandColorTokens(form.primary_color || null);
   const colorInvalid = form.primary_color.trim() !== '' && parseBrandHex(form.primary_color) === null;
   const textAdjusted = tokens.text.toLowerCase() !== tokens.color.toLowerCase();
-  const extraStates = form.licensed_states.filter((code) => !US_LICENSE_STATES.some((state) => state.code === code));
+  const extraStates = form.licensed_states.filter((code) => !US_LICENSE_STATE_CODES.has(code));
+  const knownSelected = useMemo(
+    () =>
+      form.licensed_states.flatMap((code) => {
+        const state = US_LICENSE_STATES.find((item) => item.code === code);
+        return state ? [state] : [];
+      }),
+    [form.licensed_states],
+  );
+  const draftReady = canDraftLicensingLines(form);
+  const individualNmls = normalizeNmlsId(form.individual_nmls_id);
+  const companyNmls = normalizeNmlsId(form.company_nmls_id);
 
   function setField<Key extends keyof LoEditorForm>(key: Key, value: LoEditorForm[Key]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -80,8 +100,37 @@ export function LoEditor({
       const licensed_states = has
         ? current.licensed_states.filter((item) => item !== code)
         : [...current.licensed_states, code];
-      return { ...current, licensed_states };
+      return withLicensedStates(current, licensed_states);
     });
+  }
+
+  function setKnownStates(selected: readonly { code: string }[]) {
+    setForm((current) => {
+      const selectedSet = new Set(selected.map((state) => state.code));
+      const kept = current.licensed_states.filter((code) => !US_LICENSE_STATE_CODES.has(code) || selectedSet.has(code));
+      const added = selected.map((state) => state.code).filter((code) => !kept.includes(code));
+      return withLicensedStates(current, [...kept, ...added]);
+    });
+  }
+
+  function selectAllStates() {
+    setForm((current) => withLicensedStates(current, selectAllLicenseStates(current.licensed_states)));
+  }
+
+  function clearStates() {
+    setForm((current) => withLicensedStates(current, []));
+  }
+
+  function fillEmpty() {
+    setForm((current) => ({ ...current, state_disclosures: fillEmptyStateDisclosures(current) }));
+  }
+
+  function applyTemplateToAll() {
+    const confirmed = window.confirm(
+      'Replace the licensing line for every selected state with the draft from your name and NMLS fields? This overwrites lines you already wrote. Review each line before you publish. Dett.io does not verify or certify the wording.',
+    );
+    if (!confirmed) return;
+    setForm((current) => ({ ...current, state_disclosures: applyLicensingLineTemplate(current) }));
   }
 
   function setDisclosure(code: string, value: string) {
@@ -314,55 +363,92 @@ export function LoEditor({
             Licensed states
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Choose each state where you are licensed, and add the licensing line you want shown for that state.
+            Choose each state where you are licensed. Search the list or use Select all, then review the licensing line for that state.
           </Typography>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' },
-              maxHeight: 280,
-              overflow: 'auto',
-              border: '1px solid',
-              borderColor: 'divider',
-              borderRadius: 2,
-              px: 1,
-              py: 0.5,
+          {individualNmls ? (
+            <Link href={nmlsConsumerAccessUrl(individualNmls)} target="_blank" rel="noopener noreferrer">
+              Look up on NMLS Consumer Access
+            </Link>
+          ) : null}
+          {companyNmls ? (
+            <Link href={nmlsCompanyConsumerAccessUrl(companyNmls)} target="_blank" rel="noopener noreferrer">
+              Look up the company on NMLS Consumer Access
+            </Link>
+          ) : null}
+          {individualNmls || companyNmls ? (
+            <Typography variant="body2" color="text.secondary">
+              The link opens the public NMLS record in a new tab. Use it to review licenses, then edit the lines yourself. This page does not read that site.
+            </Typography>
+          ) : null}
+          <Autocomplete
+            multiple
+            disableCloseOnSelect
+            disableClearable
+            options={US_LICENSE_STATES}
+            value={knownSelected}
+            onChange={(_event, value) => setKnownStates(value)}
+            getOptionLabel={(option) => option.name}
+            isOptionEqualToValue={(option, value) => option.code === value.code}
+            filterOptions={(options, state) => {
+              const allowed = new Set(filterLicenseStates(state.inputValue).map((item) => item.code));
+              return options.filter((option) => allowed.has(option.code));
             }}
-          >
-            {US_LICENSE_STATES.map((state) => (
-              <FormControlLabel
-                key={state.code}
-                control={
-                  <Checkbox
-                    checked={form.licensed_states.includes(state.code)}
-                    onChange={() => toggleState(state.code)}
-                  />
-                }
-                label={state.name}
-              />
-            ))}
-          </Box>
-          {extraStates.map((code) => (
-            <FormControlLabel
+            noOptionsText="No matching state"
+            renderInput={(params) => <TextField {...params} label="Licensed states" placeholder="Search states" fullWidth />}
+          />
+          <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+            <Button type="button" variant="outlined" size="small" onClick={selectAllStates}>
+              Select all
+            </Button>
+            <Button type="button" variant="outlined" size="small" onClick={clearStates} disabled={form.licensed_states.length === 0}>
+              Clear
+            </Button>
+          </Stack>
+          {extraStates.length > 0 ? (
+            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+              {extraStates.map((code) => (
+                <Chip key={code} label={`${code} (saved code)`} size="small" onDelete={() => toggleState(code)} />
+              ))}
+            </Stack>
+          ) : null}
+          <Typography variant="body2" color="text.secondary">
+            Draft lines are a starting point from the fields you entered. Confirm each line against your licenses before you publish. Dett.io does not verify or certify the wording.
+          </Typography>
+          {!draftReady ? (
+            <Typography variant="body2" color="text.secondary">
+              Fill stays off until your name, company legal name, company NMLS ID, and individual NMLS ID are filled in.
+            </Typography>
+          ) : null}
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap flexWrap="wrap">
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              disabled={!draftReady || form.licensed_states.length === 0}
+              onClick={fillEmpty}
+            >
+              Fill empty from template
+            </Button>
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              disabled={!draftReady || form.licensed_states.length === 0}
+              onClick={applyTemplateToAll}
+            >
+              Apply to all selected states
+            </Button>
+          </Stack>
+          {form.licensed_states.map((code) => (
+            <TextField
               key={code}
-              control={<Checkbox checked onChange={() => toggleState(code)} />}
-              label={code}
+              size="small"
+              label={`${licenseStateLabel(code)} licensing line`}
+              value={form.state_disclosures[code] ?? ''}
+              onChange={(event) => setDisclosure(code, event.target.value)}
+              fullWidth
             />
           ))}
-          {form.licensed_states.map((code) => {
-            const name = US_LICENSE_STATES.find((state) => state.code === code)?.name ?? code;
-            return (
-              <TextField
-                key={code}
-                label={`${name} licensing line`}
-                value={form.state_disclosures[code] ?? ''}
-                onChange={(event) => setDisclosure(code, event.target.value)}
-                multiline
-                minRows={2}
-                fullWidth
-              />
-            );
-          })}
         </Stack>
 
         <Stack spacing={1.5}>
