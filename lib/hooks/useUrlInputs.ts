@@ -1,10 +1,13 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLoSharedInputs } from '@/lib/lo/pageContext';
 import {
   applyInputsToUrl,
   inputsEqual,
   parseInputsFromLocation,
+  parseInputsFromSearchParams,
+  serializeInputs,
   type CalculatorInputs,
 } from '@/lib/share/calculatorState';
 
@@ -26,22 +29,28 @@ export function useUrlInputs<T extends object>(
   const knownKeysRef = useRef(Object.keys(inputs as object));
   const restoredFromUrlRef = useRef(false);
   const waitingForRestoreRef = useRef(false);
+  const sharedInputs = useLoSharedInputs();
 
   useLayoutEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const overrides = parseInputsFromLocation(
-      window.location.search,
-      defaultsRef.current,
-      window.location.hash
-    );
+    const fromLocation =
+      parseInputsFromLocation(
+        window.location.search,
+        defaultsRef.current,
+        window.location.hash
+      ) ?? {};
+    const fromShared = sharedInputs
+      ? parseInputsFromSearchParams(serializeInputs(sharedInputs), defaultsRef.current) ?? {}
+      : {};
+    const overrides = { ...fromShared, ...fromLocation };
 
-    if (!overrides) return;
+    if (Object.keys(overrides).length === 0) return;
 
     restoredFromUrlRef.current = true;
     waitingForRestoreRef.current = true;
     setInputs((prev) => ({ ...prev, ...overrides }));
-  }, [setInputs]);
+  }, [setInputs, sharedInputs]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

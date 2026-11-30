@@ -1,29 +1,60 @@
 'use client';
 
-import Chip from '@mui/material/Chip';
+import { Box } from '@mui/material';
 
-export function CredentialChip({ label, href }: { label: string; href?: string }) {
+export function CredentialChip({
+  label,
+  value,
+  href,
+}: {
+  label: string;
+  value?: string;
+  href?: string;
+}) {
+  const accessible = value ? `${label} ${value}` : label;
   const sx = {
-    fontWeight: 600,
-    bgcolor: 'background.paper',
-    borderColor: 'brand.tint2',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 0.75,
+    bgcolor: '#fff',
+    border: '1px solid',
+    borderColor: 'divider',
+    borderRadius: 999,
+    px: 1.25,
+    py: 0.5,
+    fontSize: 12.5,
+    lineHeight: 1.4,
+    color: 'text.primary',
+    textDecoration: href ? 'underline' : 'none',
+    textUnderlineOffset: '3px',
+    whiteSpace: 'nowrap',
   } as const;
+
+  const content = (
+    <>
+      <span>{label}</span>
+      {value ? <Box component="b" sx={{ fontWeight: 600 }}>{value}</Box> : null}
+    </>
+  );
 
   if (href) {
     return (
-      <Chip
-        label={label}
+      <Box
         component="a"
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        clickable
-        variant="outlined"
-        aria-label={`${label} on NMLS Consumer Access`}
-        sx={{ ...sx, textDecoration: 'underline', textUnderlineOffset: '3px' }}
-      />
+        aria-label={`${accessible} on NMLS Consumer Access`}
+        sx={sx}
+      >
+        {content}
+      </Box>
     );
   }
 
-  return <Chip label={label} variant="outlined" sx={sx} />;
+  return (
+    <Box component="span" sx={sx}>
+      {content}
+    </Box>
+  );
 }

@@ -32,7 +32,43 @@ export function LoCalculatorFrame({
     <Box sx={{ display: 'flex', flexDirection: 'column' }}>
       {assumptions}
       <Box sx={{ flex: 1, pt: { xs: 2, md: 2.5 } }}>
-        <Box sx={calculatorBodySx(16)}>
+        <Box
+          sx={{
+            ...calculatorBodySx(16),
+            '& .MuiPaper-root': {
+              borderRadius: '22px',
+              boxShadow: '0 1px 3px rgba(11,13,18,.08)',
+              border: '1px solid',
+              borderColor: 'divider',
+            },
+            '& .MuiOutlinedInput-root, & .MuiButton-root': {
+              borderRadius: '12px',
+            },
+            '& input, & select': {
+              borderRadius: '12px',
+            },
+            '@media (min-width:900px)': {
+              '& [data-pdf-capture] > .MuiGrid-container': {
+                flexWrap: 'nowrap',
+                alignItems: 'flex-start',
+              },
+              '& [data-pdf-capture] > .MuiGrid-container > .MuiGrid-root:nth-of-type(1)': {
+                flex: '1 1 auto !important',
+                width: 'auto !important',
+                maxWidth: 'none !important',
+                minWidth: '0 !important',
+              },
+              '& [data-pdf-capture] > .MuiGrid-container > .MuiGrid-root:nth-of-type(2)': {
+                flex: '0 0 420px !important',
+                width: '420px !important',
+                maxWidth: '420px !important',
+                position: 'sticky',
+                top: 16,
+                alignSelf: 'flex-start',
+              },
+            },
+          }}
+        >
           {profile ? (
             <LoIllustrationLabel profile={profile} calculatorSlug={calculatorSlug ?? null} />
           ) : null}

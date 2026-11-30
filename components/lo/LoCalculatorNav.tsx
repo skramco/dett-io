@@ -54,24 +54,26 @@ function CalculatorTab({
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 0.75,
+        justifyContent: 'center',
+        gap: 1,
+        flex: { xs: 'none', [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 1 },
         flexShrink: 0,
-        px: 1.5,
-        py: 0.75,
-        minHeight: 40,
-        borderRadius: 999,
-        border: '1px solid',
-        borderColor: selected ? 'primary.main' : 'divider',
-        bgcolor: selected ? 'primary.main' : 'background.paper',
-        color: selected ? 'primary.contrastText' : 'text.primary',
+        minWidth: 'max-content',
+        height: { xs: 40, [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 44 },
+        px: { xs: 1.5, [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 2 },
+        borderRadius: '10px',
+        border: 0,
+        bgcolor: selected ? 'primary.main' : 'transparent',
+        color: selected ? 'primary.contrastText' : 'text.secondary',
+        boxShadow: selected ? '0 1px 3px rgba(11,13,18,.08)' : 'none',
         font: 'inherit',
-        fontWeight: 700,
-        fontSize: 14,
+        fontWeight: 600,
+        fontSize: { xs: 13.5, [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 14.5 },
         lineHeight: 1.2,
         whiteSpace: 'nowrap',
         cursor: 'pointer',
         '&:hover': {
-          bgcolor: selected ? 'primary.dark' : 'grey.100',
+          bgcolor: selected ? 'primary.dark' : 'action.hover',
         },
         '&:focus-visible': {
           outline: '3px solid #111827',
@@ -85,13 +87,15 @@ function CalculatorTab({
           component="span"
           sx={{
             px: 0.75,
-            py: 0.25,
+            py: 0.125,
             borderRadius: 999,
-            fontSize: 11,
+            fontSize: 10,
             fontWeight: 700,
-            lineHeight: 1.3,
-            bgcolor: selected ? 'rgba(255,255,255,0.22)' : '#D1FAE5',
-            color: selected ? 'inherit' : '#065F46',
+            letterSpacing: '0.04em',
+            textTransform: 'uppercase',
+            lineHeight: 1.4,
+            bgcolor: selected ? 'rgba(255,255,255,0.22)' : 'brand.tint',
+            color: selected ? 'inherit' : 'brand.text',
           }}
         >
           Start here
@@ -137,21 +141,19 @@ function MoreButton({
         display: 'inline-flex',
         alignItems: 'center',
         flexShrink: 0,
-        px: 1.5,
-        py: 0.75,
-        minHeight: 40,
-        borderRadius: 999,
-        border: '1px solid',
-        borderColor: expanded ? 'primary.main' : 'divider',
-        bgcolor: 'background.paper',
-        color: 'text.primary',
+        px: { xs: 1.5, [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 2 },
+        height: { xs: 40, [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 44 },
+        borderRadius: '10px',
+        border: 0,
+        bgcolor: expanded ? 'brand.tint' : 'transparent',
+        color: expanded ? 'brand.text' : 'text.secondary',
         font: 'inherit',
-        fontWeight: 700,
-        fontSize: 14,
+        fontWeight: 600,
+        fontSize: { xs: 13.5, [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 14.5 },
         lineHeight: 1.2,
         whiteSpace: 'nowrap',
         cursor: 'pointer',
-        '&:hover': { bgcolor: 'grey.100' },
+        '&:hover': { bgcolor: expanded ? 'brand.tint2' : 'action.hover' },
         '&:focus-visible': {
           outline: '3px solid #111827',
           outlineOffset: 2,
@@ -217,56 +219,88 @@ export function LoCalculatorNav({
     onSelect(slug);
   };
 
-  const tabRow = (tabs: readonly LoNavTab[], prefix: 'desktop' | 'mobile') => (
-    <Box role="tablist" aria-label="Calculators" aria-orientation="horizontal" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-      {tabs.map((tab, index) => (
-        <CalculatorTab
-          key={`${prefix}-${tab.calculator.slug}`}
-          tab={tab}
-          tabs={tabs}
-          index={index}
-          selected={tab.calculator.slug === model.activeSlug}
-          tabId={`lo-tab-${prefix}-${tab.calculator.slug}`}
-          onSelect={choose}
-        />
-      ))}
-    </Box>
-  );
+  const traySx = {
+    display: 'flex',
+    flexWrap: 'nowrap',
+    gap: 0.75,
+    alignItems: 'center',
+    overflowX: 'auto',
+    scrollbarWidth: 'none',
+    bgcolor: 'background.paper',
+    border: '1px solid',
+    borderColor: 'divider',
+    borderRadius: '14px',
+    p: '5px',
+    '&::-webkit-scrollbar': { display: 'none' },
+  } as const;
 
   return (
     <Box sx={{ mt: 2, position: 'relative', zIndex: menuOpen ? 20 : 'auto' }}>
-      <Box sx={{ display: { xs: 'none', [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 'block' } }}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-          {tabRow(model.desktopTabs, 'desktop')}
+      <Box sx={{ display: { xs: 'none', [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 'block' }, position: 'relative' }}>
+        <Box sx={traySx} role="tablist" aria-label="Calculators" aria-orientation="horizontal">
+          {model.desktopTabs.map((tab, index) => (
+            <CalculatorTab
+              key={`desktop-${tab.calculator.slug}`}
+              tab={tab}
+              tabs={model.desktopTabs}
+              index={index}
+              selected={tab.calculator.slug === model.activeSlug}
+              tabId={`lo-tab-desktop-${tab.calculator.slug}`}
+              onSelect={choose}
+            />
+          ))}
           {model.showMore ? (
-            <Box sx={{ position: 'relative' }}>
-              <MoreButton
-                id={desktopMoreId}
-                label={`More calculators (${model.desktopMoreCount})`}
-                expanded={menuOpen}
-                controls={menuId}
-                popup="menu"
-                buttonRef={desktopMoreRef}
-                onClick={() => setMenuOpen((open) => !open)}
-              />
-              <LoCalculatorMenu
-                open={menuOpen}
-                groups={model.desktopMenu}
-                activeSlug={model.activeSlug}
-                menuId={menuId}
-                labelledBy={desktopMoreId}
-                moreButtonRef={desktopMoreRef}
-                onSelect={choose}
-                onDismiss={dismissMenu}
-              />
-            </Box>
+            <MoreButton
+              id={desktopMoreId}
+              label={`More calculators (${model.desktopMoreCount})`}
+              expanded={menuOpen}
+              controls={menuId}
+              popup="menu"
+              buttonRef={desktopMoreRef}
+              onClick={() => setMenuOpen((open) => !open)}
+            />
           ) : null}
         </Box>
+        {model.showMore ? (
+          <LoCalculatorMenu
+            open={menuOpen}
+            groups={model.desktopMenu}
+            activeSlug={model.activeSlug}
+            menuId={menuId}
+            labelledBy={desktopMoreId}
+            moreButtonRef={desktopMoreRef}
+            onSelect={choose}
+            onDismiss={dismissMenu}
+          />
+        ) : null}
       </Box>
 
-      <Box sx={{ display: { xs: 'block', [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 'none' } }}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-          {tabRow(model.mobilePills, 'mobile')}
+      <Box
+        sx={{
+          display: { xs: 'block', [LO_CALCULATOR_NAV_DESKTOP_BREAKPOINT]: 'none' },
+          '@media (max-width:599.95px)': {
+            mx: -2,
+            '& [role="tablist"]': {
+              borderRadius: 0,
+              borderLeft: 0,
+              borderRight: 0,
+              px: 1.25,
+            },
+          },
+        }}
+      >
+        <Box sx={traySx} role="tablist" aria-label="Calculators" aria-orientation="horizontal">
+          {model.mobilePills.map((tab, index) => (
+            <CalculatorTab
+              key={`mobile-${tab.calculator.slug}`}
+              tab={tab}
+              tabs={model.mobilePills}
+              index={index}
+              selected={tab.calculator.slug === model.activeSlug}
+              tabId={`lo-tab-mobile-${tab.calculator.slug}`}
+              onSelect={choose}
+            />
+          ))}
           {model.showMore ? (
             <MoreButton
               id={mobileMoreId}

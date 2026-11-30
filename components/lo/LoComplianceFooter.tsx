@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, Container, Link, Stack, Typography } from '@mui/material';
+import { Box, Link, Typography } from '@mui/material';
 import {
   HUD_ART_PENDING,
   LICENSING_LINE,
@@ -19,83 +19,145 @@ function NmlsRecordLink({ href, id, label }: { href: string; id: string; label: 
   );
 }
 
+const wrapSx = {
+  maxWidth: 1160,
+  mx: 'auto',
+  px: { xs: 2, md: 3 },
+} as const;
+
 /**
- * Compliance footer for a public loan officer page.
- * The technology line is plain text and stays even if other Dett branding is removed.
+ * Two footer bands for a public loan officer page.
+ * The technology line is the first text in the DOM so it stays plain text,
+ * ahead of every link. Flex order paints the about band above the Dett bar.
  */
 export function LoComplianceFooter({ profile }: { profile: PublicLoProfile }) {
   const housingLabel = equalHousingLabel(profile.equalHousingVariant);
 
   return (
-    <Box component="footer" sx={{ borderTop: '1px solid', borderColor: 'divider', py: { xs: 3, md: 4 } }}>
-      <Container maxWidth="lg">
-        <Stack spacing={1.25}>
-          <Typography variant="body2" component="p">
-            {TECHNOLOGY_LINE}
-          </Typography>
-
-          {profile.nmlsId ? (
-            <Typography variant="body2" component="p">
-              {profile.fullName}
-              {', NMLS ID '}
-              <NmlsRecordLink
-                href={profile.nmlsUrl}
-                id={profile.nmlsId}
-                label={`NMLS ID ${profile.nmlsId} on NMLS Consumer Access`}
+    <Box component="footer" sx={{ display: 'flex', flexDirection: 'column', mt: 3.5 }}>
+      <Box
+        sx={{
+          order: 2,
+          borderTop: '1px solid',
+          borderColor: 'divider',
+          bgcolor: '#F6F7F9',
+        }}
+      >
+        <Box
+          sx={{
+            ...wrapSx,
+            py: 1.75,
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'flex-start', sm: 'center' },
+            justifyContent: 'space-between',
+            gap: 1.5,
+          }}
+        >
+          <Box>
+            <Typography variant="body2" component="p" sx={{ m: 0 }}>
+              {TECHNOLOGY_LINE}
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.75, color: 'text.primary', fontWeight: 600, fontSize: 12 }}>
+              <span>Powered by</span>
+              <Box
+                role="img"
+                aria-label="Dett.io"
+                sx={{
+                  width: 72,
+                  height: 18,
+                  backgroundImage: 'url(/logo.png)',
+                  backgroundRepeat: 'no-repeat',
+                  backgroundSize: 'contain',
+                  backgroundPosition: 'left center',
+                }}
               />
-            </Typography>
-          ) : (
-            <Typography variant="body2" component="p">{profile.fullName}</Typography>
-          )}
-
-          {profile.companyLine ? (
-            <Typography variant="body2" component="p">
-              {profile.companyLine}
-            </Typography>
-          ) : null}
-          {profile.companyNmlsId && profile.companyNmlsUrl ? (
-            <Typography variant="body2" component="p">
-              {'Company NMLS ID '}
-              <NmlsRecordLink
-                href={profile.companyNmlsUrl}
-                id={profile.companyNmlsId}
-                label={`Company NMLS ID ${profile.companyNmlsId} on NMLS Consumer Access`}
-              />
-            </Typography>
-          ) : null}
-          {profile.address ? (
-            <Typography variant="body2" component="p">
-              {profile.address}
-            </Typography>
-          ) : null}
-          {profile.phone ? (
-            <Typography variant="body2" component="p">
-              {profile.phoneHref ? (
-                <Link href={profile.phoneHref}>{profile.phone}</Link>
-              ) : (
-                profile.phone
-              )}
-            </Typography>
-          ) : null}
-
-          <Typography variant="body2" component="p">
-            {LICENSING_LINE}
-          </Typography>
-
-          {profile.stateDisclosureLines.length > 0 ? (
-            <Box component="section" aria-label={LO_SUPPLIED_STATE_NOTE}>
-              <Typography variant="body2" component="p">
-                {LO_SUPPLIED_STATE_NOTE}
-              </Typography>
-              {profile.stateDisclosureLines.map((line) => (
-                <Typography key={line.code} variant="body2" component="p">
-                  {line.code}: {line.text}
-                </Typography>
-              ))}
             </Box>
-          ) : null}
+          </Box>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.75, fontSize: 12 }}>
+            <Link href="/privacy" color="text.secondary" underline="hover">Privacy</Link>
+            <Link href="/terms" color="text.secondary" underline="hover">Terms</Link>
+            <Link href="/methodology" color="text.secondary" underline="hover">How the math works</Link>
+          </Box>
+        </Box>
+      </Box>
 
-          <Stack direction="row" spacing={1.5} alignItems="center">
+      <Box sx={{ order: 1, bgcolor: '#fff', borderTop: '1px solid', borderColor: 'divider' }}>
+        <Box
+          sx={{
+            ...wrapSx,
+            py: 3.5,
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: '1.3fr 1fr' },
+            gap: 3.5,
+          }}
+        >
+          <Box>
+            <Typography
+              component="h2"
+              sx={{ m: 0, mb: 1, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}
+            >
+              About this loan officer
+            </Typography>
+            <Typography variant="body2" component="p" color="text.secondary">
+              {profile.fullName}
+              {profile.nmlsId ? (
+                <>
+                  {', NMLS ID '}
+                  <NmlsRecordLink
+                    href={profile.nmlsUrl}
+                    id={profile.nmlsId}
+                    label={`NMLS ID ${profile.nmlsId} on NMLS Consumer Access`}
+                  />
+                </>
+              ) : null}
+            </Typography>
+            {profile.companyLine ? (
+              <Typography variant="body2" component="p" color="text.secondary">
+                {profile.companyLine}
+              </Typography>
+            ) : null}
+            {profile.companyNmlsId && profile.companyNmlsUrl ? (
+              <Typography variant="body2" component="p" color="text.secondary">
+                {'Company NMLS ID '}
+                <NmlsRecordLink
+                  href={profile.companyNmlsUrl}
+                  id={profile.companyNmlsId}
+                  label={`Company NMLS ID ${profile.companyNmlsId} on NMLS Consumer Access`}
+                />
+              </Typography>
+            ) : null}
+            {profile.address ? (
+              <Typography variant="body2" component="p" color="text.secondary">
+                {profile.address}
+              </Typography>
+            ) : null}
+            {profile.phone ? (
+              <Typography variant="body2" component="p" color="text.secondary">
+                {profile.phoneHref ? <Link href={profile.phoneHref}>{profile.phone}</Link> : profile.phone}
+              </Typography>
+            ) : null}
+            {profile.stateDisclosureLines.length > 0 ? (
+              <Box component="section" aria-label={LO_SUPPLIED_STATE_NOTE}>
+                {profile.stateDisclosureLines.map((line) => (
+                  <Typography key={line.code} variant="body2" component="p" color="text.secondary">
+                    {line.code}: {line.text}
+                  </Typography>
+                ))}
+                <Typography variant="body2" component="p" color="text.secondary">
+                  {LO_SUPPLIED_STATE_NOTE}
+                </Typography>
+              </Box>
+            ) : null}
+            <Typography variant="body2" component="p" color="text.secondary">
+              {LICENSING_LINE}
+            </Typography>
+            <Typography variant="body2" component="p" color="text.secondary">
+              {NOT_A_COMMITMENT_LINE}
+            </Typography>
+          </Box>
+
+          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
             <Box
               role="img"
               data-hud-logo="placeholder"
@@ -120,16 +182,20 @@ export function LoComplianceFooter({ profile }: { profile: PublicLoProfile }) {
             >
               {HUD_ART_PENDING}
             </Box>
-            <Typography variant="body2" component="p">
-              {housingLabel}
-            </Typography>
-          </Stack>
-
-          <Typography variant="body2" component="p">
-            {NOT_A_COMMITMENT_LINE}
-          </Typography>
-        </Stack>
-      </Container>
+            <Box>
+              <Typography
+                component="h2"
+                sx={{ m: 0, mb: 1, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}
+              >
+                {housingLabel}
+              </Typography>
+              <Typography variant="body2" component="p" color="text.secondary">
+                {housingLabel}
+              </Typography>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
     </Box>
   );
 }

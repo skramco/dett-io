@@ -48,5 +48,5 @@ export default async function LoanOfficerPage({ params }: PageParams) {
   const model = await loadLoPageModel(slug);
   if (model.kind === 'not-found') notFound();
 
-  return <LoPageView profile={model.profile} picks={model.picks} preview={model.kind === 'preview'} />;
+  return <LoPageView profile={model.profile} picks={model.picks} slug={slug} preview={model.kind === 'preview'} />;
 }

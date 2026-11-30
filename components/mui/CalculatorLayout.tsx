@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { ReactNode, useEffect, useRef } from "react";
+import { pickSerializableInputs } from '@/lib/share/calculatorState';
+import { useReportLoInputs } from '@/lib/lo/pageContext';
 import { trackEvent } from '@/lib/analytics';
 import {
   Box,
@@ -69,6 +71,7 @@ export default function CalculatorLayout({ children, title, description, related
   const hasTracked = useRef(false);
   const isEmbed = useIsEmbed();
   const isLoPage = useIsLoPage();
+  const reportLoInputs = useReportLoInputs();
   const layoutMode = calculatorLayoutMode(isEmbed, isLoPage);
   const lastUpdated = calculatorSlug ? getCalculatorLastUpdated(calculatorSlug) : null;
   const { appearance, slug: embedSlug } = useEmbedContext();
@@ -83,6 +86,13 @@ export default function CalculatorLayout({ children, title, description, related
       });
     }
   }, [actionBarData?.summary, calculatorSlug, isEmbed]);
+
+  useEffect(() => {
+    if (!isLoPage || !reportLoInputs || !calculatorSlug) return;
+    const serial = pickSerializableInputs(actionBarData?.inputs);
+    if (!serial) return;
+    reportLoInputs(calculatorSlug, serial);
+  }, [isLoPage, reportLoInputs, calculatorSlug, actionBarData]);
 
   useCalculatorUsageLog(
     calculatorSlug,
