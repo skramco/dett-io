@@ -156,6 +156,42 @@ export function safeHttpUrl(value: string | null | undefined): string | null {
   }
 }
 
+/**
+ * Owner draft preview. Unpublished and incomplete rows still render.
+ * Missing NMLS ids stay blank so the page does not invent a license number.
+ */
+export function toOwnerPreviewProfile(profile: LoProfileHeaderSource): PublicLoProfile {
+  const fullName = filled(profile.full_name) ? profile.full_name.trim() : 'Draft page';
+  const nmlsId = filled(profile.individual_nmls_id) ? profile.individual_nmls_id.trim() : '';
+  const companyLegalName = filled(profile.company_legal_name) ? profile.company_legal_name.trim() : '';
+  const companyNmlsId = filled(profile.company_nmls_id) ? profile.company_nmls_id.trim() : null;
+  const phone = filled(profile.phone) ? profile.phone.trim() : null;
+  const states = (profile.licensed_states ?? []).filter((code) => STATE_CODE.test(code));
+
+  return {
+    fullName,
+    photoUrl: safeHttpUrl(profile.photo_url),
+    initials: nameInitials(fullName),
+    companyLine: companyLegalName ? companyDisplayName(companyLegalName, profile.company_dba) : '',
+    companyLegalName,
+    tagline: filled(profile.tagline) ? profile.tagline.trim() : null,
+    nmlsId,
+    nmlsUrl: nmlsId ? nmlsConsumerAccessUrl(nmlsId) : '',
+    companyNmlsId,
+    companyNmlsUrl: companyNmlsId ? nmlsCompanyConsumerAccessUrl(companyNmlsId) : null,
+    licensedStates: states,
+    stateDisclosureLines: stateDisclosureLines(states, profile.state_disclosures),
+    address: filled(profile.address) ? profile.address.trim() : '',
+    equalHousingVariant: profile.equal_housing_variant === 'lender' ? 'lender' : 'opportunity',
+    phone,
+    phoneHref: phoneTelHref(phone),
+    email: filled(profile.email) ? profile.email.trim() : null,
+    emailHref: emailMailtoHref(profile.email),
+    preapprovalUrl: safeHttpUrl(profile.preapproval_url),
+    primaryColor: parseBrandHex(profile.primary_color) ?? BRAND_COLOR_FALLBACK,
+  };
+}
+
 export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfile | null {
   if (!isRenderableLoProfile(profile)) return null;
   const fullName = profile.full_name!.trim();

@@ -134,21 +134,37 @@ describe('LO profile schema and seed', () => {
   const loSection = schema.slice(loStart, eventsStart === -1 ? undefined : eventsStart);
   const seed = readFileSync(seedPath, 'utf8');
 
-  it('defines both tables, the updated_at trigger, and select-only RLS', () => {
+  it('defines both tables, the updated_at trigger, and owner RLS', () => {
     expect(loSection).toContain('CREATE TABLE IF NOT EXISTS lo_profiles');
     expect(loSection).toContain('CREATE TABLE IF NOT EXISTS lo_profile_calculators');
-    expect(loSection).toContain('CREATE INDEX IF NOT EXISTS lo_profiles_owner_user_id_idx');
+    expect(loSection).toContain('CREATE UNIQUE INDEX IF NOT EXISTS lo_profiles_owner_user_id_key');
+    expect(loSection).not.toContain('CREATE INDEX IF NOT EXISTS lo_profiles_owner_user_id_idx');
     expect(loSection).toContain('update_lo_profiles_updated_at');
     expect(loSection).toContain('EXECUTE FUNCTION update_updated_at_column()');
     expect(loSection).toContain('ALTER TABLE lo_profiles ENABLE ROW LEVEL SECURITY');
     expect(loSection).toContain('ALTER TABLE lo_profile_calculators ENABLE ROW LEVEL SECURITY');
     expect(loSection).toContain('FOR SELECT');
-    expect(loSection).not.toMatch(/FOR INSERT/);
-    expect(loSection).not.toMatch(/FOR UPDATE/);
+    expect(loSection).toContain('FOR INSERT');
+    expect(loSection).toContain('FOR UPDATE');
     expect(loSection).not.toMatch(/FOR DELETE/);
-    expect(loSection).toContain('GRANT SELECT ON TABLE lo_profiles TO anon, authenticated');
+    expect(loSection).toContain('TO anon');
+    expect(loSection).toContain('GRANT SELECT ON TABLE lo_profiles TO anon;');
+    expect(loSection).toContain('GRANT SELECT, INSERT, UPDATE ON TABLE lo_profiles TO authenticated;');
+    expect(loSection).not.toContain('GRANT SELECT ON TABLE lo_profiles TO anon, authenticated');
+    expect(loSection).not.toMatch(/GRANT DELETE/);
     expect(loSection).toContain('lo_profile_is_publishable');
+    expect(loSection).toContain('NEW.nmls_manually_verified := FALSE');
+    expect(loSection).toContain('NEW.nmls_manually_verified := OLD.nmls_manually_verified');
+    expect(loSection).toContain('NEW.owner_user_id := auth.uid()');
+    expect(loSection).toContain('CREATE TABLE IF NOT EXISTS lo_auth_email_sends');
     expect(loSection).toMatch(/step 2/i);
+
+    const sendTable = loSection.slice(
+      loSection.indexOf('CREATE TABLE IF NOT EXISTS lo_auth_email_sends'),
+      loSection.indexOf('CREATE INDEX IF NOT EXISTS lo_auth_email_sends_email_sent_at_idx'),
+    );
+    expect(sendTable).not.toMatch(/otp|token|code/i);
+    expect(loSection).toContain('REVOKE ALL ON TABLE lo_auth_email_sends FROM PUBLIC, anon, authenticated');
   });
 
   it('locks Affordability first and limits slugs to the embed catalog', () => {

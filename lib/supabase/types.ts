@@ -204,6 +204,30 @@ export interface Database {
         }
         Relationships: []
       }
+      lo_auth_email_sends: {
+        Row: {
+          id: string
+          email: string
+          sent_at: string
+          failed_attempts: number
+          invalidated_at: string | null
+        }
+        Insert: {
+          id?: string
+          email: string
+          sent_at?: string
+          failed_attempts?: number
+          invalidated_at?: string | null
+        }
+        Update: {
+          id?: string
+          email?: string
+          sent_at?: string
+          failed_attempts?: number
+          invalidated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

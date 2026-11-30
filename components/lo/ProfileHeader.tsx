@@ -32,9 +32,11 @@ export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
             {profile.initials}
           </Avatar>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="subtitle2" color="text.secondary">
-              {profile.companyLine}
-            </Typography>
+            {profile.companyLine ? (
+              <Typography variant="subtitle2" color="text.secondary">
+                {profile.companyLine}
+              </Typography>
+            ) : null}
             <Typography
               variant="h1"
               component="h1"
@@ -54,7 +56,7 @@ export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
         </Stack>
 
         <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} sx={{ mt: 2.5 }}>
-          <CredentialChip label={`NMLS ID ${profile.nmlsId}`} href={profile.nmlsUrl} />
+          {profile.nmlsId ? <CredentialChip label={`NMLS ID ${profile.nmlsId}`} href={profile.nmlsUrl} /> : null}
           {profile.companyNmlsId ? <CredentialChip label={`Company NMLS ${profile.companyNmlsId}`} /> : null}
           {profile.licensedStates.map((state) => (
             <CredentialChip key={state} label={`Licensed ${state}`} />

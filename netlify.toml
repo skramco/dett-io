@@ -13,6 +13,12 @@
   to = "/embed"
   status = 301
 
+# Owner draft previews are cookie-specific. Do not share them from the CDN.
+[[headers]]
+  for = "/lo/*"
+  [headers.values]
+    Cache-Control = "private, no-store"
+
 # Allow /embed/* routes to be iframed on any domain
 [[headers]]
   for = "/embed/*"
