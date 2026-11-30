@@ -228,12 +228,62 @@ export interface Database {
         }
         Relationships: []
       }
+      property_fact_cache: {
+        Row: {
+          address_key: string
+          query_address: string
+          status: 'ok' | 'not_found' | 'error'
+          facts: Json | null
+          fetched_at: string
+          http_status: number | null
+        }
+        Insert: {
+          address_key: string
+          query_address: string
+          status: 'ok' | 'not_found' | 'error'
+          facts?: Json | null
+          fetched_at?: string
+          http_status?: number | null
+        }
+        Update: {
+          address_key?: string
+          query_address?: string
+          status?: 'ok' | 'not_found' | 'error'
+          facts?: Json | null
+          fetched_at?: string
+          http_status?: number | null
+        }
+        Relationships: []
+      }
+      rentcast_request_counts: {
+        Row: {
+          month_key: string
+          request_count: number
+          updated_at: string
+        }
+        Insert: {
+          month_key: string
+          request_count?: number
+          updated_at?: string
+        }
+        Update: {
+          month_key?: string
+          request_count?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      rentcast_try_consume_request: {
+        Args: {
+          target_month: string
+        }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

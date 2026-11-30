@@ -68,6 +68,9 @@ cp .env.example .env.local
 # NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 # NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 # RESEND_API_KEY=your_resend_api_key
+# Server-only property facts. Do not prefix these with NEXT_PUBLIC_.
+# RENTCAST_API_KEY=
+# SUPABASE_SERVICE_ROLE_KEY=
 
 # Optional — Clozable CTA on calculators (defaults shown)
 # NEXT_PUBLIC_CLOZABLE_CTA_ENABLED=true
@@ -79,6 +82,12 @@ cp .env.example .env.local
 1. Create a new Supabase project
 2. Run the SQL schema in `lib/supabase/schema.sql` in your Supabase SQL editor
 3. Copy your project URL and anon key to `.env.local`
+
+### Property facts (RentCast)
+
+Beds, baths, square feet, lot size, year built, monthly HOA, and last sale are loaded on the server from RentCast `GET /v1/properties`. Set `RENTCAST_API_KEY` for that call. The per-address cache is written with `SUPABASE_SERVICE_ROLE_KEY` (the anon key cannot write it). Both names are server-only. Do not put the RentCast key in client code, a `NEXT_PUBLIC_` variable, or the repo.
+
+The property-facts tables are at the bottom of `lib/supabase/schema.sql`. A normalized address, including a not-found result, is reused for 30 days. Outbound RentCast calls stop at 50 per UTC calendar month. `/property-facts` is a review page for the facts row.
 
 ### Loan officer sign-in
 
@@ -186,7 +195,8 @@ Each calculator returns a `CalculatorResult` with:
 4. Add environment variables in Netlify dashboard:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY` (server only)
+   - `RENTCAST_API_KEY` (server-only; property facts)
+   - `SUPABASE_SERVICE_ROLE_KEY` (server only; property-facts cache and loan officer email codes)
    - `RESEND_API_KEY` (server only)
 
 Google OAuth client secrets go in Supabase Auth settings, not in Netlify. See "Loan officer sign-in" above.

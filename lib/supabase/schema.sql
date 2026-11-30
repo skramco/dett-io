@@ -449,6 +449,80 @@ ALTER TABLE lo_auth_email_sends ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE lo_auth_email_sends FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE lo_auth_email_sends TO service_role;
 
+-- RentCast property facts cache (ENG-608).
+-- Run this section in the Supabase SQL editor. There is no migrations folder.
+-- One row per normalized address. The app reuses a row for 30 days, including
+-- not-found and error rows, so a missing address is not looked up on every view.
+-- When the monthly cap is already spent, a row older than 30 days can still be shown.
+-- Only the Next.js server writes these tables, with SUPABASE_SERVICE_ROLE_KEY.
+-- anon and authenticated have no grants. Do not put RENTCAST_API_KEY in the database.
+CREATE TABLE IF NOT EXISTS property_fact_cache (
+  address_key TEXT PRIMARY KEY,
+  query_address TEXT NOT NULL,
+  status TEXT NOT NULL,
+  facts JSONB,
+  fetched_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  http_status INTEGER,
+  CONSTRAINT property_fact_cache_status_check CHECK (
+    status IN ('ok', 'not_found', 'error')
+  ),
+  CONSTRAINT property_fact_cache_facts_check CHECK (
+    facts IS NULL OR jsonb_typeof(facts) = 'object'
+  )
+);
+
+-- One row per UTC calendar month. request_count is the number of outbound
+-- RentCast GET /v1/properties calls. The hard cap is 50. Cache hits do not
+-- increment this table.
+CREATE TABLE IF NOT EXISTS rentcast_request_counts (
+  month_key TEXT PRIMARY KEY,
+  request_count INTEGER NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  CONSTRAINT rentcast_request_counts_month_key_check CHECK (month_key ~ '^[0-9]{4}-[0-9]{2}$'),
+  CONSTRAINT rentcast_request_counts_count_check CHECK (
+    request_count >= 0 AND request_count <= 50
+  )
+);
+
+-- Reserves one outbound request. Returns the new count (1-50), or 0 when the
+-- month is already at 50 (the row is left unchanged in that case).
+CREATE OR REPLACE FUNCTION rentcast_try_consume_request(target_month TEXT)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  new_count INTEGER;
+BEGIN
+  IF target_month IS NULL OR target_month !~ '^[0-9]{4}-[0-9]{2}$' THEN
+    RETURN 0;
+  END IF;
+
+  INSERT INTO public.rentcast_request_counts (month_key, request_count)
+  VALUES (target_month, 1)
+  ON CONFLICT (month_key)
+  DO UPDATE
+    SET request_count = public.rentcast_request_counts.request_count + 1,
+        updated_at = NOW()
+    WHERE public.rentcast_request_counts.request_count < 50
+  RETURNING request_count INTO new_count;
+
+  RETURN COALESCE(new_count, 0);
+END;
+$$;
+
+ALTER TABLE property_fact_cache ENABLE ROW LEVEL SECURITY;
+ALTER TABLE rentcast_request_counts ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE property_fact_cache FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE rentcast_request_counts FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE property_fact_cache TO service_role;
+GRANT ALL ON TABLE rentcast_request_counts TO service_role;
+
+REVOKE ALL ON FUNCTION rentcast_try_consume_request(TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION rentcast_try_consume_request(TEXT) TO service_role;
+
 -- Anonymous calculator usage events (ENG-604).
 -- Paste this file into the Supabase SQL editor. It is safe to run more than once,
 -- including after the earlier version that granted anon INSERT.
@@ -543,3 +617,4 @@ SELECT cron.schedule(
   '0 7 * * *',
   $$DELETE FROM public.calculator_events WHERE event_date < (CURRENT_DATE - INTERVAL '24 months')$$
 );
+
