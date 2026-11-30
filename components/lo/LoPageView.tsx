@@ -1,6 +1,8 @@
 'use client';
 
 import { Box, Container, Typography } from '@mui/material';
+import { LoComplianceFooter } from '@/components/lo/LoComplianceFooter';
+import { LoShellIllustrationLabel } from '@/components/lo/LoIllustrationLabel';
 import { ProfileHeader } from '@/components/lo/ProfileHeader';
 import { EmbedThemeProvider } from '@/components/mui/EmbedThemeProvider';
 import type { PublicLoProfile } from '@/lib/lo/display';
@@ -14,7 +16,7 @@ export function LoPageView({ profile }: { profile: PublicLoProfile }) {
   };
 
   return (
-    <LoPageProvider>
+    <LoPageProvider profile={profile}>
       <EmbedThemeProvider appearance={appearance}>
         <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
           <ProfileHeader profile={profile} />
@@ -24,6 +26,7 @@ export function LoPageView({ profile }: { profile: PublicLoProfile }) {
               <Typography variant="h2" component="h2" sx={{ fontSize: { xs: 22, md: 28 }, mb: 1.5 }}>
                 Calculators
               </Typography>
+              <LoShellIllustrationLabel profile={profile} />
               <Box
                 sx={{
                   border: '1px solid',
@@ -41,13 +44,7 @@ export function LoPageView({ profile }: { profile: PublicLoProfile }) {
             </Container>
           </Box>
 
-          <Box component="footer" sx={{ borderTop: '1px solid', borderColor: 'divider', py: 3 }}>
-            <Container maxWidth="lg">
-              <Typography variant="caption" color="text.secondary">
-                Estimates only. Not a loan offer or a commitment to lend.
-              </Typography>
-            </Container>
-          </Box>
+          <LoComplianceFooter profile={profile} />
         </Box>
       </EmbedThemeProvider>
     </LoPageProvider>

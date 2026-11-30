@@ -36,6 +36,9 @@ function profile(overrides: Partial<LoProfileHeaderSource> = {}): LoProfileHeade
     preapproval_url: 'https://example.com/preapproval/casey-rivera',
     primary_color: '#196bc0',
     licensed_states: ['TX', 'CO'],
+    address: '100 Sample Street, Suite 200, Austin, TX 78701',
+    state_disclosures: { TX: 'Sample Texas line.', CO: 'Sample Colorado line.' },
+    equal_housing_variant: 'opportunity',
     ...overrides,
   };
 }
@@ -81,7 +84,14 @@ describe('loan officer page display', () => {
       nmlsId: '0000001',
       nmlsUrl: 'https://www.nmlsconsumeraccess.org/EntityDetails.aspx/INDIVIDUAL/0000001',
       companyNmlsId: '0000002',
+      companyNmlsUrl: 'https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/0000002',
       licensedStates: ['TX', 'CO'],
+      address: '100 Sample Street, Suite 200, Austin, TX 78701',
+      equalHousingVariant: 'opportunity',
+      stateDisclosureLines: [
+        { code: 'TX', text: 'Sample Texas line.' },
+        { code: 'CO', text: 'Sample Colorado line.' },
+      ],
       phone: '512-555-0199',
       phoneHref: 'tel:5125550199',
       email: 'casey.rivera@example.com',
@@ -212,6 +222,10 @@ describe('loan officer route boundaries', () => {
       'components/lo/ProfileHeader.tsx',
       'components/lo/ContactActions.tsx',
       'components/lo/LoPageView.tsx',
+      'components/lo/LoComplianceFooter.tsx',
+      'components/lo/LoIllustrationLabel.tsx',
+      'components/lo/LoCalculatorFrame.tsx',
+      'lib/lo/compliance.ts',
       'app/lo/[slug]/page.tsx',
     ]
       .map(read)

@@ -1,3 +1,5 @@
+import type { EqualHousingVariant } from '@/lib/lo/profile';
+import type { Json } from '@/lib/supabase/types';
 import { BRAND_COLOR_FALLBACK, parseBrandHex } from '@/lib/theme/contrast';
 
 const LO_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -6,6 +8,9 @@ const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
 export const NMLS_CONSUMER_ACCESS_INDIVIDUAL =
   'https://www.nmlsconsumeraccess.org/EntityDetails.aspx/INDIVIDUAL/';
+
+export const NMLS_CONSUMER_ACCESS_COMPANY =
+  'https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/';
 
 export function isLoSlug(slug: string): boolean {
   return LO_SLUG.test(slug);
@@ -29,6 +34,9 @@ export interface LoProfileHeaderSource {
   preapproval_url: string | null;
   primary_color: string | null;
   licensed_states: readonly string[] | null;
+  address: string | null;
+  state_disclosures: Json;
+  equal_housing_variant: EqualHousingVariant;
 }
 
 export interface PublicLoProfile {
@@ -42,8 +50,13 @@ export interface PublicLoProfile {
   nmlsId: string;
   nmlsUrl: string;
   companyNmlsId: string | null;
+  companyNmlsUrl: string | null;
   /** State codes stored on the profile, in stored order. No extras. */
   licensedStates: string[];
+  /** Disclosure text for named licensed states only, in that same order. */
+  stateDisclosureLines: StateDisclosureLine[];
+  address: string;
+  equalHousingVariant: EqualHousingVariant;
   phone: string | null;
   phoneHref: string | null;
   email: string | null;
@@ -82,6 +95,41 @@ export function nmlsConsumerAccessUrl(nmlsId: string): string {
   return `${NMLS_CONSUMER_ACCESS_INDIVIDUAL}${encodeURIComponent(nmlsId.trim())}`;
 }
 
+/** Link to this company's NMLS Consumer Access record. The id is not reformatted. */
+export function nmlsCompanyConsumerAccessUrl(nmlsId: string): string {
+  return `${NMLS_CONSUMER_ACCESS_COMPANY}${encodeURIComponent(nmlsId.trim())}`;
+}
+
+export interface StateDisclosureLine {
+  code: string;
+  text: string;
+}
+
+/**
+ * Licensing lines for states the profile names, from stored disclosure text.
+ * Extra keys, blank lines, and non-strings are left out. Order follows the profile.
+ */
+export function stateDisclosureLines(
+  licensedStates: readonly string[] | null | undefined,
+  disclosures: Json | null | undefined,
+): StateDisclosureLine[] {
+  if (!licensedStates || typeof disclosures !== 'object' || disclosures === null || Array.isArray(disclosures)) {
+    return [];
+  }
+  const lines: StateDisclosureLine[] = [];
+  const seen = new Set<string>();
+  for (const code of licensedStates) {
+    if (!STATE_CODE.test(code) || seen.has(code)) continue;
+    seen.add(code);
+    const text = disclosures[code];
+    if (typeof text !== 'string') continue;
+    const trimmed = text.trim();
+    if (!trimmed) continue;
+    lines.push({ code, text: trimmed });
+  }
+  return lines;
+}
+
 export function phoneTelHref(phone: string | null | undefined): string | null {
   if (!filled(phone)) return null;
   const digits = phone.replace(/[^\d+]/g, '');
@@ -116,6 +164,7 @@ export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfi
   const phone = profile.phone!.trim();
   const companyNmlsId = filled(profile.company_nmls_id) ? profile.company_nmls_id.trim() : null;
   const tagline = filled(profile.tagline) ? profile.tagline.trim() : null;
+  const address = filled(profile.address) ? profile.address.trim() : '';
 
   return {
     fullName,
@@ -127,7 +176,11 @@ export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfi
     nmlsId,
     nmlsUrl: nmlsConsumerAccessUrl(nmlsId),
     companyNmlsId,
+    companyNmlsUrl: companyNmlsId ? nmlsCompanyConsumerAccessUrl(companyNmlsId) : null,
     licensedStates: [...(profile.licensed_states ?? [])],
+    stateDisclosureLines: stateDisclosureLines(profile.licensed_states, profile.state_disclosures),
+    address,
+    equalHousingVariant: profile.equal_housing_variant === 'lender' ? 'lender' : 'opportunity',
     phone,
     phoneHref: phoneTelHref(phone),
     email: filled(profile.email) ? profile.email.trim() : null,

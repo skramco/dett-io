@@ -254,7 +254,12 @@ export default function CalculatorLayout({ children, title, description, related
     );
 
     return (
-      <LoCalculatorFrame assumptions={assumptionsBlock} math={math} disclaimer={disclaimer}>
+      <LoCalculatorFrame
+        calculatorSlug={calculatorSlug}
+        assumptions={assumptionsBlock}
+        math={math}
+        disclaimer={disclaimer}
+      >
         {children}
       </LoCalculatorFrame>
     );
