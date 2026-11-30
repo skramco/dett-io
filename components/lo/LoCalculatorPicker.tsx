@@ -6,7 +6,7 @@ import { EditorCard, FieldHelp, FlowButton, editorColors } from '@/components/lo
 import { EMBED_CALCULATORS } from '@/lib/embed/catalog';
 import { catalogCategories } from '@/lib/lo/calculatorNav';
 import { moveCalculatorSlug, toggleCalculatorSlug } from '@/lib/lo/editor';
-import { INCLUDED_CALCULATORS, SAMPLE_TAG, extraCalculatorCount, type CalculatorAddon } from '@/lib/lo/editorPlan';
+import { EXTRA_ALL_DOLLARS, EXTRA_EACH_DOLLARS, INCLUDED_CALCULATORS, extraCalculatorCount, type CalculatorAddon } from '@/lib/lo/editorPlan';
 import { AFFORDABILITY_CALCULATOR_SLUG } from '@/lib/lo/profile';
 
 const FILTERS = ['All', ...catalogCategories(), 'Selected'] as const;
@@ -39,10 +39,10 @@ export function LoCalculatorPicker({
     const extra = extraCalculatorCount(next.length);
     if (nextAddon === 'each' && extra >= 3) {
       onAddonChange('all');
-      setNote('Switched to All extras, $3/mo. Cheaper than 3 × $1. Sample price, not a charge.');
+      setNote(`Switched to All extras, $${EXTRA_ALL_DOLLARS}/mo. That is less than ${extra} at $${EXTRA_EACH_DOLLARS} each. Swapping a pick is free.`);
     } else {
       onAddonChange(nextAddon);
-      setNote(nextAddon === 'none' ? null : 'Sample price only. This calculator is saved with your page and is not charged.');
+      setNote(nextAddon === 'none' ? null : `This adds $${EXTRA_EACH_DOLLARS}/mo when the plan updates. Swapping a pick is free.`);
     }
     onChange(next);
     setSwapSlug(null);
@@ -88,21 +88,21 @@ export function LoCalculatorPicker({
         <TypographyHeading>Add more calculators</TypographyHeading>
         <Box sx={{ color: editorColors.muted, mb: 2, maxWidth: 640 }}>
           Your plan includes {INCLUDED_CALCULATORS} calculators and all {INCLUDED_CALCULATORS} are in use. To add{' '}
-          <b>{pendingCalculator.name}</b>, pick an option. Prices are samples and are not charged.
+          <b>{pendingCalculator.name}</b>, pick an option. At 3 extras the plan switches to All extras. Swapping a pick is free.
         </Box>
-        <EditorCard title="Options" sub="Prices are samples and not final.">
+        <EditorCard title="Options" sub="Billed when you update the plan.">
           <Choice
             checked={pendingChoice === 'each'}
             title={`Add just ${pendingCalculator.shortName}`}
             detail="One extra calculator on your page. Add more later at $1/mo each."
-            price={`$1/mo ${SAMPLE_TAG}`}
+            price={`$${EXTRA_EACH_DOLLARS}/mo`}
             onClick={() => setPendingChoice('each')}
           />
           <Choice
             checked={pendingChoice === 'all'}
             title="All extra calculators"
             detail={`Unlock all ${EMBED_CALCULATORS.length - INCLUDED_CALCULATORS} calculators beyond your ${INCLUDED_CALCULATORS}. Best value if you want 3 or more.`}
-            price={`$3/mo ${SAMPLE_TAG}`}
+            price={`$${EXTRA_ALL_DOLLARS}/mo`}
             onClick={() => setPendingChoice('all')}
           />
           <Choice
@@ -124,7 +124,7 @@ export function LoCalculatorPicker({
               Cancel
             </FlowButton>
           </Box>
-          <FieldHelp>Sample prices are not billed. Saving more than four calculators stays available.</FieldHelp>
+          <FieldHelp>Swapping a pick does not change the price. Saving more than four calculators needs the extras add-on once the subscription is active.</FieldHelp>
         </EditorCard>
       </Box>
     );
@@ -205,7 +205,7 @@ export function LoCalculatorPicker({
                   {locked ? (
                     <Box sx={{ fontSize: 12.5, color: editorColors.muted }}>Always first and on by default</Box>
                   ) : index >= INCLUDED_CALCULATORS ? (
-                    <Box sx={{ fontSize: 12.5, color: editorColors.muted }}>Extra calculator · sample, not billed</Box>
+                    <Box sx={{ fontSize: 12.5, color: editorColors.muted }}>Extra calculator</Box>
                   ) : null}
                 </Box>
                 {locked ? null : (
@@ -343,7 +343,7 @@ function Counter({ used, extras }: { used: number; extras: number }) {
       </Box>
       {extras > 0 ? (
         <Box sx={{ bgcolor: '#EEF0F4', color: '#434A56', borderRadius: 999, px: 1.25, py: '2px', fontSize: 12.5, fontWeight: 700 }}>
-          +{extras} extra · sample, not billed
+          +{extras} extra
         </Box>
       ) : null}
     </Box>

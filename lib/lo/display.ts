@@ -1,3 +1,4 @@
+import { showPoweredBy } from '@/lib/lo/entitlements';
 import type { EqualHousingVariant } from '@/lib/lo/profile';
 import type { Json } from '@/lib/supabase/types';
 import { BRAND_COLOR_FALLBACK, parseBrandHex } from '@/lib/theme/contrast';
@@ -25,6 +26,8 @@ export interface LoProfileHeaderSource {
   published: boolean;
   billing_exempt: boolean;
   subscription_status: string | null;
+  /** Set from the subscription. Owners cannot edit it. */
+  hide_powered_by?: boolean;
   full_name: string | null;
   photo_url: string | null;
   title?: string | null;
@@ -71,6 +74,8 @@ export interface PublicLoProfile {
   emailHref: string | null;
   preapprovalUrl: string | null;
   primaryColor: string;
+  /** False only when Remove branding is on an active subscription. */
+  showPoweredBy: boolean;
 }
 
 export function isRenderableLoProfile(profile: LoProfileHeaderSource): boolean {
@@ -206,6 +211,10 @@ export function toOwnerPreviewProfile(profile: LoProfileHeaderSource): PublicLoP
     emailHref: emailMailtoHref(profile.email),
     preapprovalUrl: safeHttpUrl(profile.preapproval_url),
     primaryColor: parseBrandHex(profile.primary_color) ?? BRAND_COLOR_FALLBACK,
+    showPoweredBy: showPoweredBy({
+      billingExempt: profile.billing_exempt === true,
+      hidePoweredBy: profile.hide_powered_by === true,
+    }),
   };
 }
 
@@ -242,5 +251,9 @@ export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfi
     emailHref: emailMailtoHref(profile.email),
     preapprovalUrl: safeHttpUrl(profile.preapproval_url),
     primaryColor: parseBrandHex(profile.primary_color) ?? BRAND_COLOR_FALLBACK,
+    showPoweredBy: showPoweredBy({
+      billingExempt: profile.billing_exempt === true,
+      hidePoweredBy: profile.hide_powered_by === true,
+    }),
   };
 }

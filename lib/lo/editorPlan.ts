@@ -1,19 +1,30 @@
-/** Sample plan figures from the v2 setup mockup. Not a price list and not billed. */
+/** Locked Dett.io LO page prices. Stripe Price ids live in env vars, not here. */
 
 export type BillingPeriod = 'monthly' | 'annual';
 export type CalculatorAddon = 'none' | 'each' | 'all';
 
 export const INCLUDED_CALCULATORS = 4;
-export const SAMPLE_EXTRA_EACH = 1;
-export const SAMPLE_EXTRA_ALL = 3;
-export const SAMPLE_BASE_MONTH = 5;
-export const SAMPLE_BASE_YEAR = 54;
-export const SAMPLE_NO_BRAND = 20;
-export const SAMPLE_PAGE_COST = 0.25;
-export const SAMPLE_OPENING_CREDIT = 20;
-export const SAMPLE_TOP_UP_AT = 15;
-export const SAMPLE_TOP_UP_AMOUNT = 20;
-export const SAMPLE_TAG = 'SAMPLE · NOT FINAL';
+export const EXTRA_CALCULATOR_CAP = 12;
+export const CATALOG_CALCULATOR_COUNT = 16;
+/** At this many extras, per-calculator billing switches to the all-extras price. */
+export const EXTRA_AUTO_SWITCH_AT = 3;
+
+export const BASE_MONTH_DOLLARS = 5;
+export const BASE_YEAR_DOLLARS = 54;
+export const EXTRA_EACH_DOLLARS = 1;
+export const EXTRA_ALL_DOLLARS = 3;
+export const REMOVE_BRAND_DOLLARS = 20;
+export const PAGE_COST_DOLLARS = 0.25;
+export const OPENING_CREDIT_DOLLARS = 20;
+export const TOP_UP_AT_DOLLARS = 15;
+export const TOP_UP_AMOUNT_DOLLARS = 20;
+
+/** Ledger and PaymentIntent amounts. 100 cents = $1. */
+export const PAGE_COST_CENTS = 25;
+export const OPENING_CREDIT_CENTS = 2000;
+export const TOP_UP_THRESHOLD_CENTS = 1500;
+export const TOP_UP_AMOUNT_CENTS = 2000;
+export const PROPERTY_PAGE_LIFE_DAYS = 30;
 
 export const BASE_PLAN_INCLUDED = [
   'One LO page at dett.io/lo/your-name',
@@ -30,40 +41,78 @@ export function extraCalculatorCount(pickCount: number): number {
   return Math.max(0, pickCount - INCLUDED_CALCULATORS);
 }
 
-export function sampleExtraCost(addon: CalculatorAddon, pickCount: number): number {
-  if (addon === 'all') return SAMPLE_EXTRA_ALL;
-  if (addon === 'each') return extraCalculatorCount(pickCount) * SAMPLE_EXTRA_EACH;
+export function extraCalculatorCost(addon: CalculatorAddon, pickCount: number): number {
+  if (addon === 'all') return EXTRA_ALL_DOLLARS;
+  if (addon === 'each') return extraCalculatorCount(pickCount) * EXTRA_EACH_DOLLARS;
   return 0;
 }
 
-export function sampleAddonMonthly(addon: CalculatorAddon, pickCount: number, removeBranding: boolean): number {
-  return sampleExtraCost(addon, pickCount) + (removeBranding ? SAMPLE_NO_BRAND : 0);
+export function addonMonthly(addon: CalculatorAddon, pickCount: number, removeBranding: boolean): number {
+  return extraCalculatorCost(addon, pickCount) + (removeBranding ? REMOVE_BRAND_DOLLARS : 0);
 }
 
-export function sampleDueToday(args: {
+export function planDueToday(args: {
   billing: BillingPeriod;
   addon: CalculatorAddon;
   pickCount: number;
   removeBranding: boolean;
 }): { subscription: number; credits: number; total: number; addonsMonthly: number } {
-  const addonsMonthly = sampleAddonMonthly(args.addon, args.pickCount, args.removeBranding);
-  const subscription = args.billing === 'annual' ? SAMPLE_BASE_YEAR + addonsMonthly : SAMPLE_BASE_MONTH + addonsMonthly;
+  const addonsMonthly = addonMonthly(args.addon, args.pickCount, args.removeBranding);
+  const subscription = args.billing === 'annual' ? BASE_YEAR_DOLLARS + addonsMonthly : BASE_MONTH_DOLLARS + addonsMonthly;
   return {
     subscription,
-    credits: SAMPLE_OPENING_CREDIT,
-    total: subscription + SAMPLE_OPENING_CREDIT,
+    credits: OPENING_CREDIT_DOLLARS,
+    total: subscription + OPENING_CREDIT_DOLLARS,
     addonsMonthly,
   };
 }
 
-/** Display preference only. Does not remove saved calculators. */
+/**
+ * Display default before a subscription exists.
+ * Three or more extras prefer the all-extras price.
+ */
 export function suggestCalculatorAddon(pickCount: number): CalculatorAddon {
   const extra = extraCalculatorCount(pickCount);
-  if (extra >= 3) return 'all';
+  if (extra >= EXTRA_AUTO_SWITCH_AT) return 'all';
   if (extra > 0) return 'each';
   return 'none';
 }
 
-export function sampleMoney(amount: number): string {
+export function planMoney(amount: number): string {
   return `$${amount.toFixed(2)}`;
+}
+
+export interface ResolvedLoPlan {
+  billing: BillingPeriod;
+  addon: CalculatorAddon;
+  extraQuantity: number;
+  removeBranding: boolean;
+  autoTopUp: boolean;
+}
+
+/**
+ * Billed plan for a requested add-on and the current pick count.
+ * Per-calculator billing switches to all extras at 3. A per-calculator
+ * request with no extras bills as none. Choosing all extras stays all
+ * even when fewer than 3 extras are selected. Choosing none does not
+ * auto-upgrade; the caller trims picks to the included 4.
+ */
+export function resolveLoPlan(input: {
+  billing: BillingPeriod;
+  addon: CalculatorAddon;
+  pickCount: number;
+  removeBranding: boolean;
+  autoTopUp: boolean;
+}): ResolvedLoPlan {
+  const extras = extraCalculatorCount(input.pickCount);
+  let addon = input.addon;
+  if (addon === 'each' && extras >= EXTRA_AUTO_SWITCH_AT) addon = 'all';
+  if (addon === 'each' && extras === 0) addon = 'none';
+  return {
+    billing: input.billing,
+    addon,
+    extraQuantity: addon === 'each' ? extras : 0,
+    removeBranding: input.removeBranding === true,
+    autoTopUp: input.autoTopUp !== false,
+  };
 }

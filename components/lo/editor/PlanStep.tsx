@@ -4,25 +4,24 @@ import { Box, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import type { LoDraftProfile } from '@/lib/lo/auth/slugClaim';
 import {
+  BASE_MONTH_DOLLARS,
   BASE_PLAN_INCLUDED,
-  SAMPLE_BASE_MONTH,
-  SAMPLE_BASE_YEAR,
-  SAMPLE_EXTRA_ALL,
-  SAMPLE_EXTRA_EACH,
-  SAMPLE_NO_BRAND,
-  SAMPLE_OPENING_CREDIT,
-  SAMPLE_PAGE_COST,
-  SAMPLE_TAG,
-  SAMPLE_TOP_UP_AMOUNT,
-  SAMPLE_TOP_UP_AT,
+  BASE_YEAR_DOLLARS,
+  EXTRA_ALL_DOLLARS,
+  EXTRA_EACH_DOLLARS,
+  OPENING_CREDIT_DOLLARS,
+  PAGE_COST_DOLLARS,
+  REMOVE_BRAND_DOLLARS,
+  TOP_UP_AMOUNT_DOLLARS,
+  TOP_UP_AT_DOLLARS,
   extraCalculatorCount,
-  sampleDueToday,
-  sampleExtraCost,
-  sampleMoney,
+  planDueToday,
+  extraCalculatorCost,
+  planMoney,
   type BillingPeriod,
   type CalculatorAddon,
 } from '@/lib/lo/editorPlan';
-import { EditorCard, FieldLabel, FlowButton, Note, SampleTag, editorColors } from '@/components/lo/editor/ui';
+import { EditorCard, FieldLabel, FlowButton, Note, editorColors } from '@/components/lo/editor/ui';
 
 const CATALOG_COUNT = 16;
 
@@ -42,6 +41,8 @@ export function PlanStep({
   checkoutAvailable,
   checkoutNotice,
   pending,
+  creditCents,
+  chargeOpeningCredit = true,
   onCheckout,
 }: {
   slug: string;
@@ -59,12 +60,19 @@ export function PlanStep({
   checkoutAvailable: boolean;
   checkoutNotice: 'success' | 'cancel' | null;
   pending: boolean;
+  creditCents: number;
+  /** False after the opening pack has been purchased or the subscription is already active. */
+  chargeOpeningCredit?: boolean;
   onCheckout: () => void;
 }) {
   const annual = billing === 'annual';
   const extras = extraCalculatorCount(pickCount);
-  const due = sampleDueToday({ billing, addon, pickCount, removeBranding });
-  const pagesCovered = Math.round(SAMPLE_OPENING_CREDIT / SAMPLE_PAGE_COST);
+  const priced = planDueToday({ billing, addon, pickCount, removeBranding });
+  const due = chargeOpeningCredit
+    ? priced
+    : { ...priced, credits: 0, total: priced.subscription };
+  const pagesCovered = Math.round(OPENING_CREDIT_DOLLARS / PAGE_COST_DOLLARS);
+  const balance = planMoney(creditCents / 100);
 
   return (
     <Box>
@@ -74,7 +82,7 @@ export function PlanStep({
             Your plan
           </Typography>
           <Typography sx={{ color: editorColors.muted, mt: 0.5, mb: 0, maxWidth: 640 }}>
-            One simple plan. Add only what you need. All prices are samples and not final.
+            One simple plan. Add only what you need.
           </Typography>
         </Box>
         <Box role="group" aria-label="Billing period" sx={{ display: 'inline-flex', bgcolor: '#EEF0F4', borderRadius: '12px', p: '4px', gap: '4px' }}>
@@ -112,7 +120,7 @@ export function PlanStep({
                   </Box>
                 </Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>
-                  {annual ? 'About $4.50/mo, billed yearly' : 'Billed monthly'} <SampleTag>{SAMPLE_TAG}</SampleTag>
+                  {annual ? 'About $4.50/mo, billed yearly' : 'Billed monthly'}
                 </Box>
               </Box>
             </Box>
@@ -140,41 +148,33 @@ export function PlanStep({
             />
             <AddonOption
               checked={addon === 'each'}
-              title={
-                <>
-                  ${SAMPLE_EXTRA_EACH}/mo each <SampleTag>{SAMPLE_TAG}</SampleTag>
-                </>
-              }
-              detail={extras ? `${extras} extra = ${sampleMoney(extras * SAMPLE_EXTRA_EACH)}/mo` : 'Pay only for the extras you add.'}
+              title={`$${EXTRA_EACH_DOLLARS}/mo each`}
+              detail={extras ? `${extras} extra = ${planMoney(extras * EXTRA_EACH_DOLLARS)}/mo` : 'Pay only for the extras you add.'}
               onClick={() => onAddon('each')}
             />
             <AddonOption
               checked={addon === 'all'}
-              title={
-                <>
-                  All extras, ${SAMPLE_EXTRA_ALL}/mo <SampleTag>{SAMPLE_TAG}</SampleTag>
-                </>
-              }
+              title={`All extras, $${EXTRA_ALL_DOLLARS}/mo`}
               detail={`All ${CATALOG_COUNT - 4} more calculators. Best value at 3 or more.`}
               onClick={() => onAddon('all')}
             />
             {addon === 'none' && extras > 0 ? (
               <Note tone="info">
-                Your extra calculators stay on the page. This sample choice does not remove them, and it is not a charge.
+                No extras keeps the first 4 calculators, with Affordability first. The others come off the page when the plan updates. Swapping a pick is free.
               </Note>
             ) : null}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.5, borderTop: `1px solid ${editorColors.line}`, mt: 1 }}>
               <Box>
-                <b>Remove Dett branding</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${SAMPLE_NO_BRAND}/mo <SampleTag>{SAMPLE_TAG}</SampleTag></Box>
+                <b>Remove Dett branding</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${REMOVE_BRAND_DOLLARS}/mo</Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
-                  Hides &quot;Powered by Dett.io&quot; on your page. The &quot;Dett.io is not a lender&quot; line stays in your page&apos;s footer disclosures. This sample choice is not applied to the page yet.
+                  Hides &quot;Powered by Dett.io&quot; on your page. The &quot;Dett.io is not a lender&quot; line stays in the footer.
                 </Box>
               </Box>
               <Toggle checked={removeBranding} label="Remove Dett branding" onClick={() => onRemoveBranding(!removeBranding)} />
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.5, borderTop: `1px solid ${editorColors.line}`, alignItems: 'center' }}>
               <Box>
-                <b>Property pages</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${SAMPLE_PAGE_COST.toFixed(2)} each <SampleTag>{SAMPLE_TAG}</SampleTag></Box>
+                <b>Property pages</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${PAGE_COST_DOLLARS.toFixed(2)} each</Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
                   Paid from credits. Each page lasts 30 days, then redirects to your main page, dett.io/lo/{slug}.
                 </Box>
@@ -189,15 +189,17 @@ export function PlanStep({
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
               <Box sx={{ bgcolor: editorColors.bg, borderRadius: '12px', p: '12px 14px' }}>
                 <Box sx={{ fontSize: 12.5, color: editorColors.muted, fontWeight: 600 }}>Opening credit purchase</Box>
-                <Box sx={{ fontSize: 26, fontWeight: 800 }}>{sampleMoney(SAMPLE_OPENING_CREDIT)}</Box>
+                <Box sx={{ fontSize: 26, fontWeight: 800 }}>{planMoney(OPENING_CREDIT_DOLLARS)}</Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>
-                  Required first buy at checkout. Covers {pagesCovered} property pages. <SampleTag>{SAMPLE_TAG}</SampleTag>
+                  Required first buy at checkout. Covers {pagesCovered} property pages.
                 </Box>
               </Box>
               <Box sx={{ bgcolor: editorColors.bg, borderRadius: '12px', p: '12px 14px' }}>
-                <Box sx={{ fontSize: 12.5, color: editorColors.muted, fontWeight: 600 }}>Balance after checkout</Box>
-                <Box sx={{ fontSize: 26, fontWeight: 800 }}>{sampleMoney(SAMPLE_OPENING_CREDIT)}</Box>
-                <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>Starting from {sampleMoney(0)}</Box>
+                <Box sx={{ fontSize: 12.5, color: editorColors.muted, fontWeight: 600 }}>Credit balance</Box>
+                <Box sx={{ fontSize: 26, fontWeight: 800 }}>{balance}</Box>
+                <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>
+                  Unused credits stay on the account. They are not refunded.
+                </Box>
               </Box>
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, mt: 1.5, alignItems: 'center' }}>
@@ -211,44 +213,44 @@ export function PlanStep({
               <Box>
                 <FieldLabel htmlFor="at-threshold">When balance drops below</FieldLabel>
                 <Box component="select" id="at-threshold" disabled={!autoTopUp} sx={{ width: '100%', height: 46, borderRadius: '12px', border: '1px solid #CDD2DB', px: 1.5, bgcolor: '#fff' }}>
-                  <option>${SAMPLE_TOP_UP_AT.toFixed(2)}</option>
+                  <option>${TOP_UP_AT_DOLLARS.toFixed(2)}</option>
                 </Box>
               </Box>
               <Box>
                 <FieldLabel htmlFor="at-amount">Add this amount</FieldLabel>
                 <Box component="select" id="at-amount" disabled={!autoTopUp} sx={{ width: '100%', height: 46, borderRadius: '12px', border: '1px solid #CDD2DB', px: 1.5, bgcolor: '#fff' }}>
-                  <option>${SAMPLE_TOP_UP_AMOUNT.toFixed(2)}</option>
+                  <option>${TOP_UP_AMOUNT_DOLLARS.toFixed(2)}</option>
                 </Box>
               </Box>
             </Box>
             {autoTopUp ? (
               <Note tone="info">
-                When your credit balance drops below <b>${SAMPLE_TOP_UP_AT.toFixed(2)}</b>, we automatically add <b>${SAMPLE_TOP_UP_AMOUNT.toFixed(2)}</b> using your payment method on file and email you a receipt. Turn this off anytime.
+                When your credit balance drops below <b>${TOP_UP_AT_DOLLARS.toFixed(2)}</b>, we automatically add <b>${TOP_UP_AMOUNT_DOLLARS.toFixed(2)}</b> using your payment method on file and email you a receipt. Turn this off anytime.
               </Note>
             ) : (
               <Note tone="warn">
-                Auto top-up is off. When your balance can&apos;t cover a $0.25 property page, new pages won&apos;t publish until you add credits. Pages already live stay up until they expire. Proposed behavior, not wired in this version.
+                Auto top-up is off. When your balance can&apos;t cover a $0.25 property page, new pages won&apos;t publish until you add credits. Pages already live stay up until they expire.
               </Note>
             )}
           </EditorCard>
         </Box>
 
         <Box sx={{ position: { lg: 'sticky' }, top: 84 }}>
-          <EditorCard title="Summary" sub={`${annual ? 'Annual' : 'Monthly'} billing · sample prices, not final`}>
-            <SummaryRow label="Base plan" value={annual ? `${sampleMoney(SAMPLE_BASE_YEAR)}/yr` : `${sampleMoney(SAMPLE_BASE_MONTH)}/mo`} />
+          <EditorCard title="Summary" sub={`${annual ? 'Annual' : 'Monthly'} billing`}>
+            <SummaryRow label="Base plan" value={annual ? `${planMoney(BASE_YEAR_DOLLARS)}/yr` : `${planMoney(BASE_MONTH_DOLLARS)}/mo`} />
             <SummaryRow
               label={`Extra calculators${addon === 'each' ? ` (${extras} x $1)` : addon === 'all' ? ' (All)' : ''}`}
-              value={`${sampleMoney(sampleExtraCost(addon, pickCount))}/mo`}
+              value={`${planMoney(extraCalculatorCost(addon, pickCount))}/mo`}
             />
-            <SummaryRow label="Remove Dett branding" value={removeBranding ? `${sampleMoney(SAMPLE_NO_BRAND)}/mo` : 'Off'} />
-            <SummaryRow label={annual ? 'Add-ons total' : 'Monthly total'} value={annual ? `${sampleMoney(due.addonsMonthly)}/mo` : `${sampleMoney(SAMPLE_BASE_MONTH + due.addonsMonthly)}/mo`} strong />
+            <SummaryRow label="Remove Dett branding" value={removeBranding ? `${planMoney(REMOVE_BRAND_DOLLARS)}/mo` : 'Off'} />
+            <SummaryRow label={annual ? 'Add-ons total' : 'Monthly total'} value={annual ? `${planMoney(due.addonsMonthly)}/mo` : `${planMoney(BASE_MONTH_DOLLARS + due.addonsMonthly)}/mo`} strong />
             {annual ? <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>Base billed yearly, add-ons billed monthly.</Box> : null}
             <Box sx={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: editorColors.muted, mt: 2, mb: 1 }}>
               Due today
             </Box>
-            <SummaryRow label={annual ? 'Base (1 year) + first month of add-ons' : 'First month'} value={sampleMoney(due.subscription)} />
-            <SummaryRow label="Opening credit purchase" value={sampleMoney(due.credits)} />
-            <SummaryRow label="Total due today" value={sampleMoney(due.total)} strong />
+            <SummaryRow label={annual ? 'Base (1 year) + first month of add-ons' : 'First month'} value={planMoney(due.subscription)} />
+            <SummaryRow label="Opening credit purchase" value={planMoney(due.credits)} />
+            <SummaryRow label="Total due today" value={planMoney(due.total)} strong />
             <SubscriptionActions
               profile={profile}
               subscriptionActive={subscriptionActive}
@@ -257,7 +259,7 @@ export function PlanStep({
               onCheckout={onCheckout}
             />
             <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 1.25 }}>
-              Payment is handled by a secure checkout. Sample add-ons, credits, and property pages are not charged. All prices are {SAMPLE_TAG}.
+              Payment is handled by Stripe Checkout. Plan changes use Stripe&apos;s standard proration. Credits are not refunded.
             </Box>
           </EditorCard>
         </Box>
@@ -404,6 +406,11 @@ function SubscriptionActions({
       {profile.nmls_manually_verified && !subscriptionActive && checkoutAvailable ? (
         <FlowButton type="button" kind="primary" disabled={pending} onClick={onCheckout} sx={{ width: '100%' }}>
           Continue to Stripe
+        </FlowButton>
+      ) : null}
+      {profile.nmls_manually_verified && subscriptionActive && checkoutAvailable ? (
+        <FlowButton type="button" kind="primary" disabled={pending} onClick={onCheckout} sx={{ width: '100%' }}>
+          Update plan
         </FlowButton>
       ) : null}
       {profile.nmls_manually_verified && !subscriptionActive && !checkoutAvailable ? (

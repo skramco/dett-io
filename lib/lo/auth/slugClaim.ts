@@ -35,6 +35,8 @@ export interface LoDraftProfile {
   billing_exempt: boolean;
   /** Read-only copy of the Stripe subscription status. */
   subscription_status: string | null;
+  /** Read-only. True when Remove branding is on an active subscription. */
+  hide_powered_by?: boolean;
   /** Read-only. The publish route sets this. Owners cannot write it. */
   company_attested_at: string | null;
   /** Read-only exact attestation sentence. Owners cannot write it. */
@@ -227,6 +229,7 @@ export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
     published: row.published === true,
     billing_exempt: row.billing_exempt === true,
     subscription_status: row.subscription_status ?? null,
+    hide_powered_by: row.hide_powered_by === true,
     company_attested_at: row.company_attested_at ?? null,
     company_attestation_text: row.company_attestation_text ?? null,
   };

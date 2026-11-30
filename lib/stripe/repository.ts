@@ -16,6 +16,15 @@ function toRecord(row: BillingRow): LoBillingRecord {
     current_period_end: row.current_period_end,
     cancel_at_period_end: row.cancel_at_period_end,
     last_event_created: row.last_event_created,
+    billing_period: row.billing_period === 'annual' ? 'annual' : 'monthly',
+    calculator_addon: row.calculator_addon === 'each' || row.calculator_addon === 'all' ? row.calculator_addon : 'none',
+    extra_calculator_qty: row.extra_calculator_qty,
+    remove_branding: row.remove_branding,
+    auto_top_up: row.auto_top_up,
+    stripe_payment_method_id: row.stripe_payment_method_id,
+    top_up_failed: row.top_up_failed,
+    top_up_started_at: row.top_up_started_at,
+    pending_top_up_intent: row.pending_top_up_intent,
   };
 }
 
@@ -67,6 +76,15 @@ export function createBillingRepository(service: Client): BillingRepository {
           current_period_end: record.current_period_end,
           cancel_at_period_end: record.cancel_at_period_end,
           last_event_created: record.last_event_created,
+          billing_period: record.billing_period,
+          calculator_addon: record.calculator_addon,
+          extra_calculator_qty: record.extra_calculator_qty,
+          remove_branding: record.remove_branding,
+          auto_top_up: record.auto_top_up,
+          stripe_payment_method_id: record.stripe_payment_method_id,
+          top_up_failed: record.top_up_failed,
+          top_up_started_at: record.top_up_started_at,
+          pending_top_up_intent: record.pending_top_up_intent,
         },
         { onConflict: 'profile_id' },
       );

@@ -135,6 +135,9 @@ function memoryClaimStore(options: {
       return [{ calculator_slug: 'affordability', sort_order: 0 }];
     },
     async replacePicks() {},
+    async calculatorAllowance() {
+      return { enforce: false, maxPicks: 16 };
+    },
     async setPublished(_profileId, _userId, published, attestation) {
       if (!owned) return null;
       owned = attestation
@@ -427,6 +430,15 @@ describe('slug claim and draft save', () => {
     expect(draftPatchFromBody({ equal_housing_variant: 'yes' }).ok).toBe(false);
     const missing = await saveLoDraft('user-2', { full_name: 'No page' }, memoryClaimStore());
     expect(missing.status).toBe(404);
+
+    const limited = memoryClaimStore({ owned: profile });
+    limited.calculatorAllowance = async () => ({ enforce: true, maxPicks: 4 });
+    const tooMany = await saveLoDraft(
+      'user-1',
+      { calculators: ['affordability', 'refinance', 'mortgage-cost', 'down-payment', 'rent-vs-buy'] },
+      limited,
+    );
+    expect(tooMany.status).toBe(400);
   });
 });
 

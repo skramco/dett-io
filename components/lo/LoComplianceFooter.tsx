@@ -58,21 +58,23 @@ export function LoComplianceFooter({ profile }: { profile: PublicLoProfile }) {
             <Typography variant="body2" component="p" sx={{ m: 0 }}>
               {TECHNOLOGY_LINE}
             </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.75, color: 'text.primary', fontWeight: 600, fontSize: 12 }}>
-              <span>Powered by</span>
-              <Box
-                role="img"
-                aria-label="Dett.io"
-                sx={{
-                  width: 72,
-                  height: 18,
-                  backgroundImage: 'url(/logo.png)',
-                  backgroundRepeat: 'no-repeat',
-                  backgroundSize: 'contain',
-                  backgroundPosition: 'left center',
-                }}
-              />
-            </Box>
+            {profile.showPoweredBy ? (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.75, color: 'text.primary', fontWeight: 600, fontSize: 12 }}>
+                <span>Powered by</span>
+                <Box
+                  role="img"
+                  aria-label="Dett.io"
+                  sx={{
+                    width: 72,
+                    height: 18,
+                    backgroundImage: 'url(/logo.png)',
+                    backgroundRepeat: 'no-repeat',
+                    backgroundSize: 'contain',
+                    backgroundPosition: 'left center',
+                  }}
+                />
+              </Box>
+            ) : null}
           </Box>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.75, fontSize: 12 }}>
             <Link href="/privacy" color="text.secondary" underline="hover">Privacy</Link>

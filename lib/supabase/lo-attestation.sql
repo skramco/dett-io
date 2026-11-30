@@ -1,21 +1,28 @@
 -- ENG-615 company-approval attestation.
--- Paste this file into the Supabase SQL editor after lo-billing.sql.
--- Safe to run more than once.
+-- Paste this file into the Supabase SQL editor. Safe to run more than once.
 --
 -- Adds company_attested_at and company_attestation_text on lo_profiles.
 -- The publish route sets them with the service role. A signed-in owner
 -- cannot write either column. Changing the company legal name, DBA, company
 -- NMLS, or licensed states clears both and unpublishes the row.
--- Re-running lib/supabase/lo-billing.sql restores the older owner lock.
--- Paste this file again after that.
+-- hide_powered_by is added here only when it is missing, so the shared
+-- owner lock can keep it.
+--
+-- lo_profiles_lock_owner_fields in this file matches
+-- lib/supabase/lo-billing.sql, including hide_powered_by.
+-- Running this file or lo-billing.sql last is safe.
+-- Re-running lib/supabase/lo-publish.sql restores an older owner lock.
+-- Paste this file or lo-billing.sql again after that.
 
 ALTER TABLE public.lo_profiles
   ADD COLUMN IF NOT EXISTS company_attested_at TIMESTAMP WITH TIME ZONE;
 ALTER TABLE public.lo_profiles
   ADD COLUMN IF NOT EXISTS company_attestation_text TEXT;
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS hide_powered_by BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- Manual NMLS verification stays an admin flag. Signed-in owners cannot set it.
--- They also cannot set billing_exempt, subscription_status,
+-- They also cannot set billing_exempt, subscription_status, hide_powered_by,
 -- company_attested_at, or company_attestation_text.
 -- Changing the company legal name, DBA, company NMLS, or licensed states
 -- clears the attestation and unpublishes the row.
@@ -38,6 +45,7 @@ BEGIN
       NEW.published := FALSE;
       NEW.billing_exempt := FALSE;
       NEW.subscription_status := NULL;
+      NEW.hide_powered_by := FALSE;
       NEW.company_attested_at := NULL;
       NEW.company_attestation_text := NULL;
     ELSE
@@ -45,6 +53,7 @@ BEGIN
       NEW.nmls_manually_verified := OLD.nmls_manually_verified;
       NEW.billing_exempt := OLD.billing_exempt;
       NEW.subscription_status := OLD.subscription_status;
+      NEW.hide_powered_by := OLD.hide_powered_by;
       NEW.company_attested_at := OLD.company_attested_at;
       NEW.company_attestation_text := OLD.company_attestation_text;
       IF btrim(coalesce(NEW.company_legal_name, ''))
