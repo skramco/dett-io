@@ -1,0 +1,53 @@
+import { RATES_AS_OF_LABEL } from '@/lib/rates/defaultRates';
+import type { ServedRateAttribution } from '@/lib/rates/servedRateLabel';
+import type { EqualHousingVariant } from '@/lib/lo/profile';
+
+/** Plain text. Do not wrap this in a link. */
+export const TECHNOLOGY_LINE =
+  'Technology by Dett.io, a d/b/a of Knowe LLC. Dett.io is not a lender.';
+
+export const LICENSING_LINE = 'For licensing information, go to: www.nmlsconsumeraccess.org.';
+
+export const NOT_A_COMMITMENT_LINE =
+  'This is not a commitment to lend. All loans are subject to credit approval and underwriting.';
+
+export const LO_SUPPLIED_STATE_NOTE =
+  'State licensing lines are supplied by the loan officer. Dett does not certify them.';
+
+export const HUD_ART_PENDING = 'Pending official HUD art';
+
+export const ILLUSTRATION_LABEL_BEFORE_SOURCE =
+  'The starting rate in this calculator is a recent national market average (';
+
+export const ILLUSTRATION_LABEL_AFTER_SOURCE =
+  '), shown for illustration only. It is not an APR and not a rate quote, offer or commitment to lend from ';
+
+export const ILLUSTRATION_LABEL_AFTER_NAMES =
+  '. Your actual rate, APR and payment depend on your credit, loan amount, property and other factors. Results are estimates and may not include taxes, insurance, mortgage insurance or HOA dues unless shown.';
+
+export function equalHousingLabel(variant: EqualHousingVariant): string {
+  return variant === 'lender' ? 'Equal Housing Lender' : 'Equal Housing Opportunity';
+}
+
+/**
+ * Parenthetical source for the Section 3 label.
+ * PMMS: source name plus that series' week (CSV week, or the stored defaultRates week).
+ * Anything else: the week only. The sentence already says "a recent national market average"
+ * and must not gain a PMMS name. Today's date is never used.
+ */
+export function illustrationSourceFill(attribution: ServedRateAttribution | null): string {
+  const week = attribution?.weekLabel ?? RATES_AS_OF_LABEL;
+  if (attribution?.attributesToPmms) {
+    return `${attribution.sourceText}, ${week}`;
+  }
+  return week;
+}
+
+export function illustrationLabelText(args: {
+  loName: string;
+  companyName: string;
+  attribution: ServedRateAttribution | null;
+}): string {
+  const source = illustrationSourceFill(args.attribution);
+  return `${ILLUSTRATION_LABEL_BEFORE_SOURCE}${source}${ILLUSTRATION_LABEL_AFTER_SOURCE}${args.loName} or ${args.companyName}${ILLUSTRATION_LABEL_AFTER_NAMES}`;
+}
