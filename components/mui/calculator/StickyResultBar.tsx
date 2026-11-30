@@ -4,6 +4,7 @@ import { RefObject, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, Paper, Typography } from '@mui/material';
 import { IosShare } from '@mui/icons-material';
+import { useIsEmbed } from '@/lib/embedContext';
 import { useIsLoPage, useOpenLoShare } from '@/lib/lo/pageContext';
 import { alpha, getContrastRatio, type Theme } from '@mui/material/styles';
 import { KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material';
@@ -46,9 +47,14 @@ export interface StickyResultBarProps {
  *
  * The headline's aria-live region (in HeroMetric) announces updates; this
  * control is a plain button so VoiceOver does not double-speak the number.
+ *
+ * Not rendered inside /embed: the iframe is sized to the content, so the
+ * headline is already on the host page, and a fixed bar would sit on the
+ * frame's edge. dett.io and loan officer pages are unchanged.
  */
 export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps) {
   const isClient = useIsClient();
+  const isEmbed = useIsEmbed();
   const onLoPage = useIsLoPage();
   const openShare = useOpenLoShare();
   const [headlineBelow, setHeadlineBelow] = useState(true);
@@ -57,6 +63,7 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
   const [hideForField, setHideForField] = useState(false);
 
   useEffect(() => {
+    if (isEmbed) return;
     const target = watchRef?.current;
     if (!target || typeof IntersectionObserver === 'undefined') return;
 
@@ -70,9 +77,10 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [watchRef]);
+  }, [watchRef, isEmbed]);
 
   useEffect(() => {
+    if (isEmbed) return;
     const syncViewport = () => {
       const vv = window.visualViewport;
       const height = vv?.height ?? window.innerHeight;
@@ -111,10 +119,10 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
       document.removeEventListener('focusin', syncViewport);
       document.removeEventListener('focusout', syncViewport);
     };
-  }, []);
+  }, [isEmbed]);
 
   useEffect(() => {
-    if (!isClient) return;
+    if (!isClient || isEmbed) return;
     const html = document.documentElement;
     html.style.scrollPaddingTop = 'calc(72px + env(safe-area-inset-top, 0px))';
     html.style.scrollPaddingBottom = 'calc(80px + env(safe-area-inset-bottom, 0px))';
@@ -122,7 +130,7 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
       html.style.scrollPaddingTop = '';
       html.style.scrollPaddingBottom = '';
     };
-  }, [isClient]);
+  }, [isClient, isEmbed]);
 
   const placement = stickyBarPlacement(keyboardOpen);
   const show = (onLoPage || headlineBelow) && !hideForField;
@@ -135,7 +143,7 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
     });
   };
 
-  if (!isClient) return null;
+  if (!isClient || isEmbed) return null;
 
   const bar = onLoPage && openShare ? (
     <Paper
