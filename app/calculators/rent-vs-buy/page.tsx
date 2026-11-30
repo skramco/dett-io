@@ -173,7 +173,7 @@ export default function RentVsBuyCalculator() {
                 onChange={(v) => handleInputChange('interestRate', v)}
                 step={0.125}
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="rent-vs-buy" />
 
               <PercentageInput
                 label="Home Appreciation"

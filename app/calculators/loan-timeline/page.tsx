@@ -186,7 +186,7 @@ export default function LoanTimelineCalculator() {
                 onChange={(v) => handleInputChange('parRate', v)}
                 step={0.125}
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="loan-timeline" />
               <PercentageInput
                 label="15-Year Fixed Rate"
                 value={inputs.fifteenYearRate ?? 0}

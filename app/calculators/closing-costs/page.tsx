@@ -176,7 +176,7 @@ export default function ClosingCostCalculator() {
                 onChange={(v) => handleInputChange('interestRate', v)}
                 step={0.125}
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="closing-costs" />
               <SelectInput
                 label="Loan Term"
                 value={inputs.loanTerm}

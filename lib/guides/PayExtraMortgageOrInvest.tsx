@@ -16,7 +16,7 @@ import { formatCurrency } from '@/lib/format';
 import { calculatePayoff } from '@/lib/calculators/payoff';
 import { ClozableBlurb } from '@/components/mui/ClozableBlurb';
 import { guideFaqs } from '@/lib/guides/guideFaqs';
-import { DEFAULT_RATES } from '@/lib/rates/defaultRates';
+import { DEFAULT_RATES, RATES_AS_OF_LABEL } from '@/lib/rates/defaultRates';
 
 const SLUG = 'pay-extra-mortgage-or-invest';
 
@@ -114,7 +114,7 @@ export function PayExtraMortgageOrInvest() {
         Assumptions match{' '}
         <Link href={EX_PREFILL}>this prefilled payoff scenario</Link>: {formatCurrency(EXAMPLE_LOAN)} balance,{' '}
         {EXAMPLE_RATE}% fixed for {EXAMPLE_TERM} years (Dett&apos;s default rate is the Freddie Mac PMMS 30-year figure from
-        the week of October 15, 2026 — illustrative, not a live quote), {formatCurrency(EXAMPLE_EXTRA)}/month extra, and a{' '}
+        the {RATES_AS_OF_LABEL} — illustrative, not a live quote), {formatCurrency(EXAMPLE_EXTRA)}/month extra, and a{' '}
         {EXAMPLE_INVEST_RETURN}% assumed long-term investment return for the invest path only.
       </p>
       <Box sx={{ overflowX: 'auto' }}>

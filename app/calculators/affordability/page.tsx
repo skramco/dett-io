@@ -169,7 +169,7 @@ export default function AffordabilityCalculator() {
                 onChange={(v) => handleInputChange('interestRate', v)}
                 step={0.125}
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="affordability" />
 
               <Box>
                 <SliderInput

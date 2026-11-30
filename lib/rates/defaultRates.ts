@@ -1,14 +1,37 @@
 /**
- * Single source of truth for the default market interest rates pre-filled
- * into every calculator, plus the as-of date and source we disclose on-page.
+ * Fallback market rates pre-filled into every calculator when the live feed
+ * is unavailable, plus the as-of date disclosed for those figures.
  *
- * When updating rates: change the values + RATES_AS_OF below, and bump
- * `lastUpdated` in lib/seo/calculatorSeo.ts for affected calculators so the
- * sitemap lastmod and on-page "Last updated" stay accurate.
+ * Refresh the PMMS figures at least monthly. Do not leave them more than
+ * about 5 weeks stale. When you update them, change the values and
+ * RATES_AS_OF_ISO below, and bump calculatorLastUpdated in
+ * lib/seo/contentDates.ts for the affected calculators.
+ *
+ * thirtyYearFixed and fifteenYearFixed are the Freddie Mac PMMS pmms30 and
+ * pmms15 values for RATES_AS_OF_ISO. fiveOneArm, fha30, and va30 are not PMMS
+ * series: recent PMMS rows leave pmms51 empty, and FHA and VA are separate
+ * products. Do not attribute those three to Freddie Mac PMMS.
  */
 
-export const RATES_AS_OF_ISO = '2026-10-15';
-export const RATES_AS_OF_LABEL = 'week of October 15, 2026';
+export const RATES_AS_OF_ISO = '2026-11-25';
+
+/** "week of November 25, 2026". Uses the stored ISO date, never today's date. */
+export function formatRateWeekLabel(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return `week of ${isoDate}`;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const formatted = new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return `week of ${formatted}`;
+}
+
+export const RATES_AS_OF_LABEL = formatRateWeekLabel(RATES_AS_OF_ISO);
 
 export const RATE_SOURCE = {
   name: 'Freddie Mac Primary Mortgage Market Survey (PMMS)',
@@ -17,10 +40,13 @@ export const RATE_SOURCE = {
 };
 
 export const DEFAULT_RATES = {
-  thirtyYearFixed: 6.75,
-  fifteenYearFixed: 6.0,
+  thirtyYearFixed: 7.21,
+  fifteenYearFixed: 6.54,
+  /** Not a PMMS series. Recent surveys leave pmms51 empty. */
   fiveOneArm: 5.75,
+  /** Not a PMMS series. FHA pricing is a separate product. */
   fha30: 6.5,
+  /** Not a PMMS series. VA pricing is a separate product. */
   va30: 6.25,
 } as const;
 

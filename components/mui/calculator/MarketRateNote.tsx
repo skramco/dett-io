@@ -3,27 +3,32 @@
 import { Box, Typography } from '@mui/material';
 import { TrendingUp } from '@mui/icons-material';
 import type { MarketRates } from '@/lib/rates/types';
-
-function formatAsOf(isoDate: string): string {
-  const date = new Date(`${isoDate}T00:00:00`);
-  if (isNaN(date.getTime())) return isoDate;
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
+import { rateKeysForCalculator, servedRateAttribution } from '@/lib/rates/servedRateLabel';
 
 /**
- * Small attribution line shown under a rate input whose default comes from
- * live market data. Renders nothing while rates are loading or when the feed
- * is unavailable (static defaults apply, so there is no as-of date to show).
+ * Attribution line under a rate input. Shows the source and week of the rate
+ * actually served: the live CSV week when /api/rates returns PMMS, otherwise
+ * the stored week in defaultRates.ts. Renders for the static fallback too.
+ * Calculators with no rate inputs render nothing.
  */
-export function MarketRateNote({ rates }: { rates: MarketRates | null }) {
-  if (!rates) return null;
+export function MarketRateNote({
+  rates,
+  calculatorSlug,
+}: {
+  rates: MarketRates | null;
+  calculatorSlug: string;
+}) {
+  const attribution = servedRateAttribution({
+    rates,
+    rateKeys: rateKeysForCalculator(calculatorSlug),
+  });
+  if (!attribution) return null;
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: -1.5 }}>
       <TrendingUp sx={{ fontSize: 14, color: '#6B7280' }} />
       <Typography variant="caption" sx={{ color: '#6B7280' }}>
-        Rate default: {rates.rate30}% U.S. weekly average as of {formatAsOf(rates.asOf)} ·{' '}
-        {rates.sourceLabel}
+        {attribution.text}
       </Typography>
     </Box>
   );

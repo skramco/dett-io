@@ -40,7 +40,7 @@ describe('homepage hero vs True Monthly Cost calculator defaults', () => {
   });
 
   it('matches the known default output snapshot (whole dollars, thousands separators)', () => {
-    // Defaults: $450k home, 20% down (no PMI), DEFAULT_RATES.thirtyYearFixed (6.75%),
+    // Defaults: $450k home, 20% down (no PMI), DEFAULT_RATES.thirtyYearFixed (7.21%),
     // 30yr, $5,400 tax, $1,800 insurance. P&I is owned by mortgageMath (ENG-332).
     const loanAmount =
       MORTGAGE_COST_DEFAULT_INPUTS.homePrice - MORTGAGE_COST_DEFAULT_INPUTS.downPayment;
@@ -49,10 +49,10 @@ describe('homepage hero vs True Monthly Cost calculator defaults', () => {
       MORTGAGE_COST_DEFAULT_INPUTS.interestRate,
       MORTGAGE_COST_DEFAULT_INPUTS.loanTerm * 12
     );
-    expect(formatWholeDollars(expectedPI)).toBe('$2,335');
-    expect(hero.total).toBe('$2,935');
+    expect(formatWholeDollars(expectedPI)).toBe('$2,446');
+    expect(hero.total).toBe('$3,046');
     expect(hero.breakdown.map(({ label, value }) => ({ label, value }))).toEqual([
-      { label: 'Principal & Interest', value: '$2,335' },
+      { label: 'Principal & Interest', value: '$2,446' },
       { label: 'Property Tax', value: '$450' },
       { label: 'Home Insurance', value: '$150' },
     ]);

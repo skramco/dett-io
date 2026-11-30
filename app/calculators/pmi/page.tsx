@@ -116,7 +116,7 @@ export default function PMICalculator() {
                 onChange={(v) => handleInputChange('interestRate', v)}
                 step={0.125}
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="pmi" />
               <SelectInput
                 label="Loan Term"
                 value={inputs.loanTerm}

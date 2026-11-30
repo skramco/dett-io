@@ -136,7 +136,7 @@ export default function DownPaymentCalculator() {
                 onChange={(v) => handleInputChange('interestRate', v)}
                 step={0.125}
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="down-payment" />
 
               <SelectInput
                 label="Loan Term"

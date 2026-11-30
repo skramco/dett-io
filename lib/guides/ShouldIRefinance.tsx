@@ -112,8 +112,8 @@ export function ShouldIRefinance() {
       <h3>Worked example: 7.0% → 6.75% on a small balance</h3>
       <p>
         Open the{' '}
-        <Link href={REFI_CALC_HREF}>pre-filled refinance calculator</Link>. Dett uses 6.75% as an illustrative new rate
-        (calculator default, not an offer):
+        <Link href={REFI_CALC_HREF}>pre-filled refinance calculator</Link>. This example uses 6.75% as an illustrative
+        new rate (not an offer):
       </p>
       <Box component="table">
         <thead>
