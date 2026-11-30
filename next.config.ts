@@ -52,6 +52,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Owner draft previews are cookie-specific. Do not cache them on a shared CDN.
+        source: '/lo/:path*',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      },
+      {
         // Allow /embed routes to be iframed on any domain
         source: '/embed/:path*',
         headers: [
