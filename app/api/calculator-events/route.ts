@@ -6,7 +6,7 @@ import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
 import type { Json } from '@/lib/supabase/types';
 
 /** Reject bodies large enough to carry free text or unexpected payloads. */
-export const CALCULATOR_EVENT_MAX_BODY_BYTES = 8 * 1024;
+const CALCULATOR_EVENT_MAX_BODY_BYTES = 8 * 1024;
 
 const SOURCES: readonly CalculatorEventSource[] = ['site', 'embed', 'lo'];
 

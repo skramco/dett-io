@@ -35,7 +35,7 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient,
 }));
 
-import { CALCULATOR_EVENT_MAX_BODY_BYTES, GET, POST } from '../app/api/calculator-events/route';
+import { GET, POST } from '../app/api/calculator-events/route';
 
 const root = path.resolve(__dirname, '..');
 
@@ -182,13 +182,12 @@ describe('POST /api/calculator-events', () => {
     expect(insert).not.toHaveBeenCalled();
   });
 
-  it('drops an oversized body without inserting', async () => {
+  it('drops a body one byte over 8 KiB without inserting', async () => {
     const body = JSON.stringify({
       calculator_slug: 'pmi',
       source: 'site',
-      inputs: { notes: 'x'.repeat(CALCULATOR_EVENT_MAX_BODY_BYTES) },
-    });
-    expect(body.length).toBeGreaterThan(CALCULATOR_EVENT_MAX_BODY_BYTES);
+      inputs: { homePrice: 450_000 },
+    }).padEnd(8 * 1024 + 1, ' ');
     const res = await post(body);
     expect(res.status).toBe(200);
     expect(insert).not.toHaveBeenCalled();
