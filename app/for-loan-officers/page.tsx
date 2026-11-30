@@ -28,6 +28,14 @@ import {
   NOT_A_COMMITMENT_LINE,
   TECHNOLOGY_LINE,
 } from '@/lib/lo/compliance';
+import {
+  BASE_MONTH_DOLLARS,
+  BASE_YEAR_DOLLARS,
+  EXTRA_ALL_DOLLARS,
+  EXTRA_CALCULATOR_CAP,
+  EXTRA_EACH_DOLLARS,
+  REMOVE_BRAND_DOLLARS,
+} from '@/lib/lo/editorPlan';
 
 const dottedBackground = {
   backgroundImage: 'radial-gradient(circle, #D1D5DB 1px, transparent 1px)',
@@ -291,31 +299,88 @@ export default function ForLoanOfficersPage() {
           </Container>
         </Box>
 
-        {/* ENG-612: add the live monthly price in this section. No figures until that ticket ships. */}
-        <Box
-          component="section"
-          id="pricing"
-          data-pricing-slot="ENG-612"
-          aria-labelledby="pricing-heading"
-          sx={{ py: { xs: 8, md: 10 } }}
-        >
-          <Container maxWidth="md">
-            <Box
-              sx={{
-                p: { xs: 3, md: 5 },
-                borderRadius: 4,
-                border: '2px dashed',
-                borderColor: 'grey.400',
-                bgcolor: 'grey.50',
-                textAlign: 'center',
-              }}
-            >
+        <Box component="section" id="pricing" aria-labelledby="pricing-heading" sx={{ py: { xs: 8, md: 12 } }}>
+          <Container maxWidth="lg">
+            <Stack spacing={1.5} sx={{ mb: { xs: 4, md: 6 }, maxWidth: 640 }}>
               <Typography id="pricing-heading" variant="h2" component="h2" sx={{ fontSize: { xs: 32, md: 40 } }}>
-                Simple monthly plan
+                Pricing
               </Typography>
-              <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5, maxWidth: 520, mx: 'auto' }}>
-                Your loan officer page is a simple monthly plan. Pricing will be posted in this section.
+              <Typography variant="body1" color="text.secondary">
+                One plan for your page. Add-ons are optional.
               </Typography>
+            </Stack>
+
+            <Card sx={{ p: 1, mb: 3 }}>
+              <CardContent>
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  spacing={2}
+                  sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' } }}
+                >
+                  <Typography variant="h4" component="h3" sx={{ minWidth: 0 }}>
+                    Base plan
+                  </Typography>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography component="p" sx={{ fontSize: { xs: 28, md: 36 }, fontWeight: 700, lineHeight: 1.15, m: 0 }}>
+                      ${BASE_MONTH_DOLLARS}/month
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
+                      or ${BASE_YEAR_DOLLARS}/year
+                    </Typography>
+                  </Box>
+                </Stack>
+              </CardContent>
+            </Card>
+
+            <Grid container spacing={3}>
+              <Grid size={{ xs: 12, md: 4 }}>
+                <Card sx={{ height: '100%', p: 1 }}>
+                  <CardContent>
+                    <Typography variant="h4" component="h3" gutterBottom>
+                      Extra calculators
+                    </Typography>
+                    <Typography component="p" sx={{ fontSize: { xs: 22, md: 24 }, fontWeight: 700, lineHeight: 1.3, m: 0 }}>
+                      ${EXTRA_EACH_DOLLARS}/month each
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary" sx={{ mt: 0.75 }}>
+                      or ${EXTRA_ALL_DOLLARS}/month for all {EXTRA_CALCULATOR_CAP}
+                    </Typography>
+                  </CardContent>
+                </Card>
+              </Grid>
+              <Grid size={{ xs: 12, md: 4 }}>
+                <Card sx={{ height: '100%', p: 1 }}>
+                  <CardContent>
+                    <Typography variant="h4" component="h3" gutterBottom>
+                      Remove Dett.io branding
+                    </Typography>
+                    <Typography component="p" sx={{ fontSize: { xs: 22, md: 24 }, fontWeight: 700, lineHeight: 1.3, m: 0 }}>
+                      ${REMOVE_BRAND_DOLLARS}/month
+                    </Typography>
+                  </CardContent>
+                </Card>
+              </Grid>
+              <Grid size={{ xs: 12, md: 4 }}>
+                <Card sx={{ height: '100%', p: 1 }}>
+                  <CardContent>
+                    <Typography variant="h4" component="h3" gutterBottom>
+                      Property pages
+                    </Typography>
+                    <Chip
+                      label="Coming soon"
+                      variant="outlined"
+                      sx={{
+                        bgcolor: 'background.paper',
+                        '& .MuiChip-label': { fontWeight: 600 },
+                      }}
+                    />
+                  </CardContent>
+                </Card>
+              </Grid>
+            </Grid>
+
+            <Box sx={{ mt: { xs: 4, md: 6 } }}>
+              <PageActions align="center" />
             </Box>
           </Container>
         </Box>
