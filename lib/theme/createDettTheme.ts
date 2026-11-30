@@ -2,6 +2,7 @@
 
 import { createTheme, type Theme } from '@mui/material/styles';
 import { RESULT_TOKENS } from '@/lib/theme/resultTokens';
+import { onFillText, textOnWhite } from '@/lib/theme/contrast';
 
 declare module '@mui/material/styles' {
   interface Palette {
@@ -9,6 +10,13 @@ declare module '@mui/material/styles' {
   }
   interface PaletteOptions {
     result?: typeof RESULT_TOKENS;
+  }
+  interface PaletteColor {
+    /** Brand color darkened until text on white is at least 4.5:1. */
+    onWhite?: string;
+  }
+  interface SimplePaletteColorOptions {
+    onWhite?: string;
   }
 }
 
@@ -72,6 +80,8 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
   const paper = isDark ? mix(background, 'white', 0.06) : '#ffffff';
   const radius = options.radius ?? 16;
   const family = fontStack(options.font ?? 'geist');
+  const contrastText = onFillText(primary);
+  const onWhite = textOnWhite(primary);
   return createTheme({
     breakpoints: {
       values: {
@@ -88,7 +98,8 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
         light: mix(primary, 'white', 0.35),
         main: primary,
         dark: mix(primary, 'black', 0.25),
-        contrastText: '#ffffff',
+        contrastText,
+        onWhite,
       },
       secondary: {
         light: mix(accent, 'white', 0.35),
@@ -219,6 +230,13 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
               borderWidth: 1.5,
               backgroundColor: `${primary}0A`,
             },
+          },
+          outlinedPrimary: {
+            color: onWhite,
+            borderColor: onWhite,
+          },
+          textPrimary: {
+            color: onWhite,
           },
           sizeLarge: {
             padding: '14px 32px',

@@ -18,6 +18,7 @@ import {
 } from '@mui/material';
 import { Edit, RestartAlt, Save } from '@mui/icons-material';
 import { useIsEmbed } from '@/lib/embedContext';
+import { useIsLoPage } from '@/lib/lo/loPageContext';
 import { trackEvent } from '@/lib/analytics';
 import {
   SCENARIO_CORE_FIELDS,
@@ -36,12 +37,13 @@ interface ScenarioBarProps {
 
 export function ScenarioBar({ calculatorInputs }: ScenarioBarProps) {
   const isEmbed = useIsEmbed();
+  const isLoPage = useIsLoPage();
   const { profile, hasProfile, saveProfile, clearProfile } = useScenario();
   const [editorOpen, setEditorOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  if (isEmbed) return null;
+  if (isEmbed || isLoPage) return null;
 
   const chips = SCENARIO_CORE_FIELDS.flatMap((field) => {
     const value = profile?.[field];

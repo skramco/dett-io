@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useIsEmbed } from '@/lib/embedContext';
+import { useIsLoPage } from '@/lib/lo/loPageContext';
 import {
   mapProfileToInputs,
   scenarioMappedKeys,
@@ -31,11 +32,12 @@ export function useScenarioPrefill<T extends object>(
 ) {
   const { profile, hydrated } = useScenario();
   const isEmbed = useIsEmbed();
+  const isLoPage = useIsLoPage();
   const defaultsRef = useRef(defaults);
   const lastAppliedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!hydrated || isEmbed) return;
+    if (!hydrated || isEmbed || isLoPage) return;
 
     const token = hasScenarioValues(profile) && profile ? profile.updatedAt : EMPTY_TOKEN;
     if (lastAppliedRef.current === token) return;
@@ -66,5 +68,5 @@ export function useScenarioPrefill<T extends object>(
     if (Object.keys(overrides).length === 0) return;
 
     setInputs((prev) => ({ ...prev, ...overrides }));
-  }, [hydrated, isEmbed, profile, setInputs]);
+  }, [hydrated, isEmbed, isLoPage, profile, setInputs]);
 }

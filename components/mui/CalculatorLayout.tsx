@@ -24,6 +24,8 @@ import { ShowMeTheMath } from './calculator/ShowMeTheMath';
 import { CalculatorSeoFooter } from './calculator/CalculatorSeoFooter';
 import { EmbedThisCalculator } from './calculator/EmbedThisCalculator';
 import { useEmbedContext, useIsEmbed } from '@/lib/embedContext';
+import { calculatorChromeMode, useIsLoPage } from '@/lib/lo/loPageContext';
+import { LoCalculatorBody } from './LoCalculatorBody';
 import { ScenarioBar } from './scenario/ScenarioBar';
 import { calculatorBodySx } from './calculator/calculatorBodySx';
 
@@ -64,6 +66,8 @@ const dottedBackground = {
 export default function CalculatorLayout({ children, title, description, relatedCalculators, actionBarData, calculatorSlug, assumptions }: CalculatorLayoutProps) {
   const hasTracked = useRef(false);
   const isEmbed = useIsEmbed();
+  const isLoPage = useIsLoPage();
+  const chrome = calculatorChromeMode(isEmbed, isLoPage);
   const lastUpdated = calculatorSlug ? getCalculatorLastUpdated(calculatorSlug) : null;
   const { appearance, slug: embedSlug } = useEmbedContext();
   const poweredByHref = `https://dett.io/calculators/${calculatorSlug || embedSlug || ''}`;
@@ -79,7 +83,7 @@ export default function CalculatorLayout({ children, title, description, related
   }, [actionBarData?.summary, calculatorSlug, isEmbed]);
 
   // ── Embed mode: stripped-down layout with branding bar ──
-  if (isEmbed) {
+  if (chrome === 'embed') {
     const attribution = (
       <Box
         component="a"
@@ -217,6 +221,19 @@ export default function CalculatorLayout({ children, title, description, related
           </Stack>
         </Box>
       </Box>
+    );
+  }
+
+  if (chrome === 'lo') {
+    return (
+      <LoCalculatorBody
+        assumptions={assumptions}
+        rateNote={RATE_APR_NOTE}
+        calculatorSlug={calculatorSlug}
+        details={actionBarData?.details}
+      >
+        {children}
+      </LoCalculatorBody>
     );
   }
 
