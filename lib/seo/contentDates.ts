@@ -43,6 +43,7 @@ export const staticPageLastUpdated: Record<string, string> = {
   '/about': '2026-10-18',
   '/scenario': '2026-10-18',
   '/embed': '2026-10-18',
+  '/for-loan-officers': '2026-11-30',
 };
 
 /**

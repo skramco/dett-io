@@ -20,6 +20,7 @@ const footerLinks = {
     { label: 'Embed Calculators', href: '/embed' },
   ],
   company: [
+    { label: 'For loan officers', href: '/for-loan-officers' },
     { label: 'About', href: '/about' },
     { label: 'Methodology', href: '/methodology' },
     { label: 'Privacy Policy', href: '/privacy' },
