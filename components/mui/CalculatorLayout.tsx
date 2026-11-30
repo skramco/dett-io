@@ -24,6 +24,7 @@ import { ShowMeTheMath } from './calculator/ShowMeTheMath';
 import { CalculatorSeoFooter } from './calculator/CalculatorSeoFooter';
 import { EmbedThisCalculator } from './calculator/EmbedThisCalculator';
 import { useEmbedContext, useIsEmbed } from '@/lib/embedContext';
+import { useCalculatorUsageLog } from '@/lib/hooks/useCalculatorUsageLog';
 import { ScenarioBar } from './scenario/ScenarioBar';
 import { calculatorBodySx } from './calculator/calculatorBodySx';
 
@@ -77,6 +78,12 @@ export default function CalculatorLayout({ children, title, description, related
       });
     }
   }, [actionBarData?.summary, calculatorSlug, isEmbed]);
+
+  useCalculatorUsageLog(
+    calculatorSlug,
+    actionBarData?.inputs,
+    Boolean(calculatorSlug && actionBarData?.summary)
+  );
 
   // ── Embed mode: stripped-down layout with branding bar ──
   if (isEmbed) {
