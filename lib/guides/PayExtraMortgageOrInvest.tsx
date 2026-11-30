@@ -78,7 +78,7 @@ export function PayExtraMortgageOrInvest() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#F0FDF4',
           border: '1px solid #bbf7d0',
         }}
@@ -203,7 +203,7 @@ export function PayExtraMortgageOrInvest() {
         </li>
       </ul>
 
-      <Alert severity="warning" sx={{ my: 3, borderRadius: 2 }}>
+      <Alert severity="warning" sx={{ my: 3, borderRadius: '4px'}}>
         Investment returns in the calculator are a user-editable assumption, not historical performance or a forecast.
         Past performance does not predict future results. Tax treatment of mortgage interest and investment gains varies;
         the calculator does not model taxes.
@@ -245,7 +245,7 @@ export function PayExtraMortgageOrInvest() {
       <h2>FAQs</h2>
       <Stack spacing={1}>
         {faqs.map((faq) => (
-          <Accordion key={faq.question} disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, '&:before': { display: 'none' } }}>
+          <Accordion key={faq.question} disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px', '&:before': { display: 'none' } }}>
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography fontWeight={600}>{faq.question}</Typography>
             </AccordionSummary>

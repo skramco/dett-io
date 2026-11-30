@@ -64,7 +64,7 @@ function StateCard({
         elevation={0}
         sx={{
           p: 3,
-          borderRadius: 3,
+          borderRadius: '10px',
           border: '1px solid',
           borderColor: 'divider',
           height: '100%',
@@ -108,8 +108,8 @@ export default function ClosingCostsIndexPage() {
             pt: { xs: 4, md: 6 },
             pb: { xs: 6, md: 8 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
           }}
         >
           <Container maxWidth="lg">
@@ -120,7 +120,7 @@ export default function ClosingCostsIndexPage() {
                   p: 2,
                   bgcolor: '#196bc0',
                   color: 'white',
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   display: { xs: 'none', sm: 'flex' },
                   alignItems: 'center',
                   justifyContent: 'center',

@@ -225,7 +225,7 @@ export default function DTICalculator() {
               >
               <Grid container spacing={3}>
                 <Grid size={{ xs: 12, sm: 6 }}>
-                  <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '2px solid', borderColor: getDTIColor(result.details.frontEndDTI as number), textAlign: 'center' }}>
+                  <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '2px solid', borderColor: getDTIColor(result.details.frontEndDTI as number), textAlign: 'center' }}>
                     <Stack direction="row" spacing={1} justifyContent="center" alignItems="center" sx={{ mb: 1 }}>
                       {getDTIIcon(result.details.frontEndRating as string)}
                       <Typography variant="caption" sx={{ fontWeight: 600, textTransform: 'uppercase', color: 'text.secondary' }}>
@@ -245,9 +245,9 @@ export default function DTICalculator() {
                       variant="determinate"
                       value={Math.min(100, (result.details.frontEndDTI as number) / 50 * 100)}
                       sx={{
-                        mt: 2, height: 8, borderRadius: 4,
+                        mt: 2, height: 8, borderRadius: '4px',
                         bgcolor: 'grey.200',
-                        '& .MuiLinearProgress-bar': { bgcolor: getDTIColor(result.details.frontEndDTI as number), borderRadius: 4 },
+                        '& .MuiLinearProgress-bar': { bgcolor: getDTIColor(result.details.frontEndDTI as number), borderRadius: '4px'},
                       }}
                     />
                     <Stack direction="row" justifyContent="space-between" sx={{ mt: 0.5 }}>
@@ -258,7 +258,7 @@ export default function DTICalculator() {
                   </Paper>
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
-                  <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '2px solid', borderColor: getDTIColor(result.details.backEndDTI as number), textAlign: 'center' }}>
+                  <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '2px solid', borderColor: getDTIColor(result.details.backEndDTI as number), textAlign: 'center' }}>
                     <Stack direction="row" spacing={1} justifyContent="center" alignItems="center" sx={{ mb: 1 }}>
                       {getDTIIcon(result.details.backEndRating as string)}
                       <Typography variant="caption" sx={{ fontWeight: 600, textTransform: 'uppercase', color: 'text.secondary' }}>
@@ -278,9 +278,9 @@ export default function DTICalculator() {
                       variant="determinate"
                       value={Math.min(100, (result.details.backEndDTI as number) / 50 * 100)}
                       sx={{
-                        mt: 2, height: 8, borderRadius: 4,
+                        mt: 2, height: 8, borderRadius: '4px',
                         bgcolor: 'grey.200',
-                        '& .MuiLinearProgress-bar': { bgcolor: getDTIColor(result.details.backEndDTI as number), borderRadius: 4 },
+                        '& .MuiLinearProgress-bar': { bgcolor: getDTIColor(result.details.backEndDTI as number), borderRadius: '4px'},
                       }}
                     />
                     <Stack direction="row" justifyContent="space-between" sx={{ mt: 0.5 }}>
@@ -316,7 +316,7 @@ export default function DTICalculator() {
 
               {/* Debt Breakdown */}
               <ResultsSection title="Debt Breakdown" subtitle="Where your monthly obligations go">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={4}>
                     <Grid size={{ xs: 12, md: 6 }}>
                       <DonutChart
@@ -334,7 +334,7 @@ export default function DTICalculator() {
 
               {/* Lender Thresholds */}
               <ResultsSection title="What Lenders See" subtitle="Typical DTI guidelines for different loan programs">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Stack spacing={2}>
                     {[
                       { label: 'Conventional (Ideal)', frontMax: 28, backMax: 36, desc: 'Front-end ≤ 28%, Back-end ≤ 36%' },
@@ -346,7 +346,7 @@ export default function DTICalculator() {
                       const backEnd = result.details.backEndDTI as number;
                       const meetsGuidelines = backEnd <= item.backMax && (item.frontMax === undefined || frontEnd <= item.frontMax);
                       return (
-                        <Box key={item.label} sx={{ p: 2, borderRadius: 2, bgcolor: meetsGuidelines ? '#F0FDF4' : '#FFFBEB', border: '1px solid', borderColor: meetsGuidelines ? '#BBF7D0' : '#FDE68A' }}>
+                        <Box key={item.label} sx={{ p: 2, borderRadius: '10px', bgcolor: meetsGuidelines ? '#F0FDF4' : '#FFFBEB', border: '1px solid', borderColor: meetsGuidelines ? '#BBF7D0' : '#FDE68A' }}>
                           <Stack direction="row" justifyContent="space-between" alignItems="center">
                             <Box>
                               <Stack direction="row" spacing={1} alignItems="center">
@@ -391,7 +391,7 @@ export default function DTICalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: (result.details.backEndDTI as number) <= 50
                     ? 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)'
                     : 'linear-gradient(135deg, #FEF2F2 0%, #FECACA 100%)',

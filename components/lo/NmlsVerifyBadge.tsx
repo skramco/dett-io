@@ -12,7 +12,7 @@ export function NmlsVerifyBadge({ verified }: { verified: boolean }) {
         m: 0,
         px: 1.25,
         py: 0.5,
-        borderRadius: 999,
+        borderRadius: '4px',
         fontWeight: 700,
         fontSize: 14,
         bgcolor: verified ? '#E7F6EC' : '#FFF4D6',

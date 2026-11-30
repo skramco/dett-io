@@ -72,16 +72,16 @@ export function LoCalculatorFrame({
           sx={(theme) => ({
             ...calculatorBodySx(16),
             '& .MuiPaper-root': {
-              borderRadius: '22px',
+              borderRadius: '10px',
               boxShadow: '0 1px 3px rgba(11,13,18,.08)',
               border: '1px solid',
               borderColor: 'divider',
             },
             '& .MuiOutlinedInput-root, & .MuiButton-root': {
-              borderRadius: '12px',
+              borderRadius: '6px',
             },
             '& input, & select': {
-              borderRadius: '12px',
+              borderRadius: '6px',
             },
             [theme.breakpoints.up('md')]: {
               '& [data-pdf-capture] > .MuiGrid-container': {

@@ -152,7 +152,7 @@ export default function PMICalculator() {
                   <Alert
                     severity="success"
                     icon={<CheckCircle sx={{ fontSize: 28 }} />}
-                    sx={{ borderRadius: 3, py: 3 }}
+                    sx={{ borderRadius: '10px', py: 3 }}
                   >
                     <Typography variant="h6" sx={{ fontWeight: 700 }}>
                       No PMI Required!
@@ -212,7 +212,7 @@ export default function PMICalculator() {
               {/* PMI Removal Timeline */}
               {!noPMI && (
                 <ResultsSection title="PMI Removal Timeline" subtitle="When does PMI drop off?">
-                  <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                  <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                     <Stack spacing={3}>
                       <Box>
                         <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
@@ -228,16 +228,16 @@ export default function PMICalculator() {
                           value={Math.min(100, ((100 - (result.details.ltv as number)) / 22) * 100)}
                           sx={{
                             height: 12,
-                            borderRadius: 6,
+                            borderRadius: '4px',
                             bgcolor: 'grey.200',
-                            '& .MuiLinearProgress-bar': { bgcolor: CHART_COLORS.primary, borderRadius: 6 },
+                            '& .MuiLinearProgress-bar': { bgcolor: CHART_COLORS.primary, borderRadius: '4px'},
                           }}
                         />
                       </Box>
 
                       <Grid container spacing={2}>
                         <Grid size={{ xs: 6 }}>
-                          <Paper elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: '#FEF3C7', border: '1px solid #FDE68A' }}>
+                          <Paper elevation={0} sx={{ p: 2, borderRadius: '10px', bgcolor: '#FEF3C7', border: '1px solid #FDE68A' }}>
                             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                               REQUEST REMOVAL AT 80% LTV
                             </Typography>
@@ -250,7 +250,7 @@ export default function PMICalculator() {
                           </Paper>
                         </Grid>
                         <Grid size={{ xs: 6 }}>
-                          <Paper elevation={0} sx={{ p: 2, borderRadius: 2, bgcolor: '#D1FAE5', border: '1px solid #A7F3D0' }}>
+                          <Paper elevation={0} sx={{ p: 2, borderRadius: '10px', bgcolor: '#D1FAE5', border: '1px solid #A7F3D0' }}>
                             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                               AUTO-REMOVAL AT 78% LTV
                             </Typography>
@@ -270,7 +270,7 @@ export default function PMICalculator() {
 
               {/* Down Payment Comparison */}
               <ResultsSection title="PMI by Down Payment" subtitle="See how more down payment reduces PMI">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Stack spacing={2}>
                     {(result.chartData as Array<{ name: string; monthlyPMI: number; totalPMICost: number; monthlyPayment: number }>).map((scenario, i) => {
                       const isNoPMI = scenario.monthlyPMI === 0;
@@ -280,7 +280,7 @@ export default function PMICalculator() {
                           key={i}
                           sx={{
                             p: 2,
-                            borderRadius: 2,
+                            borderRadius: '10px',
                             bgcolor: isCurrent ? '#EBF5FF' : isNoPMI ? '#F0FDF4' : '#F9FAFB',
                             border: '1px solid',
                             borderColor: isCurrent ? '#93C5FD' : isNoPMI ? '#BBF7D0' : '#E5E7EB',
@@ -345,7 +345,7 @@ export default function PMICalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: noPMI
                     ? 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)'
                     : 'linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%)',

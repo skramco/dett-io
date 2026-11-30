@@ -276,7 +276,7 @@ export default function AffordabilityCalculator() {
                     elevation={0} 
                     sx={{ 
                       p: 3, 
-                      borderRadius: 3, 
+                      borderRadius: '10px', 
                       border: '2px solid',
                       borderColor: '#22C55E',
                       bgcolor: '#F0FDF4',
@@ -315,7 +315,7 @@ export default function AffordabilityCalculator() {
                     elevation={0} 
                     sx={{ 
                       p: 3, 
-                      borderRadius: 3, 
+                      borderRadius: '10px', 
                       border: '2px solid',
                       borderColor: '#F59E0B',
                       bgcolor: '#FFFBEB',
@@ -356,7 +356,7 @@ export default function AffordabilityCalculator() {
                 title="Price vs Annual Payment" 
                 subtitle="Compare home prices and what you'll pay each year"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <ComparisonBarChart 
                     data={comparisonData}
                     labels={{ current: 'Home Price', new: 'Annual Payment' }}
@@ -370,7 +370,7 @@ export default function AffordabilityCalculator() {
                 title="Monthly Budget Impact" 
                 subtitle="How each option affects your monthly finances"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Box sx={{ mb: 3 }}>
                     <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                       Monthly income remaining after housing payment:
@@ -401,7 +401,7 @@ export default function AffordabilityCalculator() {
 
                   <Divider sx={{ my: 3 }} />
 
-                  <Alert severity="info" sx={{ borderRadius: 2 }}>
+                  <Alert severity="info" sx={{ borderRadius: '4px'}}>
                     <Typography variant="body2">
                       <strong>Rule of thumb:</strong> Keep housing costs under 30% of gross income. 
                       Your moderate option uses {result.details.moderateDTI}% of income.
@@ -432,7 +432,7 @@ export default function AffordabilityCalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)',
                   border: '1px solid',
                   borderColor: 'primary.light',

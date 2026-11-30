@@ -59,7 +59,7 @@ export function CashOutRefinancePayCreditCardDebt() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#F0FDF4',
           border: '1px solid #bbf7d0',
         }}
@@ -201,7 +201,7 @@ export function CashOutRefinancePayCreditCardDebt() {
         </li>
       </ul>
 
-      <Alert severity="warning" sx={{ my: 3, borderRadius: 2 }}>
+      <Alert severity="warning" sx={{ my: 3, borderRadius: '4px'}}>
         This is not a recommendation to borrow. Lenders evaluate income, credit, equity, and property condition; a
         scenario that looks good on a calculator may not fit your file or local programs.
       </Alert>
@@ -229,7 +229,7 @@ export function CashOutRefinancePayCreditCardDebt() {
       <h2>FAQs</h2>
       <Stack spacing={1}>
         {faqs.map((faq) => (
-          <Accordion key={faq.question} disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, '&:before': { display: 'none' } }}>
+          <Accordion key={faq.question} disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px', '&:before': { display: 'none' } }}>
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography fontWeight={600}>{faq.question}</Typography>
             </AccordionSummary>

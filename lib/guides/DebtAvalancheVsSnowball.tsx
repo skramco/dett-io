@@ -92,7 +92,7 @@ export function DebtAvalancheVsSnowball() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#F0FDF4',
           border: '1px solid #bbf7d0',
         }}
@@ -211,7 +211,7 @@ export function DebtAvalancheVsSnowball() {
         </li>
       </ul>
 
-      <Alert severity="info" sx={{ my: 3, borderRadius: 2 }}>
+      <Alert severity="info" sx={{ my: 3, borderRadius: '4px'}}>
         Neither method helps if the total payment does not fit your income. If minimums alone strain your budget, contact
         creditors or a nonprofit credit counselor listed with the{' '}
         <a href="https://www.consumerfinance.gov/ask-cfpb/what-is-credit-counseling-en-1455/">CFPB</a> before borrowing to
@@ -241,7 +241,7 @@ export function DebtAvalancheVsSnowball() {
       <h2>FAQs</h2>
       <Stack spacing={1}>
         {faqs.map((faq) => (
-          <Accordion key={faq.question} disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, '&:before': { display: 'none' } }}>
+          <Accordion key={faq.question} disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px', '&:before': { display: 'none' } }}>
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography fontWeight={600}>{faq.question}</Typography>
             </AccordionSummary>

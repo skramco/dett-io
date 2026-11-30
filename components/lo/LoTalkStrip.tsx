@@ -18,7 +18,7 @@ export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
         borderColor: 'divider',
         borderLeft: '4px solid',
         borderLeftColor: 'primary.main',
-        borderRadius: '16px',
+        borderRadius: '10px',
         px: 2.5,
         py: 2,
       }}
@@ -34,19 +34,19 @@ export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-describedby="lo-preapproval-note"
-          sx={{ height: 46, borderRadius: '12px', flex: 'none' }}
+          sx={{ height: 46, borderRadius: '6px', flex: 'none' }}
         >
           Get pre-approved
         </Button>
       ) : (
         <Box sx={{ display: 'flex', gap: 1.25, flex: 'none' }}>
           {profile.phoneHref ? (
-            <Button variant="outlined" color="primary" href={profile.phoneHref} sx={{ height: 46, borderRadius: '12px' }}>
+            <Button variant="outlined" color="primary" href={profile.phoneHref} sx={{ height: 46, borderRadius: '6px'}}>
               Call
             </Button>
           ) : null}
           {profile.emailHref ? (
-            <Button variant="outlined" color="primary" href={profile.emailHref} sx={{ height: 46, borderRadius: '12px' }}>
+            <Button variant="outlined" color="primary" href={profile.emailHref} sx={{ height: 46, borderRadius: '6px'}}>
               Email
             </Button>
           ) : null}

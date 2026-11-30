@@ -51,8 +51,8 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
             pt: { xs: 4, md: 6 },
             pb: { xs: 6, md: 8 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
             backgroundImage: 'radial-gradient(circle, #D1D5DB 1px, transparent 1px)',
             backgroundSize: '24px 24px',
             overflow: 'hidden',
@@ -96,7 +96,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
                   p: 2,
                   bgcolor: '#196bc0',
                   color: 'white',
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   display: { xs: 'none', sm: 'flex' },
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -144,7 +144,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
               sx={{
                 p: { xs: 2.5, md: 3 },
                 mb: 6,
-                borderRadius: 3,
+                borderRadius: '10px',
                 bgcolor: '#EBF5FF',
                 border: '1px solid #dbeafe',
                 maxWidth: 800,
@@ -166,7 +166,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
           <TableContainer
             component={Paper}
             elevation={0}
-            sx={{ mb: 6, border: '1px solid', borderColor: 'divider', borderRadius: 3 }}
+            sx={{ mb: 6, border: '1px solid', borderColor: 'divider', borderRadius: '10px'}}
           >
             <Table>
               <TableHead>
@@ -195,7 +195,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
           <Grid container spacing={4} sx={{ mb: 6 }}>
             {/* Option A */}
             <Grid size={{ xs: 12, md: 6 }}>
-              <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider', height: '100%' }}>
+              <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider', height: '100%' }}>
                 <Typography variant="h5" sx={{ fontWeight: 700, mb: 3, color: '#196bc0' }}>
                   {data.optionAName}
                 </Typography>
@@ -226,7 +226,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
 
             {/* Option B */}
             <Grid size={{ xs: 12, md: 6 }}>
-              <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider', height: '100%' }}>
+              <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider', height: '100%' }}>
                 <Typography variant="h5" sx={{ fontWeight: 700, mb: 3, color: 'secondary.dark' }}>
                   {data.optionBName}
                 </Typography>
@@ -266,7 +266,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
                 elevation={0}
                 sx={{
                   p: 3,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   border: '2px solid',
                   borderColor: '#196bc0',
                   bgcolor: 'rgba(29, 107, 192, 0.03)',
@@ -286,7 +286,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
                 elevation={0}
                 sx={{
                   p: 3,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   border: '2px solid',
                   borderColor: 'secondary.light',
                   bgcolor: 'rgba(16, 185, 129, 0.03)',
@@ -309,7 +309,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
             sx={{
               p: { xs: 3, md: 4 },
               mb: 6,
-              borderRadius: 3,
+              borderRadius: '10px',
               bgcolor: 'grey.900',
               color: 'white',
             }}
@@ -334,7 +334,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
                     elevation={0}
                     sx={{
                       p: 3,
-                      borderRadius: 3,
+                      borderRadius: '10px',
                       border: '1px solid',
                       borderColor: 'divider',
                       height: '100%',
@@ -378,7 +378,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
                 sx={{
                   border: '1px solid',
                   borderColor: 'divider',
-                  borderRadius: '12px !important',
+                  borderRadius: '10px !important',
                   mb: 2,
                   '&:before': { display: 'none' },
                   overflow: 'hidden',
@@ -399,7 +399,7 @@ export default function ComparisonLayout({ data }: ComparisonLayoutProps) {
           </Box>
 
           {/* Disclaimer */}
-          <Box sx={{ px: 2, py: 2, bgcolor: 'grey.50', borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+          <Box sx={{ px: 2, py: 2, bgcolor: 'grey.50', borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.8125rem', lineHeight: 1.7 }}>
               <strong>Disclaimer:</strong> This comparison is for educational purposes only. Loan terms, rates, and eligibility vary by lender and are based on your complete financial profile. Dett.io is not a lender, broker, or financial advisor. Consult qualified professionals before making financial decisions. See our <a href="/terms" style={{ color: 'inherit' }}>Terms of Use</a> for full details.
             </Typography>

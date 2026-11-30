@@ -134,8 +134,8 @@ export default function ForLoanOfficersPage() {
             pt: { xs: 8, md: 12 },
             pb: { xs: 8, md: 12 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
             ...dottedBackground,
             overflow: 'hidden',
           }}
@@ -168,7 +168,7 @@ export default function ForLoanOfficersPage() {
                     sx={{
                       px: 1.5,
                       py: 0.75,
-                      borderRadius: 999,
+                      borderRadius: '4px',
                       bgcolor: 'background.paper',
                       border: '1px solid',
                       borderColor: 'divider',
@@ -186,7 +186,7 @@ export default function ForLoanOfficersPage() {
                 </Stack>
               </Grid>
               <Grid size={{ xs: 12, md: 5 }} sx={{ display: { xs: 'none', md: 'block' } }}>
-                <Card sx={{ borderRadius: 4, boxShadow: '0 20px 60px rgba(0,0,0,0.12)' }} aria-hidden>
+                <Card sx={{ borderRadius: '10px', boxShadow: '0 20px 60px rgba(0,0,0,0.12)' }} aria-hidden>
                   <CardContent sx={{ p: 3 }}>
                     <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
                       dett.io/lo/your-name
@@ -209,7 +209,7 @@ export default function ForLoanOfficersPage() {
                           sx={{
                             px: 1.25,
                             py: 0.75,
-                            borderRadius: 2,
+                            borderRadius: '4px',
                             border: '1px solid',
                             borderColor: 'divider',
                             fontSize: 13,
@@ -220,7 +220,7 @@ export default function ForLoanOfficersPage() {
                         </Box>
                       ))}
                     </Stack>
-                    <Box sx={{ mt: 2.5, p: 2, borderRadius: 2, bgcolor: 'grey.50' }}>
+                    <Box sx={{ mt: 2.5, p: 2, borderRadius: '4px', bgcolor: 'grey.50' }}>
                       <Typography variant="body2" sx={{ fontWeight: 700 }}>
                         Affordability
                       </Typography>

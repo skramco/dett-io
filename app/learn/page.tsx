@@ -33,8 +33,8 @@ export default function LearnPage() {
             pt: { xs: 6, md: 8 },
             pb: { xs: 8, md: 10 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
           }}
         >
           <Container maxWidth="md">
@@ -245,7 +245,7 @@ export default function LearnPage() {
                       sx={{ 
                         p: 2.5, 
                         bgcolor: 'white',
-                        borderRadius: 2,
+                        borderRadius: '10px',
                         border: '1px solid',
                         borderColor: 'grey.200',
                         '&:hover': {
@@ -286,7 +286,7 @@ export default function LearnPage() {
             sx={{ 
               p: { xs: 4, md: 6 },
               bgcolor: 'primary.main',
-              borderRadius: 5,
+              borderRadius: '12px',
               textAlign: 'center',
             }}
           >
@@ -305,7 +305,7 @@ export default function LearnPage() {
                   bgcolor: 'white',
                   color: 'primary.main',
                   border: 'none',
-                  borderRadius: 3,
+                  borderRadius: '6px',
                   fontSize: '1rem',
                   fontWeight: 600,
                   cursor: 'pointer',

@@ -59,16 +59,16 @@ export function LoLivePreview({
         <Box component="b" sx={{ color: editorColors.ink, fontSize: 13 }}>
           {label}
         </Box>
-        <Box sx={{ display: 'inline-flex', bgcolor: '#EEF0F4', borderRadius: '12px', p: '4px', gap: '4px' }} role="group" aria-label="Preview size">
-          <FlowButton kind="text" size="sm" aria-pressed={mode === 'desktop'} onClick={() => onMode('desktop')} sx={{ bgcolor: mode === 'desktop' ? '#fff' : 'transparent', color: mode === 'desktop' ? editorColors.blue : editorColors.muted, boxShadow: mode === 'desktop' ? '0 1px 3px rgba(11,13,18,.08)' : 'none' }}>
+        <Box sx={{ display: 'inline-flex', bgcolor: '#EEF0F4', borderRadius: '6px', p: '4px', gap: '4px' }} role="group" aria-label="Preview size">
+          <FlowButton kind="text" size="sm" aria-pressed={mode === 'desktop'} onClick={() => onMode('desktop')} sx={{ borderRadius: '4px', bgcolor: mode === 'desktop' ? '#fff' : 'transparent', color: mode === 'desktop' ? editorColors.blue : editorColors.muted, boxShadow: mode === 'desktop' ? '0 1px 3px rgba(11,13,18,.08)' : 'none' }}>
             Desktop
           </FlowButton>
-          <FlowButton kind="text" size="sm" aria-pressed={mode === 'mobile'} onClick={() => onMode('mobile')} sx={{ bgcolor: mode === 'mobile' ? '#fff' : 'transparent', color: mode === 'mobile' ? editorColors.blue : editorColors.muted, boxShadow: mode === 'mobile' ? '0 1px 3px rgba(11,13,18,.08)' : 'none' }}>
+          <FlowButton kind="text" size="sm" aria-pressed={mode === 'mobile'} onClick={() => onMode('mobile')} sx={{ borderRadius: '4px', bgcolor: mode === 'mobile' ? '#fff' : 'transparent', color: mode === 'mobile' ? editorColors.blue : editorColors.muted, boxShadow: mode === 'mobile' ? '0 1px 3px rgba(11,13,18,.08)' : 'none' }}>
             Mobile
           </FlowButton>
         </Box>
       </Box>
-      <Box sx={{ bgcolor: '#E9ECF2', borderRadius: '22px', p: 2, overflow: 'hidden' }}>
+      <Box sx={{ bgcolor: '#E9ECF2', borderRadius: '12px', p: 2, overflow: 'hidden' }}>
         {mode === 'mobile' ? (
           <Box
             sx={{
@@ -94,7 +94,7 @@ export function LoLivePreview({
           </Box>
         ) : (
           <Box ref={deskRef}>
-            <Box sx={{ height: DESKTOP_HEIGHT * scale, overflow: 'hidden', borderRadius: '12px', bgcolor: '#fff', boxShadow: '0 8px 24px rgba(11,13,18,.08)' }}>
+            <Box sx={{ height: DESKTOP_HEIGHT * scale, overflow: 'hidden', borderRadius: '4px', bgcolor: '#fff', boxShadow: '0 8px 24px rgba(11,13,18,.08)' }}>
               <Box
                 component="iframe"
                 ref={frameRef}

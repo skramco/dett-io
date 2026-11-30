@@ -206,7 +206,7 @@ export function ShareSheet() {
           <style>{`
             @media (max-width: 599.95px) {
               .lo-share-scrim { align-items: flex-end !important; padding: 0 !important; }
-              .lo-share-modal { border-radius: 20px 20px 0 0 !important; max-width: none !important; }
+              .lo-share-modal { border-radius: 12px 12px 0 0 !important; max-width: none !important; }
             }
           `}</style>
           <div
@@ -216,7 +216,7 @@ export function ShareSheet() {
             className="lo-share-modal"
             style={{
               background: '#fff',
-              borderRadius: 22,
+              borderRadius: '12px',
               width: '100%',
               maxWidth: 480,
               maxHeight: '100%',
@@ -231,7 +231,7 @@ export function ShareSheet() {
               </button>
             </div>
 
-            <div data-lo-share-preview="" style={{ margin: '18px 20px 6px', border: '1px solid #E6E8EE', borderRadius: 16, overflow: 'hidden' }}>
+            <div data-lo-share-preview="" style={{ margin: '18px 20px 6px', border: '1px solid #E6E8EE', borderRadius: '10px', overflow: 'hidden' }}>
               <div style={{ background: fill, color: ink, padding: '14px 16px' }}>
                 <b style={{ display: 'block', fontSize: 14.5 }}>{profile.fullName} · {profile.companyLine || company}</b>
                 <small style={{ opacity: 0.9, fontSize: 12 }}>
@@ -256,7 +256,7 @@ export function ShareSheet() {
             </div>
 
             <div style={{ display: 'flex', gap: 8, margin: '12px 20px' }}>
-              <div style={{ flex: 1, height: 44, border: '1px solid #D6DAE1', borderRadius: 12, display: 'flex', alignItems: 'center', padding: '0 12px', color: '#5A616C', fontSize: 13, overflow: 'hidden' }}>
+              <div style={{ flex: 1, height: 44, border: '1px solid #D6DAE1', borderRadius: '6px', display: 'flex', alignItems: 'center', padding: '0 12px', color: '#5A616C', fontSize: 13, overflow: 'hidden' }}>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayUrl}</span>
               </div>
               <button type="button" onClick={copyLink} disabled={!url} style={{ ...primaryButton, background: fill, color: ink }}>
@@ -276,7 +276,7 @@ export function ShareSheet() {
               ) : null}
             </div>
 
-            <label style={{ margin: '0 20px 16px', padding: '12px 14px', borderRadius: 12, background: '#F6F7F9', fontSize: 12.5, color: '#232326', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+            <label style={{ margin: '0 20px 16px', padding: '12px 14px', borderRadius: '10px', background: '#F6F7F9', fontSize: 12.5, color: '#232326', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
               <input
                 type="checkbox"
                 checked={optIn}
@@ -325,7 +325,7 @@ export function ShareSheet() {
 const iconButton: CSSProperties = {
   width: 36,
   height: 36,
-  borderRadius: 10,
+  borderRadius: '6px',
   border: '1px solid #E6E8EE',
   background: '#fff',
   cursor: 'pointer',
@@ -336,7 +336,7 @@ const iconButton: CSSProperties = {
 const primaryButton: CSSProperties = {
   height: 44,
   padding: '0 14px',
-  borderRadius: 12,
+  borderRadius: '6px',
   border: 0,
   fontWeight: 600,
   cursor: 'pointer',
@@ -344,7 +344,7 @@ const primaryButton: CSSProperties = {
 
 const ghostButton: CSSProperties = {
   height: 46,
-  borderRadius: 12,
+  borderRadius: '6px',
   border: '1px solid #E6E8EE',
   background: '#fff',
   fontWeight: 600,
@@ -357,7 +357,7 @@ const optionStyle: CSSProperties = {
   justifyContent: 'center',
   padding: '12px 6px',
   border: '1px solid #E6E8EE',
-  borderRadius: 12,
+  borderRadius: '6px',
   background: '#fff',
   fontSize: 12.5,
   fontWeight: 600,
@@ -368,7 +368,7 @@ const optionStyle: CSSProperties = {
 
 const fieldStyle: CSSProperties = {
   height: 44,
-  borderRadius: 12,
+  borderRadius: '6px',
   border: '1px solid #D6DAE1',
   padding: '0 12px',
   font: 'inherit',

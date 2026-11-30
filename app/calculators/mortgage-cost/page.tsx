@@ -355,7 +355,7 @@ export default function MortgageCostCalculator() {
                 title="Monthly Payment Breakdown" 
                 subtitle="Where your money goes each month"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={4}>
                     <Grid size={{ xs: 12, md: 6 }}>
                       <DonutChart
@@ -405,7 +405,7 @@ export default function MortgageCostCalculator() {
                 title="Loan Balance Over Time" 
                 subtitle="Watch your mortgage shrink as you make payments"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <AmortizationChart data={amortizationData} height={280} />
                   
                   <Divider sx={{ my: 3 }} />
@@ -453,7 +453,7 @@ export default function MortgageCostCalculator() {
                 title="First Year Cost Breakdown" 
                 subtitle="Where your money goes in year one"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Box sx={{ mb: 3 }}>
                     <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
                       <Typography variant="h6" sx={{ fontWeight: 600 }}>
@@ -500,7 +500,7 @@ export default function MortgageCostCalculator() {
                   
                   <Divider sx={{ my: 3 }} />
                   
-                  <Alert severity="info" sx={{ borderRadius: 2 }}>
+                  <Alert severity="info" sx={{ borderRadius: '4px'}}>
                     <Typography variant="body2">
                       <strong>Why so much interest?</strong> In year one, {((annualCostData.interest / (annualCostData.interest + annualCostData.principal)) * 100).toFixed(0)}% of your P&I payment goes to interest. 
                       This ratio improves over time as you pay down the principal.
@@ -514,10 +514,10 @@ export default function MortgageCostCalculator() {
                 title="Lifetime Cost Analysis" 
                 subtitle={`The true cost of your mortgage over ${inputs.loanTerm} years`}
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={3}>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ textAlign: 'center', p: 3, bgcolor: '#F9FAFB', borderRadius: 2 }}>
+                      <Box sx={{ textAlign: 'center', p: 3, bgcolor: '#F9FAFB', borderRadius: '4px'}}>
                         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                           TOTAL AMOUNT BORROWED
                         </Typography>
@@ -530,7 +530,7 @@ export default function MortgageCostCalculator() {
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ textAlign: 'center', p: 3, bgcolor: '#F9FAFB', borderRadius: 2 }}>
+                      <Box sx={{ textAlign: 'center', p: 3, bgcolor: '#F9FAFB', borderRadius: '4px'}}>
                         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                           TOTAL INTEREST PAID
                         </Typography>
@@ -549,7 +549,7 @@ export default function MortgageCostCalculator() {
                       mt: 3,
                       p: 3,
                       bgcolor: 'result.surface',
-                      borderRadius: 2,
+                      borderRadius: '10px',
                       textAlign: 'center',
                       border: '1px solid',
                       borderColor: 'result.border',
@@ -590,7 +590,7 @@ export default function MortgageCostCalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)',
                   border: '1px solid',
                   borderColor: 'success.light',

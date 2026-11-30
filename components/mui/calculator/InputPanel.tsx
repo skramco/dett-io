@@ -35,7 +35,7 @@ const LABEL_SX = {
 // Shared input styling for strong visual prominence
 const inputStyles = {
   '& .MuiOutlinedInput-root': {
-    borderRadius: 1.5, // Sharper corners (6px)
+    borderRadius: '6px', // Sharper corners (6px)
     bgcolor: '#FFFFFF',
     transition: 'all 0.15s ease',
     scrollMarginTop: 'calc(72px + env(safe-area-inset-top, 0px))',
@@ -84,7 +84,7 @@ export function InputSection({ title, icon, children, color = 'primary' }: Input
       elevation={0}
       sx={{
         p: 3,
-        borderRadius: 2, // Sharper section corners
+        borderRadius: '10px', // Sharper section corners
         border: '2px solid',
         borderColor: '#E5E7EB',
         mb: 3,
@@ -97,7 +97,7 @@ export function InputSection({ title, icon, children, color = 'primary' }: Input
             sx={{
               width: 44,
               height: 44,
-              borderRadius: 1.5,
+              borderRadius: '50%',
               bgcolor: colors.bg,
               border: '2px solid',
               borderColor: colors.border,
@@ -406,7 +406,7 @@ export function SelectInput({ label, value, onChange, options, helperText }: Sel
         aria-label={label}
         aria-describedby={helperText ? helperId : undefined}
         sx={{
-          borderRadius: 1.5,
+          borderRadius: '6px',
           bgcolor: '#FFFFFF',
           '& .MuiSelect-select': {
             fontWeight: 500,
@@ -494,7 +494,7 @@ export function CheckboxInput({ label, checked, onChange, helperText }: Checkbox
         bgcolor: checked ? '#EBF5FF' : '#FFFFFF',
         border: '2px solid',
         borderColor: checked ? '#196bc0' : '#D1D5DB',
-        borderRadius: 1.5,
+        borderRadius: '6px',
         cursor: 'pointer',
         transition: 'all 0.15s ease',
         '&:hover': {
@@ -562,7 +562,7 @@ export function SliderInput({
         p: 2,
         bgcolor: '#FFFFFF',
         border: '2px solid #D1D5DB',
-        borderRadius: 1.5,
+        borderRadius: '6px',
         scrollMarginTop: 'calc(72px + env(safe-area-inset-top, 0px))',
         scrollMarginBottom: 'calc(88px + env(safe-area-inset-bottom, 0px))',
         '&:hover': {
@@ -581,7 +581,7 @@ export function SliderInput({
             fontWeight: 700,
             bgcolor: '#196bc0',
             color: '#FFFFFF',
-            borderRadius: 1,
+            borderRadius: '4px',
           }}
         />
       </Stack>
@@ -609,11 +609,11 @@ export function SliderInput({
           },
           '& .MuiSlider-track': {
             height: 8,
-            borderRadius: 1,
+            borderRadius: '9999px',
           },
           '& .MuiSlider-rail': {
             height: 8,
-            borderRadius: 1,
+            borderRadius: '9999px',
             bgcolor: '#E5E7EB',
           },
         }}
@@ -635,7 +635,7 @@ export function InputHint({ children, type = 'info' }: InputHintProps) {
     <Box
       sx={{
         p: 2,
-        borderRadius: 2,
+        borderRadius: '4px',
         bgcolor: type === 'warning' ? 'warning.light' : 'grey.100',
         border: '1px solid',
         borderColor: type === 'warning' ? 'warning.main' : 'grey.300',

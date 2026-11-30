@@ -96,7 +96,7 @@ export function VaFundingFeeAndWaiver() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#FFF7ED',
           border: '1px solid #fed7aa',
         }}
@@ -236,7 +236,7 @@ export function VaFundingFeeAndWaiver() {
         qualify for a refund if the effective date of the disability rating is retroactive to before the loan closed. If
         you receive a proposed rating after closing, the fee is not refundable on that basis alone.
       </p>
-      <Alert severity="info" sx={{ my: 3, borderRadius: 2 }}>
+      <Alert severity="info" sx={{ my: 3, borderRadius: '4px'}}>
         <Typography variant="body2">
           A waiver is about the funding fee, not about whether you qualify for a VA loan. You still need to meet lender
           requirements, obtain a COE, and satisfy underwriting — including VA residual income guidelines for your region
@@ -332,7 +332,7 @@ export function VaFundingFeeAndWaiver() {
             sx={{
               border: '1px solid',
               borderColor: 'divider',
-              borderRadius: '12px !important',
+              borderRadius: '10px !important',
               '&:before': { display: 'none' },
             }}
           >

@@ -188,7 +188,7 @@ export function LoCalculatorPicker({
                   gap: 1.25,
                   bgcolor: '#fff',
                   border: `1px solid ${editorColors.line}`,
-                  borderRadius: '12px',
+                  borderRadius: '10px',
                   px: 1.5,
                   py: 1.25,
                   mb: 1,
@@ -234,7 +234,7 @@ export function LoCalculatorPicker({
 
       <EditorCard title="All calculators" sub="The full Dett.io calculator catalog. Search or filter by category.">
         <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 220, display: 'flex', alignItems: 'center', border: `1px solid ${editorColors.line}`, borderRadius: '12px', px: 1.5, height: 44, bgcolor: '#fff' }}>
+          <Box sx={{ flex: 1, minWidth: 220, display: 'flex', alignItems: 'center', border: `1px solid ${editorColors.line}`, borderRadius: '6px', px: 1.5, height: 44, bgcolor: '#fff' }}>
             <Box
               component="input"
               id="calculator-search"
@@ -268,7 +268,7 @@ export function LoCalculatorPicker({
                   border: `1px solid ${on ? editorColors.blue : editorColors.line}`,
                   bgcolor: on ? editorColors.blue : '#fff',
                   color: on ? '#fff' : editorColors.ink2,
-                  borderRadius: 999,
+                  borderRadius: '4px',
                   px: 1.5,
                   py: '5px',
                   fontWeight: 600,
@@ -299,7 +299,7 @@ export function LoCalculatorPicker({
                 sx={{
                   width: 24,
                   height: 24,
-                  borderRadius: '7px',
+                  borderRadius: '3px',
                   border: `1.5px solid ${on ? editorColors.blue : '#B9C0CB'}`,
                   bgcolor: on ? editorColors.blue : '#fff',
                   color: '#fff',
@@ -316,7 +316,7 @@ export function LoCalculatorPicker({
                 </Box>
                 <Box sx={{ fontSize: 13, color: editorColors.muted }}>{calculator.description}</Box>
               </Box>
-              <Box sx={{ fontSize: 11.5, fontWeight: 600, color: '#434A56', bgcolor: '#EEF0F4', borderRadius: 999, px: 1, py: '2px', display: { xs: 'none', sm: 'inline' } }}>
+              <Box sx={{ fontSize: 11.5, fontWeight: 600, color: '#434A56', bgcolor: '#EEF0F4', borderRadius: '4px', px: 1, py: '2px', display: { xs: 'none', sm: 'inline' } }}>
                 {calculator.category}
               </Box>
             </Box>
@@ -338,11 +338,11 @@ function TypographyHeading({ children }: { children: string }) {
 function Counter({ used, extras }: { used: number; extras: number }) {
   return (
     <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-      <Box sx={{ bgcolor: used >= INCLUDED_CALCULATORS ? editorColors.warnBg : editorColors.okBg, color: used >= INCLUDED_CALCULATORS ? editorColors.warn : editorColors.ok, borderRadius: 999, px: 1.25, py: '2px', fontSize: 12.5, fontWeight: 700 }}>
+      <Box sx={{ bgcolor: used >= INCLUDED_CALCULATORS ? editorColors.warnBg : editorColors.okBg, color: used >= INCLUDED_CALCULATORS ? editorColors.warn : editorColors.ok, borderRadius: '4px', px: 1.25, py: '2px', fontSize: 12.5, fontWeight: 700 }}>
         {used} of {INCLUDED_CALCULATORS} used
       </Box>
       {extras > 0 ? (
-        <Box sx={{ bgcolor: '#EEF0F4', color: '#434A56', borderRadius: 999, px: 1.25, py: '2px', fontSize: 12.5, fontWeight: 700 }}>
+        <Box sx={{ bgcolor: '#EEF0F4', color: '#434A56', borderRadius: '4px', px: 1.25, py: '2px', fontSize: 12.5, fontWeight: 700 }}>
           +{extras} extra
         </Box>
       ) : null}
@@ -377,7 +377,7 @@ function Choice({
         textAlign: 'left',
         border: `1.5px solid ${checked ? editorColors.blue : editorColors.line}`,
         bgcolor: checked ? editorColors.blueTint : '#fff',
-        borderRadius: '12px',
+        borderRadius: '6px',
         p: '14px',
         mb: 1.25,
         cursor: 'pointer',
@@ -396,7 +396,7 @@ function Choice({
 
 function NoteInline({ children }: { children: ReactNode }) {
   return (
-    <Box sx={{ bgcolor: editorColors.blueTint, color: '#0F3F7A', border: '1px solid #CFE0F6', borderRadius: '12px', p: '12px 14px', mb: 2, fontSize: 13.5 }}>
+    <Box sx={{ bgcolor: editorColors.blueTint, color: '#0F3F7A', border: '1px solid #CFE0F6', borderRadius: '4px', p: '12px 14px', mb: 2, fontSize: 13.5 }}>
       {children}
     </Box>
   );

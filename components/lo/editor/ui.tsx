@@ -38,7 +38,7 @@ export function EditorCard({
       sx={{
         bgcolor: '#fff',
         border: `1px solid ${editorColors.line}`,
-        borderRadius: '22px',
+        borderRadius: '10px',
         p: { xs: 2.25, sm: 3 },
         mb: 2.5,
         boxShadow: '0 1px 3px rgba(11,13,18,.08)',
@@ -84,7 +84,7 @@ export const editorInputSx = {
   width: '100%',
   height: 46,
   border: '1px solid #CDD2DB',
-  borderRadius: '12px',
+  borderRadius: '6px',
   px: '14px',
   bgcolor: '#fff',
   color: editorColors.ink,
@@ -99,7 +99,7 @@ export function flowButtonSx(kind: 'primary' | 'secondary' | 'text', size: 'md' 
   return {
     height: size === 'sm' ? 36 : 44,
     px: size === 'sm' ? 1.5 : 2.25,
-    borderRadius: '12px',
+    borderRadius: '6px',
     fontWeight: 600,
     fontSize: size === 'sm' ? 14 : 15,
     textTransform: 'none',
@@ -154,7 +154,7 @@ export function Note({ tone, children }: { tone: 'info' | 'warn' | 'ok'; childre
         ? { bg: editorColors.okBg, color: '#0A5C33', border: '#BCE3CC' }
         : { bg: editorColors.blueTint, color: '#0F3F7A', border: '#CFE0F6' };
   return (
-    <Box sx={{ display: 'flex', gap: 1.25, borderRadius: '12px', p: '12px 14px', fontSize: 13.5, mt: 1.5, bgcolor: palette.bg, color: palette.color, border: `1px solid ${palette.border}` }}>
+    <Box sx={{ display: 'flex', gap: 1.25, borderRadius: '4px', p: '12px 14px', fontSize: 13.5, mt: 1.5, bgcolor: palette.bg, color: palette.color, border: `1px solid ${palette.border}` }}>
       <span>{children}</span>
     </Box>
   );

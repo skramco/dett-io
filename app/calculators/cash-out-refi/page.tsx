@@ -68,10 +68,10 @@ export default function CashOutRefiCalculator() {
                 <Grid size={{ xs: 6, sm: 3 }}><MetricCard label="New Loan Amount" value={`${formatCurrency(result.details.newLoanAmount as number)}`} color="secondary" /></Grid>
               </Grid>
               <ResultsSection title="Cost of Cash Comparison" subtitle="Two educational ways to compare — neither is an APR">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={3}>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#EDE9FE', borderRadius: 2, textAlign: 'center', height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#EDE9FE', borderRadius: '4px', textAlign: 'center', height: '100%' }}>
                         <Typography variant="caption" color="text.secondary">IMPLIED ANNUAL COST OF CASH (IRR)</Typography>
                         <Typography variant="h4" sx={{ fontWeight: 700, color: '#5B21B6', my: 1 }}>{(result.details.impliedCashCostIrr as number) > 0 ? `${result.details.impliedCashCostIrr}%` : '—'}</Typography>
                         <Typography variant="body2" color="text.secondary">
@@ -82,7 +82,7 @@ export default function CashOutRefiCalculator() {
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#DBEAFE', borderRadius: 2, textAlign: 'center', height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#DBEAFE', borderRadius: '4px', textAlign: 'center', height: '100%' }}>
                         <Typography variant="caption" color="text.secondary">BLENDED-RATE ALTERNATIVE</Typography>
                         <Typography variant="h4" sx={{ fontWeight: 700, color: '#1E40AF', my: 1 }}>{result.details.blendedKeepRate}% vs {inputs.newRate}%</Typography>
                         <Typography variant="body2" color="text.secondary">
@@ -94,17 +94,17 @@ export default function CashOutRefiCalculator() {
                 </Paper>
               </ResultsSection>
               <ResultsSection title="Payment Comparison" subtitle="Current vs cash-out refi">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={3}>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#D1FAE5', borderRadius: 2, textAlign: 'center' }}>
+                      <Box sx={{ p: 3, bgcolor: '#D1FAE5', borderRadius: '4px', textAlign: 'center' }}>
                         <Typography variant="caption" color="text.secondary">CURRENT MORTGAGE</Typography>
                         <Typography variant="h4" sx={{ fontWeight: 700, color: '#065F46', my: 1 }}>{formatCurrency((result.details.currentPayment as number))}/mo</Typography>
                         <Typography variant="body2" color="text.secondary">{inputs.currentRate}% • {inputs.yearsRemaining} years left</Typography>
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#FEF3C7', borderRadius: 2, textAlign: 'center' }}>
+                      <Box sx={{ p: 3, bgcolor: '#FEF3C7', borderRadius: '4px', textAlign: 'center' }}>
                         <Typography variant="caption" color="text.secondary">CASH-OUT REFI</Typography>
                         <Typography variant="h4" sx={{ fontWeight: 700, color: '#92400E', my: 1 }}>{formatCurrency((result.details.newPayment as number))}/mo</Typography>
                         <Typography variant="body2" color="text.secondary">{inputs.newRate}% • {inputs.newTerm} years</Typography>
@@ -112,7 +112,7 @@ export default function CashOutRefiCalculator() {
                     </Grid>
                   </Grid>
                   <Divider sx={{ my: 3 }} />
-                  <Alert severity={inputs.newRate > inputs.currentRate ? 'warning' : 'info'} sx={{ borderRadius: 2 }}>
+                  <Alert severity={inputs.newRate > inputs.currentRate ? 'warning' : 'info'} sx={{ borderRadius: '4px'}}>
                     <Typography variant="body2">
                       {inputs.newRate > inputs.currentRate 
                         ? `You're trading a ${inputs.currentRate}% rate for ${inputs.newRate}%. This is an expensive way to access cash.`
@@ -122,17 +122,17 @@ export default function CashOutRefiCalculator() {
                 </Paper>
               </ResultsSection>
               <ResultsSection title="Total Interest Comparison" subtitle="How much more will you pay?">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   {scenarios.map((s, i) => <HorizontalBar key={i} label={s.scenario} value={s.totalInterest} maxValue={Math.max(...scenarios.map(x => x.totalInterest))} color={i === 0 ? CHART_COLORS.primary : i === 1 ? CHART_COLORS.quaternary : CHART_COLORS.secondary} />)}
                   <Divider sx={{ my: 3 }} />
-                  <Box sx={{ p: 3, bgcolor: '#FEE2E2', borderRadius: 2, textAlign: 'center' }}>
+                  <Box sx={{ p: 3, bgcolor: '#FEE2E2', borderRadius: '4px', textAlign: 'center' }}>
                     <Typography variant="h6" sx={{ fontWeight: 700, color: '#DC2626' }}>Extra Interest Cost: {formatCurrency((result.details.totalInterestIncrease as number))}</Typography>
                     <Typography variant="body2" color="text.secondary">This is the true cost of your {formatCurrency(inputs.cashOutAmount)} cash</Typography>
                   </Box>
                 </Paper>
               </ResultsSection>
               {(result.details.newLTV as number) > 80 && (
-                <Alert severity="warning" icon={<Warning />} sx={{ borderRadius: 3 }}>
+                <Alert severity="warning" icon={<Warning />} sx={{ borderRadius: '10px'}}>
                   <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>High LTV Warning</Typography>
                   <Typography variant="body2">Your new LTV is {result.details.newLTV}%. Above 80% may require PMI or result in higher rates.</Typography>
                 </Alert>
@@ -144,7 +144,7 @@ export default function CashOutRefiCalculator() {
                   </Stack>
                 </ResultsSection>
               )}
-              <Paper elevation={0} sx={{ p: 4, borderRadius: 3, background: 'linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%)' }}>
+              <Paper elevation={0} sx={{ p: 4, borderRadius: '10px', background: 'linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%)' }}>
                 <Stack direction="row" spacing={2} alignItems="flex-start">
                   <CompareArrows sx={{ fontSize: 32, color: '#92400E' }} />
                   <Box>
@@ -157,7 +157,7 @@ export default function CashOutRefiCalculator() {
                   </Box>
                 </Stack>
               </Paper>
-              <Alert severity="info" sx={{ borderRadius: 3 }}>
+              <Alert severity="info" sx={{ borderRadius: '10px'}}>
                 <Typography variant="body2">
                   These figures are educational estimates for comparison only. They are not an APR, a Truth in Lending (TILA) disclosure, or an offer of credit. 
                   The official APR for any loan appears on the Loan Estimate and Closing Disclosure your lender provides.

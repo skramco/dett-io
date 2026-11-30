@@ -53,7 +53,7 @@ export function LoTopBar({
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
-            borderRadius: 999,
+            borderRadius: '4px',
             px: '10px',
             py: '3px',
             fontSize: 12.5,

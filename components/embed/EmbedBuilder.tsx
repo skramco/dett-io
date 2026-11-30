@@ -250,14 +250,14 @@ export function EmbedBuilder({ initialSlug }: { initialSlug?: string }) {
                     <Paper
                       key={audience.id}
                       elevation={0}
-                      sx={{ p: 3, border: '1px solid', borderColor: 'divider', borderRadius: 3, height: '100%' }}
+                      sx={{ p: 3, border: '1px solid', borderColor: 'divider', borderRadius: '10px', height: '100%' }}
                     >
                       <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1.5 }}>
                         <Box
                           sx={{
                             width: 40,
                             height: 40,
-                            borderRadius: 2,
+                            borderRadius: '50%',
                             bgcolor: 'primary.50',
                             color: 'primary.main',
                             display: 'flex',
@@ -329,7 +329,7 @@ export function EmbedBuilder({ initialSlug }: { initialSlug?: string }) {
                       border: '2px solid',
                       borderColor: selectedSlug === calc.slug ? 'primary.main' : 'divider',
                       bgcolor: selectedSlug === calc.slug ? 'primary.50' : 'background.paper',
-                      borderRadius: 2,
+                      borderRadius: '10px',
                       transition: 'all 0.15s',
                       '&:hover': { borderColor: 'primary.main' },
                     }}
@@ -362,7 +362,7 @@ export function EmbedBuilder({ initialSlug }: { initialSlug?: string }) {
                 <Typography variant="h5" sx={{ fontWeight: 700 }}>Customize</Typography>
               </Stack>
 
-              <Paper elevation={0} sx={{ p: { xs: 2.5, md: 4 }, border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>
+              <Paper elevation={0} sx={{ p: { xs: 2.5, md: 4 }, border: '1px solid', borderColor: 'divider', borderRadius: '10px'}}>
                 <Stack spacing={3}>
                   <Stack direction="row" spacing={1} alignItems="center">
                     <Palette sx={{ color: 'primary.main' }} />
@@ -502,7 +502,7 @@ export function EmbedBuilder({ initialSlug }: { initialSlug?: string }) {
                 sx={{
                   border: '1px solid',
                   borderColor: 'divider',
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   overflow: 'hidden',
                   bgcolor: appearance.mode === 'dark' ? '#111' : 'grey.50',
                 }}
@@ -535,7 +535,7 @@ export function EmbedBuilder({ initialSlug }: { initialSlug?: string }) {
                 </Box>
                 <Typography variant="h5" sx={{ fontWeight: 700 }}>Copy the snippet</Typography>
               </Stack>
-              <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 3, overflow: 'hidden' }}>
+              <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px', overflow: 'hidden' }}>
                 <Tabs
                   value={snippetTab}
                   onChange={(_, v) => setSnippetTab(v)}
@@ -556,7 +556,7 @@ export function EmbedBuilder({ initialSlug }: { initialSlug?: string }) {
                     sx={{
                       p: 2.5,
                       bgcolor: 'grey.900',
-                      borderRadius: 2,
+                      borderRadius: '4px',
                       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                       fontSize: '0.85rem',
                       color: '#A5F3FC',
@@ -617,7 +617,7 @@ export function EmbedBuilder({ initialSlug }: { initialSlug?: string }) {
                   elevation={0}
                   expanded={guideExpanded === guide.id}
                   onChange={(_, open) => setGuideExpanded(open ? guide.id : false)}
-                  sx={{ border: '1px solid', borderColor: 'divider', '&:not(:last-of-type)': { borderBottom: 0 }, '&:first-of-type': { borderTopLeftRadius: 12, borderTopRightRadius: 12 }, '&:last-of-type': { borderBottomLeftRadius: 12, borderBottomRightRadius: 12 } }}
+                  sx={{ border: '1px solid', borderColor: 'divider', '&:not(:last-of-type)': { borderBottom: 0 }, '&:first-of-type': { borderTopLeftRadius: '10px', borderTopRightRadius: '10px'}, '&:last-of-type': { borderBottomLeftRadius: '10px', borderBottomRightRadius: '10px'} }}
                 >
                   <AccordionSummary expandIcon={<ExpandMore />}>
                     <Typography sx={{ fontWeight: 700 }}>{guide.title}</Typography>
@@ -640,7 +640,7 @@ export function EmbedBuilder({ initialSlug }: { initialSlug?: string }) {
               </Stack>
               <Stack spacing={2}>
                 {FAQ_ITEMS.map((item) => (
-                  <Paper key={item.q} elevation={0} sx={{ p: 3, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                  <Paper key={item.q} elevation={0} sx={{ p: 3, border: '1px solid', borderColor: 'divider', borderRadius: '10px'}}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 0.5 }}>{item.q}</Typography>
                     <Typography variant="body2" color="text.secondary">{item.a}</Typography>
                   </Paper>

@@ -7,13 +7,13 @@
 export function calculatorBodySx(resultsStickyTop: number) {
   return {
     '& .MuiPaper-root': {
-      borderRadius: 3,
+      borderRadius: '10px',
       boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
       border: '1px solid',
       borderColor: 'divider',
     },
     '& input, & select': {
-      borderRadius: 2,
+      borderRadius: '6px',
     },
     '& .calculator-inputs': {
       maxHeight: 'none',

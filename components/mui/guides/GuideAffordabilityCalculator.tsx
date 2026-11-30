@@ -129,7 +129,7 @@ export function GuideAffordabilityCalculator({ onSummaryChange }: GuideAffordabi
             elevation={0}
             sx={{
               p: { xs: 2.5, md: 3 },
-              borderRadius: 3,
+              borderRadius: '10px',
               border: '1px solid',
               borderColor: 'divider',
               height: '100%',
@@ -202,7 +202,7 @@ export function GuideAffordabilityCalculator({ onSummaryChange }: GuideAffordabi
             elevation={0}
             sx={{
               p: { xs: 2.5, md: 3 },
-              borderRadius: 3,
+              borderRadius: '10px',
               border: '1px solid',
               borderColor: 'divider',
               height: '100%',
@@ -217,7 +217,7 @@ export function GuideAffordabilityCalculator({ onSummaryChange }: GuideAffordabi
                 <Box
                   sx={{
                     bgcolor: 'primary.light',
-                    borderRadius: 2,
+                    borderRadius: '10px',
                     p: 2.5,
                     mb: 2.5,
                     border: '1px solid',
@@ -245,7 +245,7 @@ export function GuideAffordabilityCalculator({ onSummaryChange }: GuideAffordabi
                         key={key}
                         sx={{
                           p: 2,
-                          borderRadius: 2,
+                          borderRadius: '10px',
                           border: '1px solid',
                           borderColor: highlight ? 'primary.main' : 'divider',
                           bgcolor: highlight ? 'primary.light' : 'background.paper',

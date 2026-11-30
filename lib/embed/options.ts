@@ -34,7 +34,7 @@ export const DEFAULT_EMBED_APPEARANCE: EmbedAppearance = {
   bg: '#ffffff',
   font: 'geist',
   mode: 'light',
-  radius: 16,
+  radius: 6,
   showTitle: true,
   showCharts: true,
   width: '100%',

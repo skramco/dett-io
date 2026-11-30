@@ -53,7 +53,7 @@ const EMPTY_DRAFT: Draft = {
 
 const inputSx = {
   '& .MuiOutlinedInput-root': {
-    borderRadius: 1.5,
+    borderRadius: '6px',
     bgcolor: '#FFFFFF',
     '& fieldset': { borderWidth: 2, borderColor: '#D1D5DB' },
     '&:hover fieldset': { borderColor: '#196bc0', borderWidth: 2 },
@@ -239,7 +239,7 @@ export function ScenarioForm({ profile, onSave, onReset, compact = false }: Scen
             label={SCENARIO_FIELD_LABELS.loanTerm}
             onChange={(e) => setField('loanTerm', String(e.target.value))}
             sx={{
-              borderRadius: 1.5,
+              borderRadius: '6px',
               bgcolor: '#FFFFFF',
               '& .MuiSelect-select': { fontWeight: 500, py: 1.5 },
               '& .MuiOutlinedInput-notchedOutline': { borderWidth: 2, borderColor: '#D1D5DB' },

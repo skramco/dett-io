@@ -16,7 +16,7 @@ import { DOWN_PAYMENT_GUIDE_SLUG } from '@/lib/guides/downPaymentGuideExample';
 
 function Callout({ children }: { children: React.ReactNode }) {
   return (
-    <Alert severity="info" sx={{ my: 3, borderRadius: 2, '& .MuiAlert-message': { width: '100%' } }}>
+    <Alert severity="info" sx={{ my: 3, borderRadius: '4px', '& .MuiAlert-message': { width: '100%' } }}>
       <Typography variant="body2" sx={{ fontWeight: 500 }}>{children}</Typography>
     </Alert>
   );

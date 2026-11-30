@@ -53,7 +53,7 @@
     modal.id = MODAL_ID;
     modal.style.cssText =
       'position:relative;display:flex;flex-direction:column;width:92%;max-width:1200px;height:82vh;' +
-      'background:#fff;border-radius:8px;overflow:hidden;' +
+      'background:#fff;border-radius:12px;overflow:hidden;' +
       'box-shadow:0 25px 60px rgba(0,0,0,0.3);' +
       'transform:scale(0.95);transition:transform 0.25s ease;';
 
@@ -70,7 +70,7 @@
     badge.style.cssText =
       'display:inline-flex;align-items:center;gap:6px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
       'font-size:12px;color:#6b7280;text-decoration:none;padding:4px 10px;' +
-      'border:1px solid #e5e7eb;border-radius:20px;background:#fff;transition:color 0.2s;';
+      'border:1px solid #e5e7eb;border-radius:4px;background:#fff;transition:color 0.2s;';
     badge.addEventListener('mouseenter', function () {
       badge.style.color = '#196bc0';
     });
@@ -174,7 +174,7 @@
       btn.setAttribute('data-calculator', slug);
       btn.style.cssText =
         'display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:12px 24px;' +
-        'background:' + color + ';color:' + textColor + ';border:none;border-radius:8px;' +
+        'background:' + color + ';color:' + textColor + ';border:none;border-radius:6px;' +
         'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
         'font-size:15px;font-weight:600;cursor:pointer;transition:all 0.2s;' +
         'box-shadow:0 2px 8px rgba(0,0,0,0.15);';

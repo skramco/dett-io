@@ -12,7 +12,7 @@ function HouseTile() {
       sx={{
         width: { xs: 20, sm: 26 },
         height: { xs: 20, sm: 26 },
-        borderRadius: '8px',
+        borderRadius: '6px',
         bgcolor: 'brand.color',
         color: 'brand.on',
         display: 'grid',
@@ -38,7 +38,7 @@ function BrandMark({ logoUrl }: { logoUrl: string | null }) {
       sx={{
         width: { xs: 20, sm: 26 },
         height: { xs: 20, sm: 26 },
-        borderRadius: '8px',
+        borderRadius: '6px',
         objectFit: 'cover',
         flex: 'none',
         bgcolor: '#fff',

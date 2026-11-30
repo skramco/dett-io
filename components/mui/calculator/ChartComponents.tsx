@@ -49,12 +49,12 @@ function ChartLoading({ height }: { height: number }) {
         alignItems: 'center', 
         justifyContent: 'center', 
         bgcolor: '#F3F4F6', 
-        borderRadius: 2,
+        borderRadius: '10px',
         border: '1px solid #E5E7EB',
       }}
     >
       <Box sx={{ width: '60%', mb: 1 }}>
-        <LinearProgress sx={{ borderRadius: 1 }} />
+        <LinearProgress sx={{ borderRadius: '9999px'}} />
       </Box>
       <Typography variant="caption" color="text.secondary">Loading visualization...</Typography>
     </Box>
@@ -116,7 +116,7 @@ export function DonutChart({ data, centerLabel, centerValue, height = 280 }: Don
           <Tooltip
             formatter={(value: any) => `${formatCurrency(Number(value))}`}
             contentStyle={{
-              borderRadius: 8,
+              borderRadius: '8px',
               border: '1px solid #E5E7EB',
               boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             }}
@@ -208,7 +208,7 @@ export function AmortizationChart({ data, height = 300 }: AmortizationChartProps
             formatter={(value: any) => [`${formatCurrency(Number(value))}`, 'Balance']}
             labelFormatter={(label) => `Year ${label}`}
             contentStyle={{
-              borderRadius: 8,
+              borderRadius: '8px',
               border: '1px solid #E5E7EB',
               boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             }}
@@ -280,7 +280,7 @@ export function ComparisonBarChart({
           <Tooltip
             formatter={(value: any) => `${formatCurrency(Number(value))}`}
             contentStyle={{
-              borderRadius: 8,
+              borderRadius: '8px',
               border: '1px solid #E5E7EB',
               boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             }}
@@ -351,7 +351,7 @@ export function TimelineChart({
             formatter={(value: any) => `${formatCurrency(Number(value))}`}
             labelFormatter={(label) => `Month ${label}`}
             contentStyle={{
-              borderRadius: 8,
+              borderRadius: '8px',
               border: '1px solid #E5E7EB',
               boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             }}
@@ -519,7 +519,7 @@ export function RangeTimelineChart({
             }}
             labelFormatter={(label) => `${xLabel.replace(/s$/, '')} ${label}`}
             contentStyle={{
-              borderRadius: 8,
+              borderRadius: '8px',
               border: '1px solid #E5E7EB',
               boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             }}
@@ -620,7 +620,7 @@ export function StackedBarChart({ data, height = 300 }: StackedBarChartProps) {
           <Tooltip
             formatter={(value: any) => `${formatCurrency(Number(value))}`}
             contentStyle={{
-              borderRadius: 8,
+              borderRadius: '8px',
               border: '1px solid #E5E7EB',
               boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             }}
@@ -727,7 +727,7 @@ export function CategoryStackedBarChart({
           <Tooltip
             formatter={(value: any) => `${formatCurrency(Number(value))}`}
             contentStyle={{
-              borderRadius: 8,
+              borderRadius: '8px',
               border: '1px solid #E5E7EB',
               boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             }}

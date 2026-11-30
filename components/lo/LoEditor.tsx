@@ -554,7 +554,7 @@ export function LoEditor({
                   width: '100%',
                   textAlign: 'left',
                   border: 0,
-                  borderRadius: '12px',
+                  borderRadius: '6px',
                   p: '9px 10px',
                   cursor: 'pointer',
                   font: 'inherit',
@@ -567,7 +567,7 @@ export function LoEditor({
                   sx={{
                     width: 34,
                     height: 34,
-                    borderRadius: '10px',
+                    borderRadius: '6px',
                     display: 'grid',
                     placeItems: 'center',
                     flex: 'none',
@@ -692,7 +692,7 @@ export function LoEditor({
                         aria-label="Brand color picker"
                         value={tokens.color}
                         onChange={(event) => setField('primary_color', event.target.value)}
-                        sx={{ width: 46, height: 46, p: '3px', borderRadius: '12px', border: '1px solid #CDD2DB', bgcolor: '#fff' }}
+                        sx={{ width: 46, height: 46, p: '3px', borderRadius: '6px', border: '1px solid #CDD2DB', bgcolor: '#fff' }}
                       />
                     </Box>
                   </Box>
@@ -752,7 +752,7 @@ export function LoEditor({
                 </EditorCard>
                 <EditorCard title="Borrower consent wording">
                   <FieldHelp>Borrowers see this unchecked. You cannot edit the wording.</FieldHelp>
-                  <Box sx={{ border: '1px dashed #B9C3D3', borderRadius: '12px', p: '14px', bgcolor: '#FAFBFD', mt: 1.5 }}>
+                  <Box sx={{ border: '1px dashed #B9C3D3', borderRadius: '10px', p: '14px', bgcolor: '#FAFBFD', mt: 1.5 }}>
                     <Box component="label" sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start', fontSize: 14 }}>
                       <Box component="input" type="checkbox" disabled checked={false} readOnly sx={{ mt: '3px' }} />
                       <span>{leadOptInLabel(form.full_name.trim() || 'your loan officer')}</span>
@@ -790,7 +790,7 @@ export function LoEditor({
               <Box>
                 <StepHeading title="Preview & publish" sub="Look it over the way a borrower will. Visitors see a not-found page until you publish." />
                 {profile.published && subscriptionActive && ready ? (
-                  <Box sx={{ border: '1.5px solid #9BD3B4', bgcolor: editorColors.okBg, borderRadius: '22px', p: 2.5, mb: 2.5 }}>
+                  <Box sx={{ border: '1.5px solid #9BD3B4', bgcolor: editorColors.okBg, borderRadius: '10px', p: 2.5, mb: 2.5 }}>
                     <Box component="h2" sx={{ m: 0, color: '#0A5C33' }}>Your page is live</Box>
                     <Box sx={{ mt: 0.5 }}>Share it with borrowers. dett.io/lo/{profile.slug}</Box>
                     <FlowButton
@@ -942,7 +942,7 @@ function ReadRow({ label, detail, swatch, pass }: { label: string; detail: strin
         <Box component="i" sx={{ display: 'inline-block', width: 14, height: 14, borderRadius: '4px', bgcolor: swatch, mr: 0.75, verticalAlign: '-2px', border: '1px solid rgba(0,0,0,.15)' }} />
         {label}: <b>{detail}</b>
       </span>
-      <Box sx={{ bgcolor: pass ? editorColors.okBg : editorColors.badBg, color: pass ? editorColors.ok : editorColors.bad, borderRadius: 999, px: 1.25, py: '2px', fontSize: 12.5, fontWeight: 700 }}>
+      <Box sx={{ bgcolor: pass ? editorColors.okBg : editorColors.badBg, color: pass ? editorColors.ok : editorColors.bad, borderRadius: '4px', px: 1.25, py: '2px', fontSize: 12.5, fontWeight: 700 }}>
         {pass ? 'Pass' : 'Fail'}
       </Box>
     </Box>
@@ -1123,8 +1123,8 @@ function Dropzone({
   round?: boolean;
 }) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, border: '2px dashed #B9C3D3', borderRadius: '12px', p: '14px', bgcolor: '#FAFBFD', mb: 1.5 }}>
-      <Box sx={{ width: round ? 72 : 56, height: round ? 72 : 56, borderRadius: round ? '50%' : '12px', bgcolor: '#DDE2EA', overflow: 'hidden', flex: 'none', display: 'grid', placeItems: 'center' }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, border: '2px dashed #B9C3D3', borderRadius: '10px', p: '14px', bgcolor: '#FAFBFD', mb: 1.5 }}>
+      <Box sx={{ width: round ? 72 : 56, height: round ? 72 : 56, borderRadius: round ? '50%' : '4px', bgcolor: '#DDE2EA', overflow: 'hidden', flex: 'none', display: 'grid', placeItems: 'center' }}>
         {preview}
       </Box>
       <Box sx={{ fontSize: 13.5, color: editorColors.muted }}>

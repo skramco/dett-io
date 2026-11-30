@@ -13,7 +13,7 @@ export function EmbedThisCalculator({ slug, name }: { slug?: string; name: strin
       sx={{
         mt: 4,
         p: { xs: 3, md: 4 },
-        borderRadius: 3,
+        borderRadius: '10px',
         border: '1px solid',
         borderColor: 'divider',
         background: 'linear-gradient(135deg, rgba(25,107,192,0.06) 0%, rgba(16,185,129,0.06) 100%)',

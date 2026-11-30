@@ -142,7 +142,6 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
       component="div"
       data-sticky-result-bar=""
       elevation={8}
-      square
       sx={(theme) => {
         const ink = onPrimaryInk(theme);
         const hairline = alpha(ink, 0.2);
@@ -156,6 +155,7 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 1.5,
+          borderRadius: placement === 'top' ? '0 0 12px 12px' : '12px 12px 0 0',
           px: 2,
           border: 'none',
           color: ink,
@@ -216,7 +216,7 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
         sx={{
           height: 42,
           px: 1.75,
-          borderRadius: '10px',
+          borderRadius: '6px',
           border: '1.5px solid currentColor',
           background: 'transparent',
           color: 'inherit',
@@ -242,7 +242,6 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
       aria-label={`${label}: ${value}. View full results`}
       data-sticky-result-bar=""
       elevation={8}
-      square
       sx={(theme) => {
         const ink = onPrimaryInk(theme);
         const hairline = alpha(ink, 0.2);
@@ -256,6 +255,7 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 2,
+          borderRadius: placement === 'top' ? '0 0 12px 12px' : '12px 12px 0 0',
           px: 2.5,
           border: 'none',
           color: ink,

@@ -116,7 +116,7 @@ export default function VACalculator() {
   }, [result]);
 
   const bestValueBadge = (
-    <Box sx={{ position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)', bgcolor: '#22C55E', color: 'white', px: 2, py: 0.25, borderRadius: 2, fontSize: '0.7rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+    <Box sx={{ position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)', bgcolor: '#22C55E', color: 'white', px: 2, py: 0.25, borderRadius: '4px', fontSize: '0.7rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
       BEST VALUE
     </Box>
   );
@@ -287,7 +287,7 @@ export default function VACalculator() {
               <Alert
                 severity="success"
                 icon={<MilitaryTech sx={{ fontSize: 28 }} />}
-                sx={{ borderRadius: 3, py: 2 }}
+                sx={{ borderRadius: '10px', py: 2 }}
               >
                 <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                   VA Benefit: No PMI Required
@@ -342,7 +342,7 @@ export default function VACalculator() {
 
               {/* Payment Breakdown */}
               <ResultsSection title="Payment Breakdown" subtitle="Where your monthly payment goes — notice: no mortgage insurance">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={4}>
                     <Grid size={{ xs: 12, md: 6 }}>
                       <DonutChart
@@ -353,7 +353,7 @@ export default function VACalculator() {
                     </Grid>
                     <Grid size={{ xs: 12, md: 6 }}>
                       <ChartLegend items={legendItems} />
-                      <Paper elevation={0} sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+                      <Paper elevation={0} sx={{ mt: 2, p: 2, borderRadius: '10px', bgcolor: '#F0FDF4', border: '1px solid #BBF7D0' }}>
                         <Stack direction="row" spacing={1} alignItems="center">
                           <CheckCircle sx={{ fontSize: 18, color: '#22C55E' }} />
                           <Typography variant="body2" sx={{ fontWeight: 600, color: '#166534' }}>
@@ -371,7 +371,7 @@ export default function VACalculator() {
                 title="Residual Income Guidance"
                 subtitle="VA's primary affordability measure — money left over each month after major obligations"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Stack spacing={2.5}>
                     <Grid container spacing={2}>
                       <Grid size={{ xs: 12, sm: 4 }}>
@@ -451,7 +451,7 @@ export default function VACalculator() {
                       </Typography>
                     </Box>
 
-                    <Alert severity="info" sx={{ borderRadius: 2 }}>
+                    <Alert severity="info" sx={{ borderRadius: '4px'}}>
                       <Typography variant="body2">
                         <strong>Educational estimate only.</strong> VA has no hard DTI cap — the 41% figure is a guideline.
                         When DTI exceeds 41%, VA guidance calls for residual income at least 20% above the table amount, or other
@@ -467,11 +467,11 @@ export default function VACalculator() {
               {/* VA vs FHA vs Conventional */}
               {isPurchase && (
               <ResultsSection title="VA vs FHA vs Conventional" subtitle="See how VA stacks up">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={2}>
                     {/* VA */}
                     <Grid size={{ xs: 12, sm: 4 }}>
-                      <Paper elevation={0} sx={{ p: 2.5, borderRadius: 2, bgcolor: '#F0FDF4', border: comparison?.cheapest === 'va' ? '2px solid #22C55E' : '1px solid #BBF7D0', textAlign: 'center', position: 'relative' }}>
+                      <Paper elevation={0} sx={{ p: 2.5, borderRadius: '10px', bgcolor: '#F0FDF4', border: comparison?.cheapest === 'va' ? '2px solid #22C55E' : '1px solid #BBF7D0', textAlign: 'center', position: 'relative' }}>
                         {comparison?.cheapest === 'va' && bestValueBadge}
                         <MilitaryTech sx={{ fontSize: 32, color: '#22C55E', mb: 1 }} />
                         <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', color: '#166534' }}>
@@ -492,7 +492,7 @@ export default function VACalculator() {
 
                     {/* FHA */}
                     <Grid size={{ xs: 12, sm: 4 }}>
-                      <Paper elevation={0} sx={{ p: 2.5, borderRadius: 2, bgcolor: '#FEF3C7', border: comparison?.cheapest === 'fha' ? '2px solid #22C55E' : '1px solid #FDE68A', textAlign: 'center', position: 'relative' }}>
+                      <Paper elevation={0} sx={{ p: 2.5, borderRadius: '10px', bgcolor: '#FEF3C7', border: comparison?.cheapest === 'fha' ? '2px solid #22C55E' : '1px solid #FDE68A', textAlign: 'center', position: 'relative' }}>
                         {comparison?.cheapest === 'fha' && bestValueBadge}
                         <AccountBalance sx={{ fontSize: 32, color: '#D97706', mb: 1 }} />
                         <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', color: '#92400E' }}>
@@ -513,7 +513,7 @@ export default function VACalculator() {
 
                     {/* Conventional */}
                     <Grid size={{ xs: 12, sm: 4 }}>
-                      <Paper elevation={0} sx={{ p: 2.5, borderRadius: 2, bgcolor: '#EBF5FF', border: comparison?.cheapest === 'conv' ? '2px solid #22C55E' : '1px solid #93C5FD', textAlign: 'center', position: 'relative' }}>
+                      <Paper elevation={0} sx={{ p: 2.5, borderRadius: '10px', bgcolor: '#EBF5FF', border: comparison?.cheapest === 'conv' ? '2px solid #22C55E' : '1px solid #93C5FD', textAlign: 'center', position: 'relative' }}>
                         {comparison?.cheapest === 'conv' && bestValueBadge}
                         <Home sx={{ fontSize: 32, color: '#2563EB', mb: 1 }} />
                         <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', color: '#1E40AF' }}>
@@ -535,7 +535,7 @@ export default function VACalculator() {
 
                   {/* Savings summary */}
                   {comparison && (
-                    <Paper elevation={0} sx={{ mt: 3, p: 2, borderRadius: 2, bgcolor: comparison.cheapest === 'va' ? '#F0FDF4' : '#EBF5FF', border: comparison.cheapest === 'va' ? '1px solid #BBF7D0' : '1px solid #93C5FD' }}>
+                    <Paper elevation={0} sx={{ mt: 3, p: 2, borderRadius: '10px', bgcolor: comparison.cheapest === 'va' ? '#F0FDF4' : '#EBF5FF', border: comparison.cheapest === 'va' ? '1px solid #BBF7D0' : '1px solid #93C5FD' }}>
                       <Typography variant="body2" sx={{ fontWeight: 600, color: comparison.cheapest === 'va' ? '#166534' : '#1E40AF', textAlign: 'center' }}>
                         {comparison.vsFha >= 0 ? (
                           <>VA saves you <strong>{formatCurrency(comparison.vsFha)}/month vs FHA</strong></>
@@ -557,9 +557,9 @@ export default function VACalculator() {
 
               {/* VA Funding Fee Details */}
               <ResultsSection title="VA Funding Fee" subtitle="The one-time cost of your VA benefit">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   {(result.details.feeExempt as number) === 1 ? (
-                    <Alert severity="success" sx={{ borderRadius: 2 }}>
+                    <Alert severity="success" sx={{ borderRadius: '4px'}}>
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         {inputs.disabilityExempt
                           ? <>You&apos;re exempt from the VA funding fee due to a 10%+ VA disability rating.</>
@@ -595,7 +595,7 @@ export default function VACalculator() {
                       {inputs.loanPurpose === 'irrrl' ? (
                         <Box sx={{ mt: 1 }}>
                           <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>IRRRL (Streamline Refinance) Fee</Typography>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', p: 1, borderRadius: 1, bgcolor: '#EBF5FF' }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', p: 1, borderRadius: '4px', bgcolor: '#EBF5FF' }}>
                             <Typography variant="body2">All IRRRLs (first or subsequent use)</Typography>
                             <Typography variant="body2" sx={{ fontWeight: 700 }}>0.50%</Typography>
                           </Box>
@@ -611,7 +611,7 @@ export default function VACalculator() {
                               { label: 'First use', rate: '2.15%', active: inputs.firstTimeUse },
                               { label: 'Subsequent use', rate: '3.30%', active: !inputs.firstTimeUse },
                             ].map((row, i) => (
-                              <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', p: 1, borderRadius: 1, bgcolor: row.active ? '#EBF5FF' : 'grey.50' }}>
+                              <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', p: 1, borderRadius: '4px', bgcolor: row.active ? '#EBF5FF' : 'grey.50' }}>
                                 <Typography variant="body2">{row.label}</Typography>
                                 <Typography variant="body2" sx={{ fontWeight: 700 }}>{row.rate}</Typography>
                               </Box>
@@ -632,7 +632,7 @@ export default function VACalculator() {
                               { dp: '5-9.99%', rate: '1.50%' },
                               { dp: '10%+', rate: '1.25%' },
                             ].map((row, i) => (
-                              <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', p: 1, borderRadius: 1, bgcolor: i === 0 && inputs.downPaymentPercent < 5 ? '#EBF5FF' : i === 1 && inputs.downPaymentPercent >= 5 && inputs.downPaymentPercent < 10 ? '#EBF5FF' : i === 2 && inputs.downPaymentPercent >= 10 ? '#EBF5FF' : 'grey.50' }}>
+                              <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', p: 1, borderRadius: '4px', bgcolor: i === 0 && inputs.downPaymentPercent < 5 ? '#EBF5FF' : i === 1 && inputs.downPaymentPercent >= 5 && inputs.downPaymentPercent < 10 ? '#EBF5FF' : i === 2 && inputs.downPaymentPercent >= 10 ? '#EBF5FF' : 'grey.50' }}>
                                 <Typography variant="body2">{row.dp} down</Typography>
                                 <Typography variant="body2" sx={{ fontWeight: 700 }}>{row.rate}</Typography>
                               </Box>
@@ -667,7 +667,7 @@ export default function VACalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)',
                   border: '1px solid',
                   borderColor: 'success.light',

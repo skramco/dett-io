@@ -66,7 +66,7 @@ export function PropertyFactsReview({
                 py: 1.25,
                 border: '1px solid',
                 borderColor: 'divider',
-                borderRadius: 1,
+                borderRadius: '6px',
                 font: 'inherit',
                 color: 'text.primary',
                 bgcolor: 'background.paper',

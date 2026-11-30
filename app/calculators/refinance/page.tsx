@@ -166,7 +166,7 @@ export default function RefinanceCalculator() {
               />
 
               {result && paymentMismatch && (
-                <Alert severity="warning" sx={{ borderRadius: 2 }}>
+                <Alert severity="warning" sx={{ borderRadius: '4px'}}>
                   <Typography variant="body2">
                     Your entered payment doesn&apos;t match these loan terms. At {formatCurrency(inputs.currentBalance)} / {inputs.currentRate}% / {inputs.yearsRemaining} years
                     remaining, the P&amp;I payment is about <strong>{formatCurrency(impliedCurrentPayment)}/month</strong>.
@@ -266,7 +266,7 @@ export default function RefinanceCalculator() {
               </Grid>
 
               {/* Financed closing costs disclosure */}
-              <Alert severity="info" icon={<AccountBalance />} sx={{ borderRadius: 2 }}>
+              <Alert severity="info" icon={<AccountBalance />} sx={{ borderRadius: '4px'}}>
                 <Typography variant="body2">
                   <strong>Closing costs are financed into the new loan.</strong> Your new balance starts at {formatCurrency((result.details.newLoanAmount as number))} ({formatCurrency(inputs.currentBalance)} balance + {formatCurrency((result.details.closingCosts as number))} costs), so
                   you pay interest on the closing costs instead of paying them upfront.
@@ -278,10 +278,10 @@ export default function RefinanceCalculator() {
                 title="Payment Comparison" 
                 subtitle="Current vs new monthly payment breakdown"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={3}>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: 'result.surface', border: '1px solid', borderColor: 'result.border', borderRadius: 2, textAlign: 'center' }}>
+                      <Box sx={{ p: 3, bgcolor: 'result.surface', border: '1px solid', borderColor: 'result.border', borderRadius: '10px', textAlign: 'center' }}>
                         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                           CURRENT LOAN
                         </Typography>
@@ -294,7 +294,7 @@ export default function RefinanceCalculator() {
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: 'result.surface', border: '1px solid', borderColor: 'result.border', borderRadius: 2, textAlign: 'center' }}>
+                      <Box sx={{ p: 3, bgcolor: 'result.surface', border: '1px solid', borderColor: 'result.border', borderRadius: '10px', textAlign: 'center' }}>
                         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                           NEW LOAN
                         </Typography>
@@ -329,7 +329,7 @@ export default function RefinanceCalculator() {
                   title="Break-Even Analysis" 
                   subtitle="When your savings exceed closing costs"
                 >
-                  <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                  <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                     <CategoryStackedBarChart
                       data={closingCostRecovery.data}
                       series={closingCostRecovery.series}
@@ -337,7 +337,7 @@ export default function RefinanceCalculator() {
                       layout="horizontal"
                     />
 
-                    <Box sx={{ mt: 3, border: '1px solid', borderColor: 'result.border', borderRadius: 2, overflow: 'hidden' }}>
+                    <Box sx={{ mt: 3, border: '1px solid', borderColor: 'result.border', borderRadius: '10px', overflow: 'hidden' }}>
                       {closingCostRecovery.rows.map((row, index) => (
                         <Stack
                           key={row.label}
@@ -366,7 +366,7 @@ export default function RefinanceCalculator() {
                     <Alert 
                       severity={Number(result.details.breakEvenMonths) < 36 ? 'success' : 'warning'} 
                       icon={<Schedule />}
-                      sx={{ borderRadius: 2 }}
+                      sx={{ borderRadius: '4px'}}
                     >
                       <Typography variant="body2">
                         <strong>Break-even point: {result.details.breakEvenMonths} months ({(result.details.breakEvenYears as number).toFixed(1)} years)</strong>
@@ -393,7 +393,7 @@ export default function RefinanceCalculator() {
                 title="Lifetime Cost Comparison" 
                 subtitle="Total amount paid over the life of each loan"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <HorizontalBar
                     label="Current Loan Total"
                     value={result.details.currentTotalPaid as number}
@@ -412,7 +412,7 @@ export default function RefinanceCalculator() {
                   <Box sx={{ 
                     p: 3, 
                     bgcolor: (result.details.totalSavings as number) > 0 ? '#D1FAE5' : '#FEE2E2', 
-                    borderRadius: 2, 
+                    borderRadius: '4px', 
                     textAlign: 'center' 
                   }}>
                     <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
@@ -450,7 +450,7 @@ export default function RefinanceCalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: verdict === 'refinance'
                     ? 'linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%)'
                     : isTradeOff

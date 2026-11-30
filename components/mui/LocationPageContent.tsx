@@ -39,7 +39,7 @@ function StatCard({ label, value, caption }: { label: string; value: string; cap
       elevation={0}
       sx={{
         p: { xs: 2.5, md: 3 },
-        borderRadius: 3,
+        borderRadius: '10px',
         border: '1px solid',
         borderColor: 'divider',
         flex: '1 1 200px',
@@ -105,8 +105,8 @@ export function LocationPageContent({
             pt: { xs: 6, md: 8 },
             pb: { xs: 6, md: 8 },
             bgcolor: 'grey.50',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
           }}
         >
           <Container maxWidth="md">
@@ -186,7 +186,7 @@ export function LocationPageContent({
               sx={{
                 p: { xs: 3, md: 4 },
                 bgcolor: 'primary.50',
-                borderRadius: 3,
+                borderRadius: '10px',
                 border: '1px solid',
                 borderColor: 'primary.100',
               }}
@@ -254,7 +254,7 @@ export function LocationPageContent({
               </Typography>
               <Paper
                 elevation={0}
-                sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}
+                sx={{ borderRadius: '10px', border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}
               >
                 <Table size="small">
                   <TableHead>
@@ -324,7 +324,7 @@ export function LocationPageContent({
                     clickable
                     sx={{
                       fontWeight: 600,
-                      borderRadius: 2,
+                      borderRadius: '4px',
                       px: 1,
                       py: 2.5,
                       fontSize: '0.9rem',
@@ -351,7 +351,7 @@ export function LocationPageContent({
                   sx={{
                     border: '1px solid',
                     borderColor: 'divider',
-                    borderRadius: '12px !important',
+                    borderRadius: '10px !important',
                     mb: 1.5,
                     '&:before': { display: 'none' },
                     overflow: 'hidden',
@@ -386,7 +386,7 @@ export function LocationPageContent({
                       clickable
                       sx={{
                         fontWeight: 600,
-                        borderRadius: 2,
+                        borderRadius: '4px',
                         bgcolor: 'white',
                         border: '1px solid',
                         borderColor: 'divider',

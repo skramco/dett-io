@@ -49,7 +49,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               color: '#2563eb',
               background: '#dbeafe',
               padding: '4px 12px',
-              borderRadius: 20,
+              borderRadius: '4px',
             }}
           >
             FREE CALCULATOR

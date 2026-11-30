@@ -123,7 +123,7 @@ export function CarStudentLoansHouseAffordability() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#EBF5FF',
           border: '1px solid #93c5fd',
         }}
@@ -243,7 +243,7 @@ export function CarStudentLoansHouseAffordability() {
         </li>
       </ul>
 
-      <Alert severity="info" sx={{ my: 3, borderRadius: 2 }}>
+      <Alert severity="info" sx={{ my: 3, borderRadius: '4px'}}>
         If the mid-range price hits zero in the affordability tool, your non-housing debts may already consume the
         back-end guideline for your income. Paying down or restructuring debt may expand your range more than chasing a
         lower mortgage rate.
@@ -271,7 +271,7 @@ export function CarStudentLoansHouseAffordability() {
       <h2>FAQs</h2>
       <Stack spacing={1}>
         {faqs.map((faq) => (
-          <Accordion key={faq.question} disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, '&:before': { display: 'none' } }}>
+          <Accordion key={faq.question} disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px', '&:before': { display: 'none' } }}>
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography fontWeight={600}>{faq.question}</Typography>
             </AccordionSummary>
