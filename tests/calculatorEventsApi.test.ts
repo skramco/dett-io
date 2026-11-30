@@ -20,12 +20,15 @@ const insert = vi.hoisted(() =>
   )
 );
 const createClient = vi.hoisted(() =>
-  vi.fn(() => ({
-    from: (table: string) => {
-      if (table !== 'calculator_events') throw new Error(`unexpected table ${table}`);
-      return { insert };
-    },
-  }))
+  vi.fn((url: string, key: string) => {
+    if (!url || !key) throw new Error('missing supabase config');
+    return {
+      from: (table: string) => {
+        if (table !== 'calculator_events') throw new Error(`unexpected table ${table}`);
+        return { insert };
+      },
+    };
+  })
 );
 
 vi.mock('@supabase/supabase-js', () => ({
@@ -63,6 +66,7 @@ describe('POST /api/calculator-events', () => {
     createClient.mockClear();
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-test-key';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test-key';
   });
 
   it('rejects GET and ignores query-string inputs', async () => {
@@ -117,7 +121,25 @@ describe('POST /api/calculator-events', () => {
     expect(serialized).not.toContain('SecretAgent');
     expect(serialized).not.toContain('person@example.com');
     expect(serialized).not.toContain('1999-01-01');
-    expect(createClient).toHaveBeenCalledWith('https://example.supabase.co', 'anon-test-key');
+    expect(createClient).toHaveBeenCalledTimes(1);
+    const [url, key] = createClient.mock.calls[0];
+    expect(url).toBe('https://example.supabase.co');
+    expect(key).toBe('service-role-test-key');
+    expect(key).not.toBe('anon-test-key');
+    expect(JSON.stringify(createClient.mock.calls)).not.toContain('anon-test-key');
+  });
+
+  it('skips the insert when the service role key is missing', async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = '';
+    const res = await post({
+      calculator_slug: 'mortgage-cost',
+      source: 'site',
+      inputs: { homePrice: 450_000 },
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(insert).not.toHaveBeenCalled();
+    expect(createClient).not.toHaveBeenCalled();
   });
 
   it('stores a sanitized embed hostname and nulls the domain for loan-officer events', async () => {
@@ -192,8 +214,21 @@ describe('POST /api/calculator-events', () => {
   });
 });
 
+function sqlStatements(sql: string): string[] {
+  const withoutComments = sql
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('--'))
+    .join('\n');
+  return withoutComments
+    .split(';')
+    .map((statement) => statement.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
 describe('calculator event logging stays first-party', () => {
   const route = readFileSync(path.join(root, 'app/api/calculator-events/route.ts'), 'utf8');
+  const serviceRole = readFileSync(path.join(root, 'lib/supabase/serviceRole.ts'), 'utf8');
   const hook = readFileSync(path.join(root, 'lib/hooks/useCalculatorUsageLog.ts'), 'utf8');
   const layout = readFileSync(path.join(root, 'components/mui/CalculatorLayout.tsx'), 'utf8');
   const emailForm = readFileSync(path.join(root, 'components/EmailResultsForm.tsx'), 'utf8');
@@ -215,6 +250,14 @@ describe('calculator event logging stays first-party', () => {
     expect(emailForm).not.toContain('calculator-events');
     expect(sendResults).not.toContain('calculator_events');
     expect(sendResults).not.toContain('bucketCalculatorInputs');
+    expect(hook).not.toContain('SUPABASE_SERVICE_ROLE_KEY');
+    expect(hook).not.toContain('serviceRole');
+    expect(layout).not.toContain('SUPABASE_SERVICE_ROLE_KEY');
+    expect(route).toContain('createServiceRoleClient');
+    expect(route).not.toContain('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+    expect(serviceRole).toContain('process.env.SUPABASE_SERVICE_ROLE_KEY');
+    expect(serviceRole).not.toContain('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+    expect(serviceRole).not.toMatch(/NEXT_PUBLIC_SUPABASE_SERVICE_ROLE/);
   });
 });
 
@@ -232,13 +275,16 @@ describe('calculator_events SQL', () => {
     expect(section).toContain('ON calculator_events (event_date, calculator_slug)');
     expect(section).toContain('ON calculator_events (calculator_slug)');
     expect(section).toContain('ENABLE ROW LEVEL SECURITY');
-    expect(section).toContain('FOR INSERT TO anon, authenticated');
     expect(section).not.toMatch(/FOR SELECT/);
     expect(section).not.toMatch(/FOR UPDATE/);
     expect(section).not.toMatch(/FOR DELETE/);
-    expect(section).toContain('GRANT INSERT ON TABLE calculator_events TO anon, authenticated');
+    expect(section).not.toContain('GRANT INSERT ON TABLE calculator_events TO anon, authenticated');
     expect(section).not.toContain('GRANT SELECT ON TABLE calculator_events');
     expect(section).toContain('GRANT ALL ON TABLE calculator_events TO service_role');
+    expect(section).toContain('GRANT ALL ON SEQUENCE calculator_events_id_seq TO service_role');
+    expect(section).toContain('REVOKE ALL ON TABLE calculator_events FROM PUBLIC, anon, authenticated');
+    expect(section).toContain('REVOKE ALL ON SEQUENCE calculator_events_id_seq FROM PUBLIC, anon, authenticated');
+    expect(section).toContain('DROP POLICY IF EXISTS "Allow anonymous insert calculator events"');
     expect(section).toContain('calculator_events_set_event_date');
     expect(section).toContain("cron.unschedule('purge-calculator-events-24mo')");
     expect(section).toContain("'purge-calculator-events-24mo'");
@@ -254,5 +300,37 @@ describe('calculator_events SQL', () => {
     if (!check) throw new Error('missing calculator slug check');
     const slugs = [...check[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
     expect(slugs).toEqual([...EMBED_CALCULATOR_SLUGS]);
+  });
+
+  it('grants anon and authenticated no INSERT on calculator_events', () => {
+    for (const sql of [standalone, section]) {
+      const statements = sqlStatements(sql);
+      const grants = statements.filter((statement) => /^GRANT\b/i.test(statement));
+      const revokes = statements.filter((statement) => /^REVOKE\b/i.test(statement));
+
+      expect(grants).toEqual([
+        'GRANT ALL ON TABLE calculator_events TO service_role',
+        'GRANT ALL ON SEQUENCE calculator_events_id_seq TO service_role',
+      ]);
+      for (const grant of grants) {
+        expect(grant).not.toMatch(/\banon\b|\bauthenticated\b|\bPUBLIC\b/);
+      }
+      expect(revokes).toEqual(
+        expect.arrayContaining([
+          'REVOKE ALL ON TABLE calculator_events FROM PUBLIC, anon, authenticated',
+          'REVOKE ALL ON SEQUENCE calculator_events_id_seq FROM PUBLIC, anon, authenticated',
+        ])
+      );
+      expect(statements.some((statement) => /^CREATE POLICY\b/i.test(statement))).toBe(false);
+      expect(statements.some((statement) => /^GRANT\b/i.test(statement) && /\bINSERT\b/i.test(statement))).toBe(
+        false
+      );
+      expect(
+        statements.some(
+          (statement) =>
+            /^GRANT\b/i.test(statement) && /\b(anon|authenticated|PUBLIC)\b/.test(statement)
+        )
+      ).toBe(false);
+    }
   });
 });

@@ -1,7 +1,9 @@
 -- Anonymous calculator usage events (ENG-604).
--- Paste this file into the Supabase SQL editor. It is safe to run more than once.
+-- Paste this file into the Supabase SQL editor. It is safe to run more than once,
+-- including after the earlier version that granted anon INSERT.
 -- event_date is a calendar day set on the server. There is no time, IP, user agent,
--- cookie, or visitor id column. Raw rows are readable by service_role only.
+-- cookie, or visitor id column.
+-- Writes go through the service role only. The public anon key cannot insert or read.
 -- If CREATE EXTENSION pg_cron fails, enable pg_cron under Database → Extensions
 -- and run this file again.
 
@@ -49,16 +51,14 @@ CREATE INDEX IF NOT EXISTS calculator_events_calculator_slug_idx
 
 ALTER TABLE calculator_events ENABLE ROW LEVEL SECURITY;
 
+-- Drop the anon insert policy if a previous run of this script created it.
 DROP POLICY IF EXISTS "Allow anonymous insert calculator events" ON calculator_events;
-CREATE POLICY "Allow anonymous insert calculator events"
-  ON calculator_events FOR INSERT TO anon, authenticated
-  WITH CHECK (true);
 
--- No SELECT, UPDATE, or DELETE policy for anon or authenticated.
+-- No policies remain. service_role bypasses RLS. Re-running revokes the old anon grants.
 REVOKE ALL ON TABLE calculator_events FROM PUBLIC, anon, authenticated;
-GRANT INSERT ON TABLE calculator_events TO anon, authenticated;
+REVOKE ALL ON SEQUENCE calculator_events_id_seq FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE calculator_events TO service_role;
-GRANT USAGE, SELECT ON SEQUENCE calculator_events_id_seq TO anon, authenticated, service_role;
+GRANT ALL ON SEQUENCE calculator_events_id_seq TO service_role;
 
 -- Ignore any client-supplied date. The stored day is always the server's current date.
 CREATE OR REPLACE FUNCTION public.calculator_events_set_event_date()
