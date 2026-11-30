@@ -91,9 +91,11 @@ The property-facts tables are at the bottom of `lib/supabase/schema.sql`. A norm
 
 ### Loan officer sign-in
 
-Loan officers sign in at `/lo/start` with a 6-digit email code or Google. There is no password field. After sign-in they claim one page slug and save an unpublished draft at `/lo/claim`. The owner can preview that draft at `/lo/<slug>`. Everyone else still gets a not-found page until the profile is publishable.
+Loan officers sign in at `/lo/start` with a 6-digit email code or Google. There is no password field. After sign-in they claim one page slug at `/lo/claim` and edit the draft at `/lo/edit`. The owner can preview that draft at `/lo/<slug>`. Everyone else still gets a not-found page until the profile is verified, complete, and published.
 
-On a database that already has `lo_profiles`, paste `lib/supabase/lo-owner-auth.sql` into the Supabase SQL editor. It is safe to run more than once. It does not change `lo_profile_is_publishable` and it does not edit the seeded `casey-rivera` or `jordan-hale-draft` rows.
+`nmls_manually_verified` stays an admin flag. The editor shows pending or verified and does not let the loan officer set it. Publish stays off until that flag is true and the required fields, state disclosures, and Affordability-first picks are in place. Unpublish hides the page again. Calculator results stay estimates. The editor does not promise rates, approvals, or closing times.
+
+On a database that already has `lo_profiles`, paste `lib/supabase/lo-publish.sql` into the Supabase SQL editor. It is safe to run more than once. It adds `published` (default false). On its first run it marks rows that were already public as published, so seeded `casey-rivera` stays public. `jordan-hale-draft` stays hidden. If the ENG-605 owner policies are not there yet, paste `lib/supabase/lo-owner-auth.sql` after `lo-publish.sql`. To mark a loan officer verified after NMLS Consumer Access review, uncomment the `UPDATE` at the bottom of `lo-publish.sql`, set the slug, and run that statement on its own. The loan officer still has to click Publish.
 
 Netlify environment variables (never commit the values):
 

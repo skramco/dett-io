@@ -162,14 +162,16 @@ CREATE TRIGGER update_calculator_sessions_updated_at
   EXECUTE FUNCTION update_updated_at_column();
 
 -- Loan officer profiles for /lo/<slug>.
--- Automated NMLS Consumer Access checks, monthly re-checks, and publish
--- gating are step 2. Until then, nmls_manually_verified is set by hand in
--- the SQL editor. Authenticated owners may read and update their own draft.
--- lo_profiles_lock_owner_fields keeps them from setting nmls_manually_verified.
+-- nmls_manually_verified is set by hand in the SQL editor after a Consumer
+-- Access review. lo_profiles_lock_owner_fields keeps a signed-in owner from
+-- setting that flag. published defaults to false, so a verified complete
+-- draft stays private until the owner publishes.
+-- Automated NMLS Consumer Access lookups and monthly re-checks are step 2.
 -- anon can read only publishable rows.
 -- Sample rows: lib/supabase/seed-lo-profiles.sql
--- Paste lib/supabase/lo-owner-auth.sql to apply the ENG-605 changes on a
--- database that already has these tables.
+-- On a database that already has these tables, paste
+-- lib/supabase/lo-publish.sql (published flag) and, if the ENG-605 owner
+-- policies are missing, lib/supabase/lo-owner-auth.sql.
 CREATE TABLE IF NOT EXISTS lo_profiles (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
@@ -196,6 +198,9 @@ CREATE TABLE IF NOT EXISTS lo_profiles (
   state_disclosures JSONB NOT NULL DEFAULT '{}',
   equal_housing_variant TEXT NOT NULL,
   nmls_manually_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Owner turns this on from the editor. Default false, so a verified
+  -- complete draft stays private until they publish.
+  published BOOLEAN NOT NULL DEFAULT FALSE,
   -- Auth user who claimed this page. At most one profile per user.
   owner_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   CONSTRAINT lo_profiles_slug_format CHECK (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'),
@@ -251,7 +256,97 @@ CREATE TABLE IF NOT EXISTS lo_profile_calculators (
   )
 );
 
--- True only when /lo/<slug> may show this profile.
+-- Required fields, disclosures, and manual verification. Ignores published.
+-- search_path is pg_temp only; pg_catalog stays visible for unnest and btrim.
+CREATE OR REPLACE FUNCTION lo_profile_fields_ready(
+  p_nmls_manually_verified BOOLEAN,
+  p_full_name TEXT,
+  p_individual_nmls_id TEXT,
+  p_company_legal_name TEXT,
+  p_company_nmls_id TEXT,
+  p_address TEXT,
+  p_phone TEXT,
+  p_licensed_states TEXT[],
+  p_state_disclosures JSONB
+)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SET search_path = pg_temp
+AS $$
+  SELECT
+    p_nmls_manually_verified IS TRUE
+    AND btrim(coalesce(p_full_name, '')) <> ''
+    AND btrim(coalesce(p_individual_nmls_id, '')) <> ''
+    AND btrim(coalesce(p_company_legal_name, '')) <> ''
+    AND btrim(coalesce(p_company_nmls_id, '')) <> ''
+    AND btrim(coalesce(p_address, '')) <> ''
+    AND btrim(coalesce(p_phone, '')) <> ''
+    AND cardinality(coalesce(p_licensed_states, '{}')) > 0
+    AND cardinality(p_licensed_states) = (
+      SELECT count(DISTINCT state_code)
+      FROM unnest(p_licensed_states) AS licensed(state_code)
+    )
+    AND NOT EXISTS (
+      SELECT 1
+      FROM unnest(p_licensed_states) AS licensed(state_code)
+      WHERE licensed.state_code !~ '^[A-Z]{2}$'
+        OR jsonb_typeof(coalesce(p_state_disclosures, '{}'::jsonb) -> licensed.state_code) IS DISTINCT FROM 'string'
+        OR btrim(coalesce(p_state_disclosures ->> licensed.state_code, '')) = ''
+    );
+$$;
+
+-- Reads picks as the function owner so RLS cannot hide Affordability from the check.
+CREATE OR REPLACE FUNCTION lo_profile_has_affordability_first(target_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.lo_profile_calculators AS c
+    WHERE c.profile_id = target_id
+      AND c.calculator_slug = 'affordability'
+      AND c.sort_order = 0
+  );
+$$;
+
+-- One-time backfill for databases created before the published column.
+-- Rows that were already public stay public. Later runs skip this, so an
+-- owner who unpublishes is not published again.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'lo_profiles'
+      AND column_name = 'published'
+  ) THEN
+    ALTER TABLE public.lo_profiles
+      ADD COLUMN published BOOLEAN NOT NULL DEFAULT FALSE;
+    UPDATE public.lo_profiles AS p
+    SET published = TRUE
+    WHERE lo_profile_fields_ready(
+      p.nmls_manually_verified,
+      p.full_name,
+      p.individual_nmls_id,
+      p.company_legal_name,
+      p.company_nmls_id,
+      p.address,
+      p.phone,
+      p.licensed_states,
+      p.state_disclosures
+    )
+    AND lo_profile_has_affordability_first(p.id);
+  END IF;
+END $$;
+
+-- True only when /lo/<slug> may show this profile to anonymous visitors.
+-- Requires published, manual NMLS verification, required fields, a disclosure
+-- line for every licensed state, and Affordability at sort_order 0.
 -- Reads as the function owner so the policies below can call it without
 -- recursing through RLS. Names are schema-qualified; search_path lists public
 -- before pg_temp so a caller temp table cannot shadow these tables.
@@ -266,32 +361,19 @@ AS $$
     SELECT 1
     FROM public.lo_profiles AS p
     WHERE p.id = target_id
-      AND p.nmls_manually_verified IS TRUE
-      AND btrim(coalesce(p.full_name, '')) <> ''
-      AND btrim(coalesce(p.individual_nmls_id, '')) <> ''
-      AND btrim(coalesce(p.company_legal_name, '')) <> ''
-      AND btrim(coalesce(p.company_nmls_id, '')) <> ''
-      AND btrim(coalesce(p.address, '')) <> ''
-      AND btrim(coalesce(p.phone, '')) <> ''
-      AND cardinality(p.licensed_states) > 0
-      AND cardinality(p.licensed_states) = (
-        SELECT count(DISTINCT state_code)
-        FROM unnest(p.licensed_states) AS licensed(state_code)
+      AND p.published IS TRUE
+      AND lo_profile_fields_ready(
+        p.nmls_manually_verified,
+        p.full_name,
+        p.individual_nmls_id,
+        p.company_legal_name,
+        p.company_nmls_id,
+        p.address,
+        p.phone,
+        p.licensed_states,
+        p.state_disclosures
       )
-      AND NOT EXISTS (
-        SELECT 1
-        FROM unnest(p.licensed_states) AS licensed(state_code)
-        WHERE licensed.state_code !~ '^[A-Z]{2}$'
-          OR jsonb_typeof(p.state_disclosures -> licensed.state_code) IS DISTINCT FROM 'string'
-          OR btrim(coalesce(p.state_disclosures ->> licensed.state_code, '')) = ''
-      )
-      AND EXISTS (
-        SELECT 1
-        FROM public.lo_profile_calculators AS c
-        WHERE c.profile_id = p.id
-          AND c.calculator_slug = 'affordability'
-          AND c.sort_order = 0
-      )
+      AND lo_profile_has_affordability_first(p.id)
   );
 $$;
 
@@ -301,7 +383,8 @@ ALTER TABLE lo_profile_calculators ENABLE ROW LEVEL SECURITY;
 -- RLS is not forced. The SQL editor (table owner) and service_role (BYPASSRLS)
 -- can write and can read unpublished rows.
 -- anon can SELECT publishable rows only.
--- authenticated can SELECT, INSERT, and UPDATE only their own rows.
+-- authenticated can SELECT, INSERT, and UPDATE only their own profile rows.
+-- They can also DELETE their own calculator picks, except Affordability.
 DROP POLICY IF EXISTS "Allow anon read publishable lo profiles" ON lo_profiles;
 CREATE POLICY "Allow anon read publishable lo profiles"
   ON lo_profiles
@@ -377,9 +460,35 @@ CREATE POLICY "Owners update own lo profile calculators"
   USING (lo_profile_owned_by_current_user(profile_id))
   WITH CHECK (lo_profile_owned_by_current_user(profile_id));
 
--- Automated NMLS checks and publish gating remain step 2.
--- Force the owner and keep nmls_manually_verified unchanged for signed-in LOs.
--- service_role and the SQL editor (no authenticated JWT) can still set the flag.
+-- Owners can remove a calculator they turned off. They cannot delete the profile.
+DROP POLICY IF EXISTS "Owners delete own lo profile calculators" ON lo_profile_calculators;
+CREATE POLICY "Owners delete own lo profile calculators"
+  ON lo_profile_calculators
+  FOR DELETE
+  TO authenticated
+  USING (lo_profile_owned_by_current_user(profile_id));
+
+-- Affordability stays on the page for signed-in owners. service_role and the
+-- SQL editor can still remove a row.
+CREATE OR REPLACE FUNCTION lo_profile_calculators_keep_affordability()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF OLD.calculator_slug = 'affordability' AND auth.role() = 'authenticated' THEN
+    RAISE EXCEPTION 'Affordability stays on the page'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN OLD;
+END;
+$$;
+
+-- Manual NMLS verification stays an admin flag. Signed-in owners cannot set it.
+-- They can set published only when the row is ready. New drafts start unpublished.
+-- service_role and the SQL editor (no authenticated JWT) can still set either flag.
+-- Automated NMLS checks are step 2.
 CREATE OR REPLACE FUNCTION lo_profiles_lock_owner_fields()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -391,9 +500,26 @@ BEGIN
     IF TG_OP = 'INSERT' THEN
       NEW.owner_user_id := auth.uid();
       NEW.nmls_manually_verified := FALSE;
+      NEW.published := FALSE;
     ELSE
       NEW.owner_user_id := OLD.owner_user_id;
       NEW.nmls_manually_verified := OLD.nmls_manually_verified;
+      IF NEW.published IS TRUE AND OLD.published IS DISTINCT FROM TRUE THEN
+        IF NOT lo_profile_fields_ready(
+          NEW.nmls_manually_verified,
+          NEW.full_name,
+          NEW.individual_nmls_id,
+          NEW.company_legal_name,
+          NEW.company_nmls_id,
+          NEW.address,
+          NEW.phone,
+          NEW.licensed_states,
+          NEW.state_disclosures
+        ) OR NOT lo_profile_has_affordability_first(NEW.id) THEN
+          RAISE EXCEPTION 'This page is not ready to publish'
+            USING ERRCODE = '42501';
+        END IF;
+      END IF;
     END IF;
   END IF;
   RETURN NEW;
@@ -405,16 +531,22 @@ GRANT SELECT ON TABLE lo_profiles TO anon;
 GRANT SELECT, INSERT, UPDATE ON TABLE lo_profiles TO authenticated;
 REVOKE ALL ON TABLE lo_profile_calculators FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE lo_profile_calculators TO anon;
-GRANT SELECT, INSERT, UPDATE ON TABLE lo_profile_calculators TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE lo_profile_calculators TO authenticated;
 GRANT ALL ON TABLE lo_profiles TO service_role;
 GRANT ALL ON TABLE lo_profile_calculators TO service_role;
 
+REVOKE ALL ON FUNCTION lo_profile_fields_ready(BOOLEAN, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT[], JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_profile_fields_ready(BOOLEAN, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT[], JSONB) TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION lo_profile_has_affordability_first(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_profile_has_affordability_first(UUID) TO anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION lo_profile_is_publishable(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_profile_is_publishable(UUID) TO anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION lo_profile_owned_by_current_user(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_profile_owned_by_current_user(UUID) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION lo_profiles_lock_owner_fields() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_profiles_lock_owner_fields() TO authenticated, service_role;
+REVOKE ALL ON FUNCTION lo_profile_calculators_keep_affordability() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_profile_calculators_keep_affordability() TO authenticated, service_role;
 
 DROP TRIGGER IF EXISTS update_lo_profiles_updated_at ON lo_profiles;
 CREATE TRIGGER update_lo_profiles_updated_at
@@ -427,6 +559,12 @@ CREATE TRIGGER lo_profiles_lock_owner_fields
   BEFORE INSERT OR UPDATE ON lo_profiles
   FOR EACH ROW
   EXECUTE FUNCTION lo_profiles_lock_owner_fields();
+
+DROP TRIGGER IF EXISTS lo_profile_calculators_keep_affordability ON lo_profile_calculators;
+CREATE TRIGGER lo_profile_calculators_keep_affordability
+  BEFORE DELETE ON lo_profile_calculators
+  FOR EACH ROW
+  EXECUTE FUNCTION lo_profile_calculators_keep_affordability();
 
 -- Send times and failed-attempt counts for loan officer email codes.
 -- The code itself stays in Supabase Auth. This is not an OTP table.

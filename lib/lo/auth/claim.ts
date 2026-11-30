@@ -1,13 +1,26 @@
 import { isLoSlug } from '@/lib/lo/display';
+import { draftSaveFromBody } from '@/lib/lo/editor';
+import {
+  loProfilePublishChecklist,
+  isLoProfileReadyToPublish,
+  type LoCalculatorPick,
+  type LoProfilePublishFields,
+} from '@/lib/lo/profile';
 import {
   decideSlugClaim,
-  draftPatchFromBody,
   normalizeLoSlug,
   slugCandidates,
   suggestSlugAlternatives,
   type DraftPatch,
   type LoDraftProfile,
 } from '@/lib/lo/auth/slugClaim';
+
+export class LoPublishBlockedError extends Error {
+  constructor() {
+    super('This page is not ready to publish');
+    this.name = 'LoPublishBlockedError';
+  }
+}
 
 export interface ClaimStore {
   ownedProfile(userId: string): Promise<LoDraftProfile | null>;
@@ -18,6 +31,24 @@ export interface ClaimStore {
   >;
   ensureAffordabilityPick(profileId: string): Promise<void>;
   updateProfile(profileId: string, userId: string, patch: DraftPatch): Promise<LoDraftProfile | null>;
+  loadPicks(profileId: string): Promise<LoCalculatorPick[]>;
+  replacePicks(profileId: string, picks: readonly LoCalculatorPick[]): Promise<void>;
+  setPublished(profileId: string, userId: string, published: boolean): Promise<LoDraftProfile | null>;
+}
+
+export function draftToPublishFields(profile: LoDraftProfile): LoProfilePublishFields {
+  return {
+    nmls_manually_verified: profile.nmls_manually_verified,
+    published: profile.published,
+    full_name: profile.full_name,
+    individual_nmls_id: profile.individual_nmls_id,
+    company_legal_name: profile.company_legal_name,
+    company_nmls_id: profile.company_nmls_id,
+    address: profile.address,
+    phone: profile.phone,
+    licensed_states: profile.licensed_states,
+    state_disclosures: profile.state_disclosures,
+  };
 }
 
 export interface LoSessionIdentity {
@@ -90,7 +121,7 @@ export async function claimLoSlug(user: LoSessionIdentity, rawSlug: unknown, sto
 }
 
 export async function saveLoDraft(userId: string, body: unknown, store: ClaimStore) {
-  const parsed = draftPatchFromBody(body);
+  const parsed = draftSaveFromBody(body);
   if (!parsed.ok) return { status: 400 as const, body: { ok: false as const, error: parsed.error } };
   const owned = await store.ownedProfile(userId);
   if (!owned) {
@@ -100,5 +131,51 @@ export async function saveLoDraft(userId: string, body: unknown, store: ClaimSto
   if (!profile) {
     return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before saving a draft.' } };
   }
-  return { status: 200 as const, body: { ok: true as const, profile } };
+  if (parsed.picks) await store.replacePicks(profile.id, parsed.picks);
+  const picks = await store.loadPicks(profile.id);
+  return { status: 200 as const, body: { ok: true as const, profile, picks } };
+}
+
+export async function setLoPublished(userId: string, body: unknown, store: ClaimStore) {
+  const published = readPublishedFlag(body);
+  if (published === null) {
+    return { status: 400 as const, body: { ok: false as const, error: 'Choose publish or unpublish.' } };
+  }
+  const owned = await store.ownedProfile(userId);
+  if (!owned) {
+    return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before publishing.' } };
+  }
+  const picks = await store.loadPicks(owned.id);
+  const fields = draftToPublishFields(owned);
+  if (published && !isLoProfileReadyToPublish(fields, picks)) {
+    return {
+      status: 400 as const,
+      body: {
+        ok: false as const,
+        error: 'Publish stays off until the checklist is complete.',
+        checks: loProfilePublishChecklist(fields, picks),
+      },
+    };
+  }
+  try {
+    const profile = await store.setPublished(owned.id, userId, published);
+    if (!profile) {
+      return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before publishing.' } };
+    }
+    return { status: 200 as const, body: { ok: true as const, profile, picks: await store.loadPicks(profile.id) } };
+  } catch (error) {
+    if (error instanceof LoPublishBlockedError) {
+      return {
+        status: 400 as const,
+        body: { ok: false as const, error: 'Publish stays off until the checklist is complete.' },
+      };
+    }
+    throw error;
+  }
+}
+
+function readPublishedFlag(body: unknown): boolean | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const value = (body as Record<string, unknown>).published;
+  return typeof value === 'boolean' ? value : null;
 }

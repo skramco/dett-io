@@ -26,6 +26,7 @@ function read(relativePath: string): string {
 function profile(overrides: Partial<LoProfileHeaderSource> = {}): LoProfileHeaderSource {
   return {
     nmls_manually_verified: true,
+    published: true,
     full_name: 'Casey Rivera',
     photo_url: null,
     tagline: 'Sample loan officer page. Not a real originator.',
@@ -68,6 +69,7 @@ function row(overrides: Partial<LoProfileRow> = {}): LoProfileRow {
     state_disclosures: { TX: 'Sample Texas line.', CO: 'Sample Colorado line.' },
     equal_housing_variant: 'opportunity',
     nmls_manually_verified: source.nmls_manually_verified,
+    published: source.published,
     owner_user_id: null,
     ...overrides,
   };
@@ -159,6 +161,13 @@ describe('loan officer page display', () => {
     }));
     await expect(fetchPublishableLoProfile('casey-rivera', incomplete)).resolves.toBeNull();
 
+    const unpublished = vi.fn(async () => ({
+      data: row({ published: false }),
+      error: null,
+    }));
+    await expect(fetchPublishableLoProfile('casey-rivera', unpublished)).resolves.toBeNull();
+    expect(toPublicLoProfile(profile({ published: false }))).toBeNull();
+
     const skipped = vi.fn();
     await expect(fetchPublishableLoProfile('Casey Rivera', skipped)).resolves.toBeNull();
     expect(skipped).not.toHaveBeenCalled();
@@ -239,9 +248,13 @@ describe('loan officer route boundaries', () => {
       'components/lo/DraftPreviewBanner.tsx',
       'components/lo/LoSignInForm.tsx',
       'components/lo/LoSetup.tsx',
+      'components/lo/LoEditor.tsx',
+      'components/lo/LoCalculatorPicker.tsx',
+      'components/lo/NmlsVerifyBadge.tsx',
       'emails/LoSignInCodeEmail.tsx',
       'app/lo/start/page.tsx',
       'app/lo/claim/page.tsx',
+      'app/lo/edit/page.tsx',
     ]
       .map(read)
       .join('\n')
@@ -270,6 +283,14 @@ describe('owner draft preview', () => {
       }),
     ).toBe('not-found');
     expect(resolveLoPageKind({ publishable: null, ownerDraft: null, viewerUserId: ownerId })).toBe('not-found');
+
+    const verifiedDraft = row({ published: false, owner_user_id: ownerId });
+    expect(resolveLoPageKind({ publishable: null, ownerDraft: verifiedDraft, viewerUserId: ownerId })).toBe(
+      'preview',
+    );
+    expect(resolveLoPageKind({ publishable: null, ownerDraft: verifiedDraft, viewerUserId: null })).toBe('not-found');
+    expect(toOwnerPreviewProfile(verifiedDraft).fullName).toBe('Casey Rivera');
+    expect(toPublicLoProfile(verifiedDraft)).toBeNull();
   });
 
   it('drops drafts for anonymous viewers and other users', async () => {

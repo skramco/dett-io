@@ -1,27 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { initialDraftPicks, isEqualHousingVariant, type DraftPatch, type LoDraftProfile } from '@/lib/lo/auth/slugClaim';
-import type { ClaimStore } from '@/lib/lo/auth/claim';
+import { LoPublishBlockedError, type ClaimStore } from '@/lib/lo/auth/claim';
+import { initialDraftPicks, toLoDraftProfile, type DraftPatch } from '@/lib/lo/auth/slugClaim';
+import { planCalculatorPickWrites } from '@/lib/lo/editor';
 import type { Database } from '@/lib/supabase/types';
 
 type Client = SupabaseClient<Database>;
 type ProfileRow = Database['public']['Tables']['lo_profiles']['Row'];
-
-const DRAFT_COLUMNS =
-  'id, slug, full_name, tagline, phone, email, company_legal_name, company_dba, equal_housing_variant';
-
-function toDraft(row: ProfileRow): LoDraftProfile {
-  return {
-    id: row.id,
-    slug: row.slug,
-    full_name: row.full_name,
-    tagline: row.tagline,
-    phone: row.phone,
-    email: row.email,
-    company_legal_name: row.company_legal_name,
-    company_dba: row.company_dba,
-    equal_housing_variant: isEqualHousingVariant(row.equal_housing_variant) ? row.equal_housing_variant : 'opportunity',
-  };
-}
 
 /**
  * Profile writes use the signed-in client so RLS applies.
@@ -34,11 +18,11 @@ export function createClaimStore(userClient: Client, serviceClient: Client): Cla
     async ownedProfile(userId) {
       const { data, error } = await userClient
         .from('lo_profiles')
-        .select(DRAFT_COLUMNS)
+        .select('*')
         .eq('owner_user_id', userId)
         .maybeSingle();
       if (error) throw new Error('profile lookup failed');
-      return data ? toDraft(data as ProfileRow) : null;
+      return data ? toLoDraftProfile(data) : null;
     },
     async slugTaken(slugs) {
       if (slugs.length === 0) return new Set();
@@ -55,7 +39,7 @@ export function createClaimStore(userClient: Client, serviceClient: Client): Cla
           email,
           owner_user_id: userId,
         })
-        .select(DRAFT_COLUMNS)
+        .select('*')
         .single();
       if (error) {
         if (error.code === '23505') {
@@ -69,7 +53,7 @@ export function createClaimStore(userClient: Client, serviceClient: Client): Cla
         }
         throw new Error('profile create failed');
       }
-      return { ok: true, profile: toDraft(data as ProfileRow) };
+      return { ok: true, profile: toLoDraftProfile(data as ProfileRow) };
     },
     async ensureAffordabilityPick(profileId) {
       const { data, error } = await userClient
@@ -95,10 +79,68 @@ export function createClaimStore(userClient: Client, serviceClient: Client): Cla
         .update(patch)
         .eq('id', profileId)
         .eq('owner_user_id', userId)
-        .select(DRAFT_COLUMNS)
+        .select('*')
         .maybeSingle();
       if (error) throw new Error('draft save failed');
-      return data ? toDraft(data as ProfileRow) : null;
+      return data ? toLoDraftProfile(data) : null;
+    },
+    async loadPicks(profileId) {
+      const { data, error } = await userClient
+        .from('lo_profile_calculators')
+        .select('calculator_slug, sort_order')
+        .eq('profile_id', profileId)
+        .order('sort_order', { ascending: true });
+      if (error) throw new Error('calculator lookup failed');
+      return (data ?? []).map((row) => ({
+        calculator_slug: row.calculator_slug,
+        sort_order: row.sort_order,
+      }));
+    },
+    async replacePicks(profileId, picks) {
+      const current = await this.loadPicks(profileId);
+      const plan = planCalculatorPickWrites(current, picks);
+      for (const slug of plan.deleteSlugs) {
+        const { error, count } = await userClient
+          .from('lo_profile_calculators')
+          .delete({ count: 'exact' })
+          .eq('profile_id', profileId)
+          .eq('calculator_slug', slug);
+        if (error || count === 0) throw new Error('calculator save failed');
+      }
+      for (const update of [...plan.tempUpdates, ...plan.finalUpdates]) {
+        const { error } = await userClient
+          .from('lo_profile_calculators')
+          .update({ sort_order: update.sort_order })
+          .eq('profile_id', profileId)
+          .eq('calculator_slug', update.calculator_slug);
+        if (error) throw new Error('calculator save failed');
+      }
+      if (plan.inserts.length > 0) {
+        const { error } = await userClient.from('lo_profile_calculators').insert(
+          plan.inserts.map((pick) => ({
+            profile_id: profileId,
+            calculator_slug: pick.calculator_slug,
+            sort_order: pick.sort_order,
+          })),
+        );
+        if (error) throw new Error('calculator save failed');
+      }
+    },
+    async setPublished(profileId, userId, published) {
+      const { data, error } = await userClient
+        .from('lo_profiles')
+        .update({ published })
+        .eq('id', profileId)
+        .eq('owner_user_id', userId)
+        .select('*')
+        .maybeSingle();
+      if (error) {
+        if (error.code === '42501' || /not ready to publish/i.test(error.message)) {
+          throw new LoPublishBlockedError();
+        }
+        throw new Error('publish failed');
+      }
+      return data ? toLoDraftProfile(data) : null;
     },
   };
 }

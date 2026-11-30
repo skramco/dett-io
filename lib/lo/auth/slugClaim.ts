@@ -1,5 +1,8 @@
-import { isLoSlug } from '@/lib/lo/display';
+import { isLoSlug, safeHttpUrl } from '@/lib/lo/display';
 import { AFFORDABILITY_CALCULATOR_SLUG, EQUAL_HOUSING_VARIANTS, type EqualHousingVariant } from '@/lib/lo/profile';
+import { parseBrandHex } from '@/lib/theme/contrast';
+import type { Json } from '@/lib/supabase/types';
+import type { LoProfileRow } from '@/lib/lo/loadProfile';
 
 const SLUG_SUFFIXES = ['lo', 'home', 'page', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 
@@ -7,21 +10,41 @@ export interface LoDraftProfile {
   id: string;
   slug: string;
   full_name: string | null;
+  photo_url: string | null;
   tagline: string | null;
-  phone: string | null;
-  email: string | null;
+  individual_nmls_id: string | null;
   company_legal_name: string | null;
   company_dba: string | null;
+  company_nmls_id: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  preapproval_url: string | null;
+  primary_color: string | null;
+  licensed_states: string[];
+  state_disclosures: Record<string, string>;
   equal_housing_variant: EqualHousingVariant;
+  /** Read-only in the editor. Set in the SQL editor after NMLS review. */
+  nmls_manually_verified: boolean;
+  /** Read-only on draft save. The publish action sets this. */
+  published: boolean;
 }
 
 export interface DraftPatch {
   full_name?: string | null;
+  photo_url?: string | null;
   tagline?: string | null;
-  phone?: string | null;
-  email?: string | null;
+  individual_nmls_id?: string | null;
   company_legal_name?: string | null;
   company_dba?: string | null;
+  company_nmls_id?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  preapproval_url?: string | null;
+  primary_color?: string | null;
+  licensed_states?: string[];
+  state_disclosures?: Record<string, string>;
   equal_housing_variant?: EqualHousingVariant;
 }
 
@@ -32,7 +55,12 @@ const STRING_LIMITS = {
   email: 254,
   company_legal_name: 200,
   company_dba: 200,
+  address: 300,
 } as const;
+
+const NMLS_ID = /^\d{1,12}$/;
+const STATE_CODE = /^[A-Z]{2}$/;
+const DISCLOSURE_LIMIT = 500;
 
 const CONTACT_EMAIL = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
 
@@ -90,9 +118,104 @@ function optionalString(
   return { ok: true, value: email ? trimmed.toLowerCase() : trimmed };
 }
 
+function optionalHttpUrl(value: unknown): { ok: true; value: string | null } | { ok: false } {
+  if (typeof value !== 'string') return { ok: false };
+  const trimmed = value.trim();
+  if (!trimmed) return { ok: true, value: null };
+  if (trimmed.length > 500) return { ok: false };
+  const url = safeHttpUrl(trimmed);
+  if (!url) return { ok: false };
+  return { ok: true, value: url };
+}
+
+function optionalNmlsId(value: unknown): { ok: true; value: string | null } | { ok: false } {
+  if (typeof value !== 'string') return { ok: false };
+  const trimmed = value.trim();
+  if (!trimmed) return { ok: true, value: null };
+  if (!NMLS_ID.test(trimmed)) return { ok: false };
+  return { ok: true, value: trimmed };
+}
+
+function optionalColor(value: unknown): { ok: true; value: string | null } | { ok: false } {
+  if (typeof value !== 'string') return { ok: false };
+  const trimmed = value.trim();
+  if (!trimmed) return { ok: true, value: null };
+  const hex = parseBrandHex(trimmed);
+  if (!hex) return { ok: false };
+  return { ok: true, value: hex };
+}
+
+function parseStates(value: unknown): { ok: true; value: string[] } | { ok: false } {
+  if (!Array.isArray(value) || value.length > 60) return { ok: false };
+  const states: string[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (typeof item !== 'string') return { ok: false };
+    const code = item.trim().toUpperCase();
+    if (!STATE_CODE.test(code)) return { ok: false };
+    if (seen.has(code)) continue;
+    seen.add(code);
+    states.push(code);
+  }
+  return { ok: true, value: states };
+}
+
+function parseDisclosures(
+  value: unknown,
+  states: readonly string[] | undefined,
+): { ok: true; value: Record<string, string> } | { ok: false } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false };
+  const allowed = states ? new Set(states) : null;
+  const disclosures: Record<string, string> = {};
+  for (const [key, line] of Object.entries(value)) {
+    const code = key.trim().toUpperCase();
+    if (!STATE_CODE.test(code)) continue;
+    if (allowed && !allowed.has(code)) continue;
+    if (typeof line !== 'string') return { ok: false };
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (trimmed.length > DISCLOSURE_LIMIT) return { ok: false };
+    disclosures[code] = trimmed;
+  }
+  return { ok: true, value: disclosures };
+}
+
+function disclosureRecord(value: Json): Record<string, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const disclosures: Record<string, string> = {};
+  for (const [key, line] of Object.entries(value)) {
+    if (typeof line === 'string') disclosures[key] = line;
+  }
+  return disclosures;
+}
+
+export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
+  return {
+    id: row.id,
+    slug: row.slug,
+    full_name: row.full_name,
+    photo_url: row.photo_url,
+    tagline: row.tagline,
+    individual_nmls_id: row.individual_nmls_id,
+    company_legal_name: row.company_legal_name,
+    company_dba: row.company_dba,
+    company_nmls_id: row.company_nmls_id,
+    address: row.address,
+    phone: row.phone,
+    email: row.email,
+    preapproval_url: row.preapproval_url,
+    primary_color: row.primary_color,
+    licensed_states: row.licensed_states ?? [],
+    state_disclosures: disclosureRecord(row.state_disclosures),
+    equal_housing_variant: isEqualHousingVariant(row.equal_housing_variant) ? row.equal_housing_variant : 'opportunity',
+    nmls_manually_verified: row.nmls_manually_verified === true,
+    published: row.published === true,
+  };
+}
+
 /**
  * Fields an LO may save on a draft.
- * nmls_manually_verified, owner_user_id, id, and slug are ignored.
+ * nmls_manually_verified, published, owner_user_id, id, and slug are ignored.
  */
 export function draftPatchFromBody(body: unknown): { ok: true; patch: DraftPatch } | { ok: false; error: string } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -106,6 +229,42 @@ export function draftPatchFromBody(body: unknown): { ok: true; patch: DraftPatch
     const parsed = optionalString(record[key], STRING_LIMITS[key], key === 'email');
     if (!parsed.ok) return { ok: false, error: 'Check the highlighted details and save again.' };
     patch[key] = parsed.value;
+  }
+
+  if ('individual_nmls_id' in record) {
+    const parsed = optionalNmlsId(record.individual_nmls_id);
+    if (!parsed.ok) return { ok: false, error: 'Enter the individual NMLS ID as digits.' };
+    patch.individual_nmls_id = parsed.value;
+  }
+  if ('company_nmls_id' in record) {
+    const parsed = optionalNmlsId(record.company_nmls_id);
+    if (!parsed.ok) return { ok: false, error: 'Enter the company NMLS ID as digits.' };
+    patch.company_nmls_id = parsed.value;
+  }
+  if ('photo_url' in record) {
+    const parsed = optionalHttpUrl(record.photo_url);
+    if (!parsed.ok) return { ok: false, error: 'Enter an http or https photo link, or leave it blank.' };
+    patch.photo_url = parsed.value;
+  }
+  if ('preapproval_url' in record) {
+    const parsed = optionalHttpUrl(record.preapproval_url);
+    if (!parsed.ok) return { ok: false, error: 'Enter an http or https link, or leave it blank.' };
+    patch.preapproval_url = parsed.value;
+  }
+  if ('primary_color' in record) {
+    const parsed = optionalColor(record.primary_color);
+    if (!parsed.ok) return { ok: false, error: 'Enter a hex color, or leave it blank.' };
+    patch.primary_color = parsed.value;
+  }
+  if ('licensed_states' in record) {
+    const parsed = parseStates(record.licensed_states);
+    if (!parsed.ok) return { ok: false, error: 'Use two-letter state codes.' };
+    patch.licensed_states = parsed.value;
+  }
+  if ('state_disclosures' in record) {
+    const parsed = parseDisclosures(record.state_disclosures, patch.licensed_states);
+    if (!parsed.ok) return { ok: false, error: 'Shorten each state licensing line and try again.' };
+    patch.state_disclosures = parsed.value;
   }
 
   if ('equal_housing_variant' in record) {

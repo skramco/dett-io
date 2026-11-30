@@ -1,0 +1,401 @@
+'use client';
+
+import { useMemo, useState, type FormEvent } from 'react';
+import {
+  Box,
+  Button,
+  Checkbox,
+  Container,
+  FormControlLabel,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { LoCalculatorPicker } from '@/components/lo/LoCalculatorPicker';
+import { NmlsVerifyBadge } from '@/components/lo/NmlsVerifyBadge';
+import type { LoDraftProfile } from '@/lib/lo/auth/slugClaim';
+import {
+  editorFormFromProfile,
+  editorFormToBody,
+  editorPicksForForm,
+  publishFieldsFromEditor,
+  type LoEditorForm,
+} from '@/lib/lo/editor';
+import { isLoProfileReadyToPublish, loProfilePublishChecklist, type LoCalculatorPick } from '@/lib/lo/profile';
+import { US_LICENSE_STATES } from '@/lib/lo/states';
+import { BRAND_WHITE, brandColorTokens, parseBrandHex } from '@/lib/theme/contrast';
+import { createLoBrowserClient } from '@/lib/supabase/browser';
+
+const UNAVAILABLE = 'That request did not finish. Try again shortly.';
+
+export function LoEditor({
+  initialProfile,
+  initialPicks,
+}: {
+  initialProfile: LoDraftProfile;
+  initialPicks: LoCalculatorPick[];
+}) {
+  const [profile, setProfile] = useState(initialProfile);
+  const [form, setForm] = useState(() => editorFormFromProfile(initialProfile, initialPicks));
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const picks = useMemo(() => editorPicksForForm(form), [form]);
+  const fields = useMemo(
+    () =>
+      publishFieldsFromEditor(form, {
+        nmls_manually_verified: profile.nmls_manually_verified,
+        published: profile.published,
+      }),
+    [form, profile.nmls_manually_verified, profile.published],
+  );
+  const checks = loProfilePublishChecklist(fields, picks);
+  const ready = isLoProfileReadyToPublish(fields, picks);
+  const tokens = brandColorTokens(form.primary_color || null);
+  const colorInvalid = form.primary_color.trim() !== '' && parseBrandHex(form.primary_color) === null;
+  const textAdjusted = tokens.text.toLowerCase() !== tokens.color.toLowerCase();
+  const extraStates = form.licensed_states.filter((code) => !US_LICENSE_STATES.some((state) => state.code === code));
+
+  function setField<Key extends keyof LoEditorForm>(key: Key, value: LoEditorForm[Key]) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function toggleState(code: string) {
+    setForm((current) => {
+      const has = current.licensed_states.includes(code);
+      const licensed_states = has
+        ? current.licensed_states.filter((item) => item !== code)
+        : [...current.licensed_states, code];
+      return { ...current, licensed_states };
+    });
+  }
+
+  function setDisclosure(code: string, value: string) {
+    setForm((current) => ({
+      ...current,
+      state_disclosures: { ...current.state_disclosures, [code]: value },
+    }));
+  }
+
+  async function saveDraft(): Promise<boolean> {
+    setError(null);
+    setSaved(null);
+    setPending(true);
+    try {
+      const response = await fetch('/api/lo/draft', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(editorFormToBody(form)),
+      });
+      const body = (await response.json()) as {
+        ok?: boolean;
+        profile?: LoDraftProfile;
+        picks?: LoCalculatorPick[];
+        error?: string;
+      };
+      if (!response.ok || !body.ok || !body.profile) {
+        setError(body.error ?? UNAVAILABLE);
+        return false;
+      }
+      setProfile(body.profile);
+      setForm(editorFormFromProfile(body.profile, body.picks ?? picks));
+      setSaved(
+        body.profile.published
+          ? 'Draft saved.'
+          : 'Draft saved. Visitors still see a not-found page.',
+      );
+      return true;
+    } catch {
+      setError(UNAVAILABLE);
+      return false;
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function onSave(event: FormEvent) {
+    event.preventDefault();
+    await saveDraft();
+  }
+
+  async function setPublished(published: boolean) {
+    setError(null);
+    setSaved(null);
+    if (published) {
+      const didSave = await saveDraft();
+      if (!didSave) return;
+    }
+    setPending(true);
+    try {
+      const response = await fetch('/api/lo/publish', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ published }),
+      });
+      const body = (await response.json()) as { ok?: boolean; profile?: LoDraftProfile; error?: string };
+      if (!response.ok || !body.ok || !body.profile) {
+        setError(body.error ?? UNAVAILABLE);
+        return;
+      }
+      setProfile(body.profile);
+      setSaved(published ? 'Your page is public.' : 'Your page is private again. Visitors see a not-found page.');
+    } catch {
+      setError(UNAVAILABLE);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function signOut() {
+    const supabase = createLoBrowserClient();
+    if (supabase) await supabase.auth.signOut();
+    window.location.assign('/lo/start');
+  }
+
+  return (
+    <Container maxWidth="md" sx={{ py: { xs: 6, md: 8 } }}>
+      <Stack spacing={4} component="form" onSubmit={onSave}>
+        <Stack spacing={1.5}>
+          <Typography variant="h1" sx={{ fontSize: { xs: 32, md: 40 } }}>
+            Edit your page
+          </Typography>
+          <Typography color="text.secondary">
+            dett.io/lo/{profile.slug}. Save a draft at any time. Visitors see a not-found page until you publish.
+            Calculator results are estimates, not a loan offer or a commitment to lend.
+          </Typography>
+          <NmlsVerifyBadge verified={profile.nmls_manually_verified} />
+          <Typography variant="body2" color="text.secondary">
+            {profile.nmls_manually_verified
+              ? 'NMLS review is complete. You can publish when the checklist is done.'
+              : 'NMLS review is pending. A reviewer checks NMLS Consumer Access, then marks the record verified. You cannot mark it verified yourself.'}
+          </Typography>
+        </Stack>
+
+        <Stack spacing={1}>
+          <Typography variant="subtitle1" component="h2">
+            Publish checklist
+          </Typography>
+          <Stack id="publish-checklist" component="ul" spacing={0.5} sx={{ pl: 2.5, m: 0 }}>
+            {checks.map((item) => (
+              <Typography key={item.id} component="li" variant="body2">
+                {item.met ? 'Done' : 'Needed'}: {item.label}
+              </Typography>
+            ))}
+          </Stack>
+          {profile.published && !ready ? (
+            <Typography variant="body2">
+              The checklist is incomplete. After you save, visitors see a not-found page until it is complete.
+            </Typography>
+          ) : null}
+          {profile.published && ready ? (
+            <Typography variant="body2">Your page is public at dett.io/lo/{profile.slug}.</Typography>
+          ) : null}
+        </Stack>
+
+        <Stack spacing={2}>
+          <Typography variant="subtitle1" component="h2">
+            Profile
+          </Typography>
+          <TextField label="Name" value={form.full_name} onChange={(event) => setField('full_name', event.target.value)} fullWidth />
+          <TextField label="Tagline" value={form.tagline} onChange={(event) => setField('tagline', event.target.value)} fullWidth />
+          <TextField
+            label="Photo link"
+            value={form.photo_url}
+            onChange={(event) => setField('photo_url', event.target.value)}
+            helperText="Optional http or https link. Leave blank to show initials."
+            fullWidth
+          />
+          <TextField
+            label="Individual NMLS ID"
+            value={form.individual_nmls_id}
+            onChange={(event) => setField('individual_nmls_id', event.target.value)}
+            helperText="Digits only."
+            fullWidth
+          />
+          <TextField
+            label="Company legal name"
+            value={form.company_legal_name}
+            onChange={(event) => setField('company_legal_name', event.target.value)}
+            fullWidth
+          />
+          <TextField
+            label="DBA"
+            value={form.company_dba}
+            onChange={(event) => setField('company_dba', event.target.value)}
+            helperText="Leave blank when the company has no DBA."
+            fullWidth
+          />
+          <TextField
+            label="Company NMLS ID"
+            value={form.company_nmls_id}
+            onChange={(event) => setField('company_nmls_id', event.target.value)}
+            helperText="Digits only."
+            fullWidth
+          />
+          <TextField
+            label="Address"
+            value={form.address}
+            onChange={(event) => setField('address', event.target.value)}
+            multiline
+            minRows={2}
+            fullWidth
+          />
+          <TextField label="Phone" value={form.phone} onChange={(event) => setField('phone', event.target.value)} fullWidth />
+          <TextField
+            label="Public email"
+            type="email"
+            value={form.email}
+            onChange={(event) => setField('email', event.target.value)}
+            fullWidth
+          />
+          <TextField
+            label="Application link"
+            value={form.preapproval_url}
+            onChange={(event) => setField('preapproval_url', event.target.value)}
+            helperText="Optional link to your company's application page. It opens in a new tab."
+            fullWidth
+          />
+          <TextField
+            select
+            label="Equal housing label"
+            value={form.equal_housing_variant}
+            onChange={(event) => setField('equal_housing_variant', event.target.value === 'lender' ? 'lender' : 'opportunity')}
+            fullWidth
+          >
+            <MenuItem value="opportunity">Equal Housing Opportunity</MenuItem>
+            <MenuItem value="lender">Equal Housing Lender</MenuItem>
+          </TextField>
+        </Stack>
+
+        <Stack spacing={1.5}>
+          <Typography variant="subtitle1" component="h2">
+            Licensed states
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Choose each state where you are licensed, and add the licensing line you want shown for that state.
+          </Typography>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' },
+              maxHeight: 280,
+              overflow: 'auto',
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: 2,
+              px: 1,
+              py: 0.5,
+            }}
+          >
+            {US_LICENSE_STATES.map((state) => (
+              <FormControlLabel
+                key={state.code}
+                control={
+                  <Checkbox
+                    checked={form.licensed_states.includes(state.code)}
+                    onChange={() => toggleState(state.code)}
+                  />
+                }
+                label={state.name}
+              />
+            ))}
+          </Box>
+          {extraStates.map((code) => (
+            <FormControlLabel
+              key={code}
+              control={<Checkbox checked onChange={() => toggleState(code)} />}
+              label={code}
+            />
+          ))}
+          {form.licensed_states.map((code) => {
+            const name = US_LICENSE_STATES.find((state) => state.code === code)?.name ?? code;
+            return (
+              <TextField
+                key={code}
+                label={`${name} licensing line`}
+                value={form.state_disclosures[code] ?? ''}
+                onChange={(event) => setDisclosure(code, event.target.value)}
+                multiline
+                minRows={2}
+                fullWidth
+              />
+            );
+          })}
+        </Stack>
+
+        <Stack spacing={1.5}>
+          <Typography variant="subtitle1" component="h2">
+            Brand color
+          </Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+            <Box
+              component="input"
+              type="color"
+              aria-label="Brand color picker"
+              value={tokens.color}
+              onChange={(event) => setField('primary_color', event.target.value)}
+              sx={{ width: 56, height: 40, p: 0, border: '1px solid', borderColor: 'divider', bgcolor: 'transparent' }}
+            />
+            <TextField
+              label="Hex color"
+              value={form.primary_color}
+              onChange={(event) => setField('primary_color', event.target.value)}
+              helperText={colorInvalid ? 'Enter a hex color, or leave it blank.' : 'Leave blank to use the default blue.'}
+              error={colorInvalid}
+              fullWidth
+            />
+          </Stack>
+          <Box sx={{ bgcolor: tokens.color, color: tokens.on, px: 2, py: 1.5, borderRadius: 2 }}>
+            <Typography sx={{ color: 'inherit', fontWeight: 700 }}>Button text</Typography>
+          </Box>
+          <Typography sx={{ color: tokens.text, fontWeight: 700 }}>Colored text on white</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {tokens.on.toLowerCase() === BRAND_WHITE
+              ? 'Text on this color is white.'
+              : 'Text on this color is dark ink.'}{' '}
+            {textAdjusted ? 'Colored text on white is darkened so it stays readable.' : 'Colored text on white already stays readable.'}
+          </Typography>
+        </Stack>
+
+        <LoCalculatorPicker slugs={form.calculators} onChange={(calculators) => setField('calculators', calculators)} />
+
+        {saved ? <Typography variant="body2">{saved}</Typography> : null}
+        {error ? (
+          <Typography color="error" variant="body2" role="alert">
+            {error}
+          </Typography>
+        ) : null}
+
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} useFlexGap flexWrap="wrap">
+          <Button type="submit" variant="contained" disabled={pending}>
+            Save draft
+          </Button>
+          <Button href={`/lo/${profile.slug}`} target="_blank" rel="noopener noreferrer" variant="outlined">
+            Preview draft
+          </Button>
+          <Button
+            type="button"
+            variant="contained"
+            color="secondary"
+            disabled={pending || !ready || profile.published}
+            aria-describedby="publish-checklist"
+            onClick={() => setPublished(true)}
+          >
+            Publish
+          </Button>
+          {profile.published ? (
+            <Button type="button" variant="outlined" disabled={pending} onClick={() => setPublished(false)}>
+              Unpublish
+            </Button>
+          ) : null}
+        </Stack>
+
+        <Button type="button" variant="text" onClick={signOut} sx={{ alignSelf: 'flex-start' }}>
+          Sign out
+        </Button>
+      </Stack>
+    </Container>
+  );
+}

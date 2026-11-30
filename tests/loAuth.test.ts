@@ -75,12 +75,22 @@ const profile: LoDraftProfile = {
   id: '33333333-3333-4333-8333-333333333333',
   slug: 'casey-demo',
   full_name: null,
+  photo_url: null,
   tagline: null,
-  phone: null,
-  email: 'lo@example.com',
+  individual_nmls_id: null,
   company_legal_name: null,
   company_dba: null,
+  company_nmls_id: null,
+  address: null,
+  phone: null,
+  email: 'lo@example.com',
+  preapproval_url: null,
+  primary_color: null,
+  licensed_states: [],
+  state_disclosures: {},
   equal_housing_variant: 'opportunity',
+  nmls_manually_verified: false,
+  published: false,
 };
 
 function memoryClaimStore(options: {
@@ -113,6 +123,15 @@ function memoryClaimStore(options: {
       patches.push(patch);
       if (!owned) return null;
       owned = { ...owned, ...patch };
+      return owned;
+    },
+    async loadPicks() {
+      return [{ calculator_slug: 'affordability', sort_order: 0 }];
+    },
+    async replacePicks() {},
+    async setPublished(_profileId, _userId, published) {
+      if (!owned) return null;
+      owned = { ...owned, published };
       return owned;
     },
   };
@@ -365,6 +384,7 @@ describe('slug claim and draft save', () => {
         company_dba: '',
         equal_housing_variant: 'lender',
         nmls_manually_verified: true,
+        published: true,
         owner_user_id: 'someone-else',
         slug: 'stolen-slug',
       },
@@ -383,6 +403,7 @@ describe('slug claim and draft save', () => {
       },
     ]);
     expect(JSON.stringify(store.patches)).not.toContain('nmls_manually_verified');
+    expect(JSON.stringify(store.patches)).not.toContain('published');
     expect(draftPatchFromBody({ equal_housing_variant: 'yes' }).ok).toBe(false);
     const missing = await saveLoDraft('user-2', { full_name: 'No page' }, memoryClaimStore());
     expect(missing.status).toBe(404);

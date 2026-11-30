@@ -136,6 +136,7 @@ export interface Database {
           state_disclosures: Json
           equal_housing_variant: 'opportunity' | 'lender'
           nmls_manually_verified: boolean
+          published: boolean
           owner_user_id: string | null
         }
         Insert: {
@@ -159,6 +160,7 @@ export interface Database {
           state_disclosures?: Json
           equal_housing_variant: 'opportunity' | 'lender'
           nmls_manually_verified?: boolean
+          published?: boolean
           owner_user_id?: string | null
         }
         Update: {
@@ -182,6 +184,7 @@ export interface Database {
           state_disclosures?: Json
           equal_housing_variant?: 'opportunity' | 'lender'
           nmls_manually_verified?: boolean
+          published?: boolean
           owner_user_id?: string | null
         }
         Relationships: []

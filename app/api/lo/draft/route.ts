@@ -14,7 +14,7 @@ export async function PATCH(request: Request) {
   if (!service) {
     return NextResponse.json({ ok: false, error: 'Sign-in is not available right now. Try again shortly.' }, { status: 503 });
   }
-  const body = await readJsonObject(request);
+  const body = await readJsonObject(request, 48_000);
   if (!body) return NextResponse.json({ ok: false, error: 'Enter the draft details again.' }, { status: 400 });
   try {
     const result = await saveLoDraft(session.user.id, body, createClaimStore(session.supabase, service));
