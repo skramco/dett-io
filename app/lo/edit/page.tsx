@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { LoEditor } from '@/components/lo/LoEditor';
+import { LoFlowFrame } from '@/components/lo/editor/LoFlowFrame';
 import { toLoDraftProfile } from '@/lib/lo/auth/slugClaim';
 import type { LoCalculatorPick } from '@/lib/lo/profile';
 import { confirmLoCheckoutReturn } from '@/lib/stripe/confirmReturn';
@@ -48,11 +49,13 @@ export default async function LoEditPage({
   }));
 
   return (
-    <LoEditor
-      initialProfile={toLoDraftProfile(data)}
-      initialPicks={picks}
-      checkoutAvailable={stripeCheckoutConfigured()}
-      checkoutNotice={checkoutNotice}
-    />
+    <LoFlowFrame>
+      <LoEditor
+        initialProfile={toLoDraftProfile(data)}
+        initialPicks={picks}
+        checkoutAvailable={stripeCheckoutConfigured()}
+        checkoutNotice={checkoutNotice}
+      />
+    </LoFlowFrame>
   );
 }

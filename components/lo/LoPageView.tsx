@@ -47,12 +47,15 @@ export function LoPageView({
   slug,
   preview = false,
   shared = null,
+  editorHint = false,
 }: {
   profile: PublicLoProfile;
   picks: readonly LoPickInput[];
   slug: string;
   preview?: boolean;
   shared?: { calculatorSlug: string; inputs: ShareInputs } | null;
+  /** Loan officer editor preview only. Visitors on /lo/[slug] leave this off. */
+  editorHint?: boolean;
 }) {
   const theme = useMemo(
     () =>
@@ -88,7 +91,7 @@ export function LoPageView({
                 <SaveResultsButton />
               </Box>
               <LoShellIllustrationLabel profile={profile} />
-              <LoCalculatorWorkspace picks={picks} initialSlug={shared?.calculatorSlug ?? null} />
+              <LoCalculatorWorkspace picks={picks} initialSlug={shared?.calculatorSlug ?? null} editorHint={editorHint} />
               <LoTalkStrip profile={profile} />
             </Box>
           </Box>

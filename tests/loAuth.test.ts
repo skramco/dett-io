@@ -76,6 +76,8 @@ const profile: LoDraftProfile = {
   slug: 'casey-demo',
   full_name: null,
   photo_url: null,
+  title: 'Loan Officer',
+  logo_url: null,
   tagline: null,
   individual_nmls_id: null,
   company_legal_name: null,

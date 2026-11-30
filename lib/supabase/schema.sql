@@ -184,6 +184,9 @@ CREATE TABLE IF NOT EXISTS lo_profiles (
   slug TEXT NOT NULL,
   full_name TEXT,
   photo_url TEXT,
+  -- Public role line. Owners can change it. Empty is not allowed.
+  title TEXT NOT NULL DEFAULT 'Loan Officer',
+  logo_url TEXT,
   tagline TEXT,
   individual_nmls_id TEXT,
   company_legal_name TEXT,
@@ -220,7 +223,8 @@ CREATE TABLE IF NOT EXISTS lo_profiles (
   ),
   CONSTRAINT lo_profiles_state_disclosures_object CHECK (
     jsonb_typeof(state_disclosures) = 'object'
-  )
+  ),
+  CONSTRAINT lo_profiles_title_length CHECK (char_length(title) BETWEEN 1 AND 60)
 );
 
 -- One auth user owns at most one profile. Unclaimed rows (NULL) may repeat.
@@ -233,6 +237,15 @@ ALTER TABLE public.lo_profiles
   ADD COLUMN IF NOT EXISTS billing_exempt BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE public.lo_profiles
   ADD COLUMN IF NOT EXISTS subscription_status TEXT;
+
+-- Job title and company logo. Fresh CREATE TABLE already includes them.
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT 'Loan Officer';
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS logo_url TEXT;
+ALTER TABLE public.lo_profiles DROP CONSTRAINT IF EXISTS lo_profiles_title_length;
+ALTER TABLE public.lo_profiles
+  ADD CONSTRAINT lo_profiles_title_length CHECK (char_length(title) BETWEEN 1 AND 60);
 
 -- Known sample slugs stay public without a Stripe subscription.
 UPDATE public.lo_profiles
@@ -838,6 +851,36 @@ GRANT SELECT ON TABLE lo_shared_results TO authenticated;
 GRANT SELECT ON TABLE lo_result_leads TO authenticated;
 GRANT ALL ON TABLE lo_shared_results TO service_role;
 GRANT ALL ON TABLE lo_result_leads TO service_role;
+
+-- Loan officer photo and logo files. Public read. Writes go through the
+-- signed-in /api/lo/assets route with the service role. The same statements
+-- are in lib/supabase/lo-assets.sql for a standalone run.
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'lo-assets',
+  'lo-assets',
+  TRUE,
+  5242880,
+  ARRAY['image/jpeg', 'image/png', 'image/webp']
+)
+ON CONFLICT (id) DO UPDATE
+SET public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
+
+DROP POLICY IF EXISTS "Public read lo assets" ON storage.objects;
+CREATE POLICY "Public read lo assets"
+  ON storage.objects
+  FOR SELECT
+  TO public
+  USING (bucket_id = 'lo-assets');
+
+DROP POLICY IF EXISTS "Anon insert lo assets" ON storage.objects;
+DROP POLICY IF EXISTS "Anon update lo assets" ON storage.objects;
+DROP POLICY IF EXISTS "Anon delete lo assets" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated insert lo assets" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated update lo assets" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated delete lo assets" ON storage.objects;
 
 -- Anonymous calculator usage events (ENG-604).
 -- Paste this file into the Supabase SQL editor. It is safe to run more than once,

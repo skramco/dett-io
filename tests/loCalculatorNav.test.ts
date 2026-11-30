@@ -389,8 +389,14 @@ describe('loan officer calculator nav wiring', () => {
     expect(page).toContain('picks={model.picks}');
   });
 
-  it('does not show the setup hint, since no preview mode shipped', () => {
-    expect(navSource).not.toContain('Your first 4 picks show as tabs');
+  it('shows the setup hint only in the editor preview', () => {
+    const nav = read('components/lo/LoCalculatorNav.tsx');
+    const workspace = read('components/lo/LoCalculatorWorkspace.tsx');
+    const page = read('app/lo/[slug]/page.tsx');
+    expect(nav).not.toContain('Your first 4 picks show as tabs');
+    expect(workspace).toContain('editorHint && model.showMore');
+    expect(workspace).toContain('Your first 4 picks show as tabs');
+    expect(page).not.toContain('editorHint');
     expect(navSource.toLowerCase()).not.toContain('your rate');
     expect(navSource.toLowerCase()).not.toContain('get this payment');
     expect(navSource).not.toContain('guaranteed');

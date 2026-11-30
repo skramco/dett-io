@@ -57,6 +57,8 @@ function row(overrides: Partial<LoProfileRow> = {}): LoProfileRow {
     slug: 'casey-rivera',
     full_name: source.full_name,
     photo_url: source.photo_url,
+    title: 'Loan Officer',
+    logo_url: null,
     tagline: source.tagline,
     individual_nmls_id: source.individual_nmls_id,
     company_legal_name: source.company_legal_name,

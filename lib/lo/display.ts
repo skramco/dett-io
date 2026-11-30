@@ -27,6 +27,8 @@ export interface LoProfileHeaderSource {
   subscription_status: string | null;
   full_name: string | null;
   photo_url: string | null;
+  title?: string | null;
+  logo_url?: string | null;
   tagline: string | null;
   individual_nmls_id: string | null;
   company_legal_name: string | null;
@@ -45,6 +47,9 @@ export interface LoProfileHeaderSource {
 export interface PublicLoProfile {
   fullName: string;
   photoUrl: string | null;
+  /** Role line. Defaults to Loan Officer when the profile has no title. */
+  title: string;
+  logoUrl: string | null;
   initials: string;
   companyLine: string;
   companyLegalName: string;
@@ -86,6 +91,11 @@ export function companyDisplayName(legalName: string, dba: string | null | undef
   const trade = dba?.trim();
   if (!trade) return legal;
   return `${legal}, DBA ${trade}`;
+}
+
+export function jobTitle(value: string | null | undefined): string {
+  if (!filled(value)) return 'Loan Officer';
+  return value.trim().slice(0, 60);
 }
 
 export function nameInitials(name: string): string {
@@ -176,6 +186,8 @@ export function toOwnerPreviewProfile(profile: LoProfileHeaderSource): PublicLoP
   return {
     fullName,
     photoUrl: safeHttpUrl(profile.photo_url),
+    title: jobTitle(profile.title),
+    logoUrl: safeHttpUrl(profile.logo_url),
     initials: nameInitials(fullName),
     companyLine: companyLegalName ? companyDisplayName(companyLegalName, profile.company_dba) : '',
     companyLegalName,
@@ -210,6 +222,8 @@ export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfi
   return {
     fullName,
     photoUrl: safeHttpUrl(profile.photo_url),
+    title: jobTitle(profile.title),
+    logoUrl: safeHttpUrl(profile.logo_url),
     initials: nameInitials(fullName),
     companyLine: companyDisplayName(companyLegalName, profile.company_dba),
     companyLegalName,

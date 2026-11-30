@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ThemeProvider } from '@mui/material/styles';
 import { describe, expect, it } from 'vitest';
+import { LoCalculatorWorkspace } from '../components/lo/LoCalculatorWorkspace';
 import { LoEditor } from '../components/lo/LoEditor';
+import { ProfileHeader } from '../components/lo/ProfileHeader';
 import { saveLoDraft, setLoPublished, type ClaimStore } from '../lib/lo/auth/claim';
 import { draftPatchFromBody, type LoDraftProfile } from '../lib/lo/auth/slugClaim';
 import { EMBED_CALCULATOR_SLUGS } from '../lib/embed/catalog';
@@ -12,6 +15,7 @@ import {
   draftSaveFromBody,
   editorFormFromProfile,
   editorFormToBody,
+  editorPreviewProfile,
   editorPicksFromList,
   fillEmptyStateDisclosures,
   licensingDraftForState,
@@ -25,6 +29,9 @@ import {
 } from '../lib/lo/editor';
 import { licensingLineDraft } from '../lib/lo/licensingLine';
 import { nmlsConsumerAccessUrl } from '../lib/lo/display';
+import { sniffImageType } from '../lib/lo/assets';
+import { sampleDueToday, suggestCalculatorAddon } from '../lib/lo/editorPlan';
+import { createDettTheme } from '../lib/theme/createDettTheme';
 import {
   isLoProfilePublishable,
   isLoProfileReadyToPublish,
@@ -43,6 +50,8 @@ function draft(overrides: Partial<LoDraftProfile> = {}): LoDraftProfile {
     slug: 'casey-demo',
     full_name: 'Casey Demo',
     photo_url: null,
+    title: 'Loan Officer',
+    logo_url: null,
     tagline: 'Sample page.',
     individual_nmls_id: '0000001',
     company_legal_name: 'Fictional Harbor Mortgage LLC',
@@ -440,25 +449,64 @@ describe('verify then publish', () => {
   });
 
   it('renders the pending badge, locked Affordability, and a disabled Publish action', () => {
+    const pending = draft({ nmls_manually_verified: false, full_name: null, phone: null });
     const html = renderToStaticMarkup(
       <LoEditor
-        initialProfile={draft({ nmls_manually_verified: false, full_name: null, phone: null })}
+        initialProfile={pending}
         initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
         checkoutAvailable={false}
         checkoutNotice={null}
       />,
     );
     expect(html).toContain('NMLS pending review');
-    expect(html).toContain('Affordability');
-    expect(html).toContain('locked first');
-    expect(html).toContain('Publish checklist');
     expect(html).toContain('Save draft');
     expect(html).toContain('disabled=""');
+    expect(html).toContain('Set up your page');
+    expect(html).toContain('Live preview');
+    expect(html).toContain('Desktop');
+    expect(html).toContain('Mobile');
+    expect(html).toContain('/lo/preview-frame');
+    expect(html).toContain('Dett.io is a DBA of Knowe LLC and is not a lender.');
     expect(html.toLowerCase()).not.toContain('guaranteed');
     expect(html.toLowerCase()).not.toContain('you are approved');
     expect(html.toLowerCase()).not.toContain('will close');
-    expect(html).toContain('Checkout opens after NMLS review is verified');
     expect(html).not.toContain('Continue to Stripe');
+
+    const calculators = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={pending}
+        initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+        initialStep="calculators"
+      />,
+    );
+    expect(calculators).toContain('Affordability');
+    expect(calculators).toContain('locked first');
+
+    const plan = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={pending}
+        initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+        initialStep="plan"
+      />,
+    );
+    expect(plan).toContain('Checkout opens after NMLS review is verified');
+    expect(plan).not.toContain('Continue to Stripe');
+
+    const preview = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={pending}
+        initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+        initialStep="preview"
+      />,
+    );
+    expect(preview).toContain('Publish checklist');
+    expect(buttonMarkup(preview, 'Publish')).toContain('disabled');
   });
 
   it('offers hosted checkout and keeps card fields off the page', () => {
@@ -468,18 +516,21 @@ describe('verify then publish', () => {
         initialPicks={readyPicks}
         checkoutAvailable
         checkoutNotice="cancel"
+        initialStep="plan"
       />,
     );
     expect(html).toContain('Continue to Stripe');
     expect(html).toContain('Payment details are entered on Stripe');
     expect(html).toContain('Checkout was canceled');
-    expect(html.toLowerCase()).not.toContain('card number');
-    expect(html.toLowerCase()).not.toContain('cvc');
-    expect(html.toLowerCase()).not.toContain('cvv');
+    expect(html).toContain('The only plan. No free tier.');
+    expect(html).toContain('SAMPLE · NOT FINAL');
+    expect(html).not.toContain('$19');
+    const visible = html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/\sclass="[^"]*"/gi, '').toLowerCase();
+    expect(visible).not.toContain('card number');
+    expect(visible).not.toContain('cvc');
+    expect(visible).not.toContain('cvv');
     expect(html).not.toContain('CardElement');
-    const publish = html.indexOf('>Publish<');
-    const button = html.slice(Math.max(0, publish - 180), publish);
-    expect(button).toContain('disabled');
+    expect(buttonMarkup(html, 'Publish')).toContain('disabled');
   });
 
   it('links to NMLS Consumer Access and keeps licensing lines on one row', () => {
@@ -559,5 +610,107 @@ describe('verify then publish', () => {
     expect(schema).toContain('ADD COLUMN published BOOLEAN NOT NULL DEFAULT FALSE');
     expect(paste).toContain('ADD COLUMN published BOOLEAN NOT NULL DEFAULT FALSE');
     expect(paste).not.toMatch(/service_role_key|eyJ/);
+  });
+});
+
+describe('editor shell, preview tray, and sample plan', () => {
+  const sixPicks = [
+    { slug: 'affordability', sortOrder: 0 },
+    { slug: 'mortgage-cost', sortOrder: 1 },
+    { slug: 'refinance', sortOrder: 2 },
+    { slug: 'rent-vs-buy', sortOrder: 3 },
+    { slug: 'fha', sortOrder: 4 },
+    { slug: 'va', sortOrder: 5 },
+  ];
+
+  it('uses the public tab tray for more than four calculators, including the editor hint', () => {
+    const html = renderToStaticMarkup(<LoCalculatorWorkspace picks={sixPicks} initialSlug="fha" editorHint />);
+    expect(html).toContain('More calculators (2)');
+    expect(html).toContain('More (');
+    expect(html).toContain('from More');
+    expect(html).toContain('Your first 4 picks show as tabs, with Affordability always first.');
+    expect(html).toContain('On a phone, only Affordability and the active calculator show.');
+
+    const few = renderToStaticMarkup(
+      <LoCalculatorWorkspace picks={sixPicks.slice(0, 3)} editorHint />,
+    );
+    expect(few).not.toContain('More calculators');
+    expect(few).not.toContain('from More');
+    expect(few).not.toContain('Your first 4 picks');
+
+    const frame = readFileSync(path.join(root, 'components/lo/editor/PreviewFrame.tsx'), 'utf8');
+    const preview = readFileSync(path.join(root, 'components/lo/editor/LoLivePreview.tsx'), 'utf8');
+    expect(frame).toContain('editorHint');
+    expect(frame).toContain('<LoPageView');
+    expect(preview).toContain('/lo/preview-frame');
+    expect(preview).toContain('Desktop');
+    expect(preview).toContain('Mobile');
+  });
+
+  it('shows the job title and replaces the house tile when a logo is saved', () => {
+    const saved = editorFormFromProfile(
+      draft({ title: 'Senior Loan Officer', logo_url: 'https://example.com/logo.png' }),
+      [{ calculator_slug: 'affordability', sort_order: 0 }],
+    );
+    const profile = editorPreviewProfile(saved, draft({ title: 'Senior Loan Officer', logo_url: 'https://example.com/logo.png' }));
+    expect(profile.title).toBe('Senior Loan Officer');
+    expect(profile.logoUrl).toBe('https://example.com/logo.png');
+    const html = renderToStaticMarkup(
+      <ThemeProvider theme={createDettTheme({ primary: profile.primaryColor })}>
+        <ProfileHeader profile={profile} />
+      </ThemeProvider>,
+    );
+    expect(html).toContain('Senior Loan Officer');
+    expect(html).toContain('https://example.com/logo.png');
+    expect(html).not.toContain('M3 11 12 4l9 7v9H3z');
+
+    const plain = editorPreviewProfile(
+      editorFormFromProfile(draft(), [{ calculator_slug: 'affordability', sort_order: 0 }]),
+      draft(),
+    );
+    const fallback = renderToStaticMarkup(
+      <ThemeProvider theme={createDettTheme({ primary: plain.primaryColor })}>
+        <ProfileHeader profile={plain} />
+      </ThemeProvider>,
+    );
+    expect(fallback).toContain('Loan Officer');
+    expect(fallback).toContain('M3 11 12 4l9 7v9H3z');
+  });
+
+  it('keeps sample plan math unpaid and accepts only real image bytes', () => {
+    expect(sampleDueToday({ billing: 'monthly', addon: 'none', pickCount: 4, removeBranding: false })).toEqual({
+      subscription: 5,
+      credits: 20,
+      total: 25,
+      addonsMonthly: 0,
+    });
+    expect(sampleDueToday({ billing: 'annual', addon: 'all', pickCount: 8, removeBranding: true })).toMatchObject({
+      subscription: 54 + 3 + 20,
+      credits: 20,
+      total: 54 + 3 + 20 + 20,
+    });
+    expect(suggestCalculatorAddon(6)).toBe('each');
+    expect(suggestCalculatorAddon(7)).toBe('all');
+    expect(suggestCalculatorAddon(4)).toBe('none');
+
+    const body = editorFormToBody(
+      editorFormFromProfile(draft({ title: '  Branch Manager  ', logo_url: 'https://cdn.example/logo.webp' }), []),
+    );
+    expect(body.title).toBe('Branch Manager');
+    expect(body.logo_url).toBe('https://cdn.example/logo.webp');
+    const blank = draftPatchFromBody({ title: '   ', logo_url: '' });
+    expect(blank.ok && blank.patch.title).toBe('Loan Officer');
+    expect(blank.ok && blank.patch.logo_url).toBeNull();
+
+    expect(sniffImageType(Uint8Array.from([0xff, 0xd8, 0xff, 0x00]))).toBe('image/jpeg');
+    expect(sniffImageType(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe('image/png');
+    expect(sniffImageType(new TextEncoder().encode('<svg></svg>'))).toBeNull();
+
+    const sql = readFileSync(path.join(root, 'lib/supabase/lo-assets.sql'), 'utf8');
+    expect(sql).toContain('logo_url');
+    expect(sql).toContain("DEFAULT 'Loan Officer'");
+    expect(sql).toContain('lo-assets');
+    expect(sql).toContain('Public read lo assets');
+    expect(readFileSync(path.join(root, 'lib/supabase/schema.sql'), 'utf8')).toContain('lo-assets');
   });
 });

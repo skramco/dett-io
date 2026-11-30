@@ -28,9 +28,29 @@ function HouseTile() {
   );
 }
 
+function BrandMark({ logoUrl }: { logoUrl: string | null }) {
+  if (!logoUrl) return <HouseTile />;
+  return (
+    <Box
+      component="img"
+      src={logoUrl}
+      alt=""
+      sx={{
+        width: { xs: 20, sm: 26 },
+        height: { xs: 20, sm: 26 },
+        borderRadius: '8px',
+        objectFit: 'cover',
+        flex: 'none',
+        bgcolor: '#fff',
+      }}
+    />
+  );
+}
+
 export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
   const states = profile.licensedStates.join(', ');
-  const role = profile.tagline ? `Loan Officer · ${profile.tagline}` : 'Loan Officer';
+  const role = profile.tagline ? `${profile.title} · ${profile.tagline}` : profile.title;
+  const showMark = Boolean(profile.companyLine || profile.logoUrl);
 
   return (
     <Box
@@ -91,12 +111,14 @@ export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
         </Avatar>
 
         <Box sx={{ gridArea: 'who', minWidth: 0 }}>
-          {profile.companyLine ? (
+          {showMark ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
-              <HouseTile />
-              <Typography sx={{ fontWeight: 700, fontSize: { xs: 12.5, sm: 14 }, color: 'text.primary' }}>
-                {profile.companyLine}
-              </Typography>
+              <BrandMark logoUrl={profile.logoUrl} />
+              {profile.companyLine ? (
+                <Typography sx={{ fontWeight: 700, fontSize: { xs: 12.5, sm: 14 }, color: 'text.primary' }}>
+                  {profile.companyLine}
+                </Typography>
+              ) : null}
             </Box>
           ) : null}
           <Typography

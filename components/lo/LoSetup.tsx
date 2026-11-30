@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { Box, Button, Container, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
+import { LoTopBar } from '@/components/lo/editor/LoTopBar';
+import { EditorCard, FieldHelp, FieldLabel, FlowButton, LoLegalLine, editorColors, editorInputSx } from '@/components/lo/editor/ui';
 import { createLoBrowserClient } from '@/lib/supabase/browser';
 
 const UNAVAILABLE = 'That request did not finish. Try again shortly.';
@@ -91,37 +93,42 @@ export function LoSetup() {
   }
 
   return (
-    <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }}>
-      <Stack spacing={3}>
-        <Box>
-          <Typography variant="h1" sx={{ fontSize: { xs: 32, md: 40 } }}>
-            Claim your page
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Choose the address for your calculator page. The page stays a draft until you publish it. Calculator
-            results are estimates, not a loan offer or a commitment to lend.
-          </Typography>
-        </Box>
-
-        <Box component="form" onSubmit={claim}>
-          <Stack spacing={2}>
-            <TextField
-              label="Page address"
-              value={slug}
-              onChange={(event) => {
-                setSlug(event.target.value.toLowerCase());
-                setAvailable(false);
-              }}
-              helperText={slug ? `dett.io/lo/${slug.trim().toLowerCase()}` : 'dett.io/lo/your-name'}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              required
-              fullWidth
-            />
-            {slugNote ? <Typography variant="body2">{slugNote}</Typography> : null}
+    <Box sx={{ minHeight: '100vh', bgcolor: editorColors.bg }}>
+      <LoTopBar />
+      <Box sx={{ maxWidth: 640, mx: 'auto', px: 2, pt: { xs: 3, sm: 6 } }}>
+        <Typography component="h1" sx={{ fontSize: { xs: 28, md: 36 }, fontWeight: 800, letterSpacing: '-0.02em', m: 0 }}>
+          Claim your page
+        </Typography>
+        <Typography sx={{ color: editorColors.muted, mt: 1, mb: 2.5 }}>
+          Choose the address for your calculator page. The page stays a draft until you publish it. Calculator
+          results are estimates, not a loan offer or a commitment to lend.
+        </Typography>
+        <EditorCard>
+          <Box component="form" onSubmit={claim}>
+            <FieldLabel htmlFor="lo-slug">Page address</FieldLabel>
+            <Box sx={{ display: 'flex', alignItems: 'center', border: '1px solid #CDD2DB', borderRadius: '12px', bgcolor: '#fff', overflow: 'hidden' }}>
+              <Box component="span" sx={{ pl: '14px', color: editorColors.muted, whiteSpace: 'nowrap' }}>
+                dett.io/lo/
+              </Box>
+              <Box
+                component="input"
+                id="lo-slug"
+                value={slug}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+                onChange={(event) => {
+                  setSlug(event.target.value.toLowerCase());
+                  setAvailable(false);
+                }}
+                sx={{ ...editorInputSx, border: 0, borderRadius: 0, flex: 1 }}
+              />
+            </Box>
+            <FieldHelp>{slug ? `dett.io/lo/${slug.trim().toLowerCase()}` : 'dett.io/lo/your-name'}</FieldHelp>
+            {slugNote ? <Typography variant="body2" sx={{ mt: 1 }}>{slugNote}</Typography> : null}
             {suggestions.length > 0 ? (
-              <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
                 {suggestions.map((suggestion) => (
                   <Button
                     key={suggestion}
@@ -135,23 +142,23 @@ export function LoSetup() {
                     {suggestion}
                   </Button>
                 ))}
-              </Stack>
+              </Box>
             ) : null}
             {error ? (
-              <Typography color="error" variant="body2" role="alert">
+              <Typography color="error" variant="body2" role="alert" sx={{ mt: 1 }}>
                 {error}
               </Typography>
             ) : null}
-            <Button type="submit" variant="contained" disabled={pending || !available}>
+            <FlowButton type="submit" disabled={pending || !available} sx={{ mt: 2 }}>
               Create draft
-            </Button>
-          </Stack>
-        </Box>
-
-        <Button type="button" variant="text" onClick={signOut} sx={{ alignSelf: 'flex-start' }}>
+            </FlowButton>
+          </Box>
+        </EditorCard>
+        <FlowButton kind="text" type="button" onClick={() => void signOut()}>
           Sign out
-        </Button>
-      </Stack>
-    </Container>
+        </FlowButton>
+        <LoLegalLine />
+      </Box>
+    </Box>
   );
 }

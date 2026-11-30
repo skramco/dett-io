@@ -122,6 +122,8 @@ export interface Database {
           slug: string
           full_name: string | null
           photo_url: string | null
+          title: string
+          logo_url: string | null
           tagline: string | null
           individual_nmls_id: string | null
           company_legal_name: string | null
@@ -148,6 +150,8 @@ export interface Database {
           slug: string
           full_name?: string | null
           photo_url?: string | null
+          title?: string
+          logo_url?: string | null
           tagline?: string | null
           individual_nmls_id?: string | null
           company_legal_name?: string | null
@@ -174,6 +178,8 @@ export interface Database {
           slug?: string
           full_name?: string | null
           photo_url?: string | null
+          title?: string
+          logo_url?: string | null
           tagline?: string | null
           individual_nmls_id?: string | null
           company_legal_name?: string | null
