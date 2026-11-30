@@ -384,7 +384,7 @@ describe('loan officer calculator nav wiring', () => {
     expect(workspace).toBeGreaterThan(label);
     expect(footer).toBeGreaterThan(workspace);
     expect(frame.indexOf('<LoIllustrationLabel')).toBeGreaterThan(-1);
-    expect(frame.indexOf('{children}')).toBeGreaterThan(frame.indexOf('<LoIllustrationLabel'));
+    expect(frame.indexOf('<Box data-pdf-capture')).toBeGreaterThan(frame.indexOf('<LoIllustrationLabel'));
     expect(read('lib/lo/loadLoPage.ts')).toContain('loadLoCalculatorPicks');
     expect(page).toContain('picks={model.picks}');
   });

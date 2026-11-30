@@ -276,6 +276,7 @@ export default function CalculatorLayout({ children, title, description, related
         assumptions={assumptionsBlock}
         math={math}
         disclaimer={disclaimer}
+        relocateKeyInsights
       >
         {children}
       </LoCalculatorFrame>
