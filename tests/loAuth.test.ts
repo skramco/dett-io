@@ -95,6 +95,8 @@ const profile: LoDraftProfile = {
   published: false,
   billing_exempt: false,
   subscription_status: null,
+  company_attested_at: null,
+  company_attestation_text: null,
 };
 
 function memoryClaimStore(options: {
@@ -136,9 +138,21 @@ function memoryClaimStore(options: {
     async calculatorAllowance() {
       return { enforce: false, maxPicks: 16 };
     },
-    async setPublished(_profileId, _userId, published) {
+    async setPublished(_profileId, _userId, published, attestation) {
       if (!owned) return null;
-      owned = { ...owned, published };
+      owned = attestation
+        ? {
+            ...owned,
+            published,
+            company_attested_at: attestation.company_attested_at,
+            company_attestation_text: attestation.company_attestation_text,
+          }
+        : { ...owned, published };
+      return owned;
+    },
+    async clearCompanyAttestation() {
+      if (!owned) return null;
+      owned = { ...owned, published: false, company_attested_at: null, company_attestation_text: null };
       return owned;
     },
   };
@@ -411,6 +425,8 @@ describe('slug claim and draft save', () => {
     ]);
     expect(JSON.stringify(store.patches)).not.toContain('nmls_manually_verified');
     expect(JSON.stringify(store.patches)).not.toContain('published');
+    expect(JSON.stringify(store.patches)).not.toContain('company_attested_at');
+    expect(JSON.stringify(store.patches)).not.toContain('company_attestation_text');
     expect(draftPatchFromBody({ equal_housing_variant: 'yes' }).ok).toBe(false);
     const missing = await saveLoDraft('user-2', { full_name: 'No page' }, memoryClaimStore());
     expect(missing.status).toBe(404);

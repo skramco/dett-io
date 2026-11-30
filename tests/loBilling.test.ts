@@ -581,6 +581,19 @@ describe('billing setup files', () => {
     expect(schema).toContain('CREATE TABLE IF NOT EXISTS lo_property_pages');
     expect(paste).toContain('CREATE TABLE IF NOT EXISTS lo_property_pages');
     expect(schema).toContain('hide_powered_by');
+    const attestation = read('lib/supabase/lo-attestation.sql');
+    const lockStart = 'CREATE OR REPLACE FUNCTION lo_profiles_lock_owner_fields()';
+    const schemaLock = schema.slice(schema.indexOf(lockStart), schema.indexOf('$$;', schema.indexOf(lockStart)) + 3);
+    const billingLock = paste.slice(paste.indexOf(lockStart), paste.indexOf('$$;', paste.indexOf(lockStart)) + 3);
+    const attestationLock = attestation.slice(
+      attestation.indexOf(lockStart),
+      attestation.indexOf('$$;', attestation.indexOf(lockStart)) + 3,
+    );
+    expect(billingLock).toBe(schemaLock);
+    expect(attestationLock).toBe(schemaLock);
+    expect(billingLock).toContain('NEW.hide_powered_by := OLD.hide_powered_by');
+    expect(billingLock).toContain('NEW.company_attested_at := NULL');
+    expect(billingLock).toContain('NEW.company_attestation_text := OLD.company_attestation_text');
     expect(paste).toContain('lo_debit_property_page');
     expect(paste).toContain('lo_claim_top_up');
     expect(readme).not.toContain('STRIPE_PRICE_ID');

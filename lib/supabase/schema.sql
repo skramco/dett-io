@@ -174,8 +174,14 @@ CREATE TRIGGER update_calculator_sessions_updated_at
 -- Sample rows: lib/supabase/seed-lo-profiles.sql
 -- On a database that already has these tables, paste
 -- lib/supabase/lo-billing.sql after lib/supabase/lo-publish.sql.
+-- lib/supabase/lo-attestation.sql installs the same owner lock, so either
+-- file can be pasted last.
 -- If the ENG-605 owner policies are missing, also paste
 -- lib/supabase/lo-owner-auth.sql.
+-- company_attested_at and company_attestation_text are set by the publish
+-- route with the service role. lo_profiles_lock_owner_fields keeps a
+-- signed-in owner from writing them. Changing the company legal name, DBA,
+-- company NMLS, or licensed states clears both and unpublishes the row.
 CREATE TABLE IF NOT EXISTS lo_profiles (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
@@ -218,6 +224,11 @@ CREATE TABLE IF NOT EXISTS lo_profiles (
   -- Hides "Powered by Dett.io". The not-a-lender line is not stored here.
   -- Signed-in owners cannot change this.
   hide_powered_by BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Set by the publish route when the owner attests. Owners cannot write it.
+  company_attested_at TIMESTAMP WITH TIME ZONE,
+  -- Exact attestation sentence stored with company_attested_at.
+  -- Owners cannot write it.
+  company_attestation_text TEXT,
   -- Auth user who claimed this page. At most one profile per user.
   owner_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   CONSTRAINT lo_profiles_slug_format CHECK (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'),
@@ -252,6 +263,12 @@ ALTER TABLE public.lo_profiles
 ALTER TABLE public.lo_profiles DROP CONSTRAINT IF EXISTS lo_profiles_title_length;
 ALTER TABLE public.lo_profiles
   ADD CONSTRAINT lo_profiles_title_length CHECK (char_length(title) BETWEEN 1 AND 60);
+
+-- Company-approval attestation. Fresh CREATE TABLE already includes these.
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS company_attested_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS company_attestation_text TEXT;
 
 -- Known sample slugs stay public without a Stripe subscription.
 UPDATE public.lo_profiles
@@ -624,9 +641,13 @@ END;
 $$;
 
 -- Manual NMLS verification stays an admin flag. Signed-in owners cannot set it.
--- They also cannot set billing_exempt or subscription_status.
--- They can set published only when the row is ready and the subscription is
--- active (or the row is a billing-exempt sample). New drafts start unpublished.
+-- They also cannot set billing_exempt, subscription_status, hide_powered_by,
+-- company_attested_at, or company_attestation_text.
+-- Changing the company legal name, DBA, company NMLS, or licensed states
+-- clears the attestation and unpublishes the row.
+-- They can set published only when the row is ready, the subscription is
+-- active (or the row is a billing-exempt sample), and an attestation is
+-- already stored. New drafts start unpublished and unattested.
 -- service_role and the SQL editor (no authenticated JWT) can still set these.
 -- Automated NMLS checks are step 2.
 CREATE OR REPLACE FUNCTION lo_profiles_lock_owner_fields()
@@ -644,24 +665,54 @@ BEGIN
       NEW.billing_exempt := FALSE;
       NEW.subscription_status := NULL;
       NEW.hide_powered_by := FALSE;
+      NEW.company_attested_at := NULL;
+      NEW.company_attestation_text := NULL;
     ELSE
       NEW.owner_user_id := OLD.owner_user_id;
       NEW.nmls_manually_verified := OLD.nmls_manually_verified;
       NEW.billing_exempt := OLD.billing_exempt;
       NEW.subscription_status := OLD.subscription_status;
       NEW.hide_powered_by := OLD.hide_powered_by;
+      NEW.company_attested_at := OLD.company_attested_at;
+      NEW.company_attestation_text := OLD.company_attestation_text;
+      IF btrim(coalesce(NEW.company_legal_name, ''))
+           IS DISTINCT FROM btrim(coalesce(OLD.company_legal_name, ''))
+         OR btrim(coalesce(NEW.company_dba, ''))
+           IS DISTINCT FROM btrim(coalesce(OLD.company_dba, ''))
+         OR btrim(coalesce(NEW.company_nmls_id, ''))
+           IS DISTINCT FROM btrim(coalesce(OLD.company_nmls_id, ''))
+         OR (
+           SELECT coalesce(array_agg(state_code ORDER BY state_code), ARRAY[]::text[])
+           FROM (
+             SELECT DISTINCT btrim(raw_code) AS state_code
+             FROM unnest(coalesce(NEW.licensed_states, ARRAY[]::text[])) AS licensed(raw_code)
+           ) AS next_states
+         ) IS DISTINCT FROM (
+           SELECT coalesce(array_agg(state_code ORDER BY state_code), ARRAY[]::text[])
+           FROM (
+             SELECT DISTINCT btrim(raw_code) AS state_code
+             FROM unnest(coalesce(OLD.licensed_states, ARRAY[]::text[])) AS licensed(raw_code)
+           ) AS previous_states
+         )
+      THEN
+        NEW.company_attested_at := NULL;
+        NEW.company_attestation_text := NULL;
+        NEW.published := FALSE;
+      END IF;
       IF NEW.published IS TRUE AND OLD.published IS DISTINCT FROM TRUE THEN
-        IF NOT lo_profile_fields_ready(
-          NEW.nmls_manually_verified,
-          NEW.full_name,
-          NEW.individual_nmls_id,
-          NEW.company_legal_name,
-          NEW.company_nmls_id,
-          NEW.address,
-          NEW.phone,
-          NEW.licensed_states,
-          NEW.state_disclosures
-        ) OR NOT lo_profile_has_affordability_first(NEW.id)
+        IF NEW.company_attested_at IS NULL
+          OR btrim(coalesce(NEW.company_attestation_text, '')) = ''
+          OR NOT lo_profile_fields_ready(
+            NEW.nmls_manually_verified,
+            NEW.full_name,
+            NEW.individual_nmls_id,
+            NEW.company_legal_name,
+            NEW.company_nmls_id,
+            NEW.address,
+            NEW.phone,
+            NEW.licensed_states,
+            NEW.state_disclosures
+          ) OR NOT lo_profile_has_affordability_first(NEW.id)
           OR NOT (
             NEW.billing_exempt IS TRUE
             OR NEW.subscription_status = 'active'

@@ -152,7 +152,18 @@ export function createClaimStore(userClient: Client, serviceClient: Client): Cla
         if (error) throw new Error('calculator save failed');
       }
     },
-    async setPublished(profileId, userId, published) {
+    async setPublished(profileId, userId, published, attestation) {
+      if (attestation) {
+        const { error: attestError } = await serviceClient
+          .from('lo_profiles')
+          .update({
+            company_attested_at: attestation.company_attested_at,
+            company_attestation_text: attestation.company_attestation_text,
+          })
+          .eq('id', profileId)
+          .eq('owner_user_id', userId);
+        if (attestError) throw new Error('publish failed');
+      }
       const { data, error } = await userClient
         .from('lo_profiles')
         .update({ published })
@@ -166,6 +177,21 @@ export function createClaimStore(userClient: Client, serviceClient: Client): Cla
         }
         throw new Error('publish failed');
       }
+      return data ? toLoDraftProfile(data) : null;
+    },
+    async clearCompanyAttestation(profileId, userId) {
+      const { data, error } = await serviceClient
+        .from('lo_profiles')
+        .update({
+          company_attested_at: null,
+          company_attestation_text: null,
+          published: false,
+        })
+        .eq('id', profileId)
+        .eq('owner_user_id', userId)
+        .select('*')
+        .maybeSingle();
+      if (error) throw new Error('draft save failed');
       return data ? toLoDraftProfile(data) : null;
     },
   };

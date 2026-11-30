@@ -18,6 +18,13 @@ import {
   editorColors,
   editorInputSx,
 } from '@/components/lo/editor/ui';
+import {
+  COMPANY_APPROVAL_ATTESTATION,
+  COMPANY_ATTESTATION_CLEARED_REASON,
+  companyAttestationIsCurrent,
+  companyLicensingChanged,
+  companyLicensingKey,
+} from '@/lib/lo/attestation';
 import type { LoDraftProfile } from '@/lib/lo/auth/slugClaim';
 import { LO_PREVIEW_MESSAGE, type LoPreviewFrameMessage } from '@/lib/lo/previewFrame';
 import {
@@ -25,6 +32,7 @@ import {
   canDraftLicensingLines,
   editorFormFromProfile,
   editorFormToBody,
+  editorLicensingSnapshot,
   editorPicksForForm,
   editorPreviewProfile,
   fillEmptyStateDisclosures,
@@ -116,8 +124,19 @@ export function LoEditor({
   );
   const [removeBranding, setRemoveBranding] = useState(initialProfile.hide_powered_by === true);
   const [autoTopUp, setAutoTopUp] = useState(initialPlan?.autoTopUp ?? true);
+  const [companyAttested, setCompanyAttested] = useState(false);
+  const [approvalSnapshot, setApprovalSnapshot] = useState<string | null>(null);
+  const [attestationCleared, setAttestationCleared] = useState(false);
 
   const picks = useMemo(() => editorPicksForForm(form), [form]);
+  const licensingNow = useMemo(() => companyLicensingKey(editorLicensingSnapshot(form)), [form]);
+  const licensingDrift = useMemo(
+    () => companyLicensingChanged(profile, editorLicensingSnapshot(form)),
+    [form, profile],
+  );
+  const attestationHolds = companyAttested && approvalSnapshot === licensingNow;
+  const storedApproval = companyAttestationIsCurrent(profile) && !licensingDrift;
+  const attestationMet = attestationHolds || (profile.published && storedApproval);
   const fields = useMemo(
     () =>
       publishFieldsFromEditor(form, {
@@ -125,8 +144,18 @@ export function LoEditor({
         published: profile.published,
         billing_exempt: profile.billing_exempt,
         subscription_status: profile.subscription_status,
+        company_attested_at: attestationMet ? (profile.company_attested_at ?? 'pending') : null,
+        company_attestation_text: attestationMet ? COMPANY_APPROVAL_ATTESTATION : null,
       }),
-    [form, profile.nmls_manually_verified, profile.published, profile.billing_exempt, profile.subscription_status],
+    [
+      form,
+      profile.nmls_manually_verified,
+      profile.published,
+      profile.billing_exempt,
+      profile.subscription_status,
+      profile.company_attested_at,
+      attestationMet,
+    ],
   );
   const checks = loProfilePublishChecklist(fields, picks);
   const ready = isLoProfileReadyToPublish(fields, picks);
@@ -172,6 +201,14 @@ export function LoEditor({
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  useEffect(() => {
+    if (!companyAttested || approvalSnapshot === null) return;
+    if (approvalSnapshot !== licensingNow) {
+      setCompanyAttested(false);
+      setApprovalSnapshot(null);
+    }
+  }, [approvalSnapshot, companyAttested, licensingNow]);
 
   function go(next: EditorStep) {
     setStep(next);
@@ -236,6 +273,7 @@ export function LoEditor({
         profile?: LoDraftProfile;
         picks?: LoCalculatorPick[];
         error?: string;
+        attestationCleared?: boolean;
       };
       if (!response.ok || !body.ok || !body.profile) {
         setError(body.error ?? UNAVAILABLE);
@@ -243,6 +281,7 @@ export function LoEditor({
       }
       setProfile(body.profile);
       setForm(editorFormFromProfile(body.profile, body.picks ?? picks));
+      if (body.attestationCleared) setAttestationCleared(true);
       setSaved(body.profile.published ? 'Draft saved.' : 'Draft saved. Visitors still see a not-found page.');
       return true;
     } catch {
@@ -271,7 +310,7 @@ export function LoEditor({
       const response = await fetch('/api/lo/publish', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ published }),
+        body: JSON.stringify({ published, company_attested: published ? attestationHolds : false }),
       });
       const body = (await response.json()) as { ok?: boolean; profile?: LoDraftProfile; error?: string };
       if (!response.ok || !body.ok || !body.profile) {
@@ -279,6 +318,11 @@ export function LoEditor({
         return;
       }
       setProfile(body.profile);
+      if (published) {
+        setCompanyAttested(false);
+        setApprovalSnapshot(null);
+        setAttestationCleared(false);
+      }
       setSaved(published ? 'Your page is public.' : 'Your page is private again. Visitors see a not-found page.');
     } catch {
       setError(UNAVAILABLE);
@@ -794,6 +838,29 @@ export function LoEditor({
                   {!profile.nmls_manually_verified ? (
                     <FieldHelp>Checkout opens after NMLS review is verified. Publishing stays off until then.</FieldHelp>
                   ) : null}
+                  <Box
+                    component="label"
+                    htmlFor="company-approval"
+                    sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start', mt: 2, fontSize: 14.5, lineHeight: 1.45 }}
+                  >
+                    <Box
+                      component="input"
+                      id="company-approval"
+                      type="checkbox"
+                      checked={companyAttested}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setCompanyAttested(checked);
+                        setApprovalSnapshot(checked ? licensingNow : null);
+                      }}
+                      sx={{ mt: '3px', flex: 'none' }}
+                    />
+                    <span>{COMPANY_APPROVAL_ATTESTATION}</span>
+                  </Box>
+                  <FieldHelp>
+                    This confirmation is required to publish. Changing the company legal name, DBA, company NMLS, or licensed states clears it and unpublishes the page until you confirm again.
+                  </FieldHelp>
+                  {licensingDrift || attestationCleared ? <Note tone="warn">{COMPANY_ATTESTATION_CLEARED_REASON}</Note> : null}
                 </EditorCard>
               </Box>
             ) : null}

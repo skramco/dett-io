@@ -77,6 +77,8 @@ function row(overrides: Partial<LoProfileRow> = {}): LoProfileRow {
     billing_exempt: source.billing_exempt,
     subscription_status: source.subscription_status,
     hide_powered_by: false,
+    company_attested_at: null,
+    company_attestation_text: null,
     owner_user_id: null,
     ...overrides,
   };

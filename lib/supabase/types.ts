@@ -142,6 +142,8 @@ export interface Database {
           billing_exempt: boolean
           subscription_status: string | null
           hide_powered_by: boolean
+          company_attested_at: string | null
+          company_attestation_text: string | null
           owner_user_id: string | null
         }
         Insert: {
@@ -171,6 +173,8 @@ export interface Database {
           billing_exempt?: boolean
           subscription_status?: string | null
           hide_powered_by?: boolean
+          company_attested_at?: string | null
+          company_attestation_text?: string | null
           owner_user_id?: string | null
         }
         Update: {
@@ -200,6 +204,8 @@ export interface Database {
           billing_exempt?: boolean
           subscription_status?: string | null
           hide_powered_by?: boolean
+          company_attested_at?: string | null
+          company_attestation_text?: string | null
           owner_user_id?: string | null
         }
         Relationships: []

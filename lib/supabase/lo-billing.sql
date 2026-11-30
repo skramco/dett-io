@@ -2,18 +2,26 @@
 -- Paste this file into the Supabase SQL editor after lo-publish.sql.
 -- Safe to run more than once.
 --
--- Adds billing_exempt and subscription_status on lo_profiles, and lo_billing
--- for the Stripe customer, subscription, status, and period. ENG-612 adds the
--- plan columns, hide_powered_by, the credit ledger, and property pages.
+-- Adds billing_exempt, subscription_status, and hide_powered_by on
+-- lo_profiles, and lo_billing for the Stripe customer, subscription, status,
+-- and period. ENG-612 adds the plan columns, the credit ledger, and property
+-- pages. company_attested_at and company_attestation_text are added here
+-- only when they are missing.
 -- Card numbers are not stored. Credits stay on the account if the
 -- subscription is canceled and are not refunded. Seeded casey-rivera and
 -- jordan-hale-draft stay exempt so the public sample does not need a Stripe
 -- customer. jordan-hale-draft stays hidden because it is still unverified
 -- and incomplete.
 --
--- A signed-in owner cannot set billing_exempt or subscription_status, and
--- cannot publish unless the subscription is active or the row is exempt.
--- Re-running lib/supabase/lo-publish.sql restores the older publish rule.
+-- lo_profiles_lock_owner_fields in this file matches
+-- lib/supabase/lo-attestation.sql. Owners cannot set billing_exempt,
+-- subscription_status, hide_powered_by, company_attested_at, or
+-- company_attestation_text. Changing the company legal name, DBA, company
+-- NMLS, or licensed states clears the attestation and unpublishes the row.
+-- Publish still needs a stored attestation, and an active subscription
+-- unless the row is billing-exempt.
+-- Running this file or lo-attestation.sql last is safe.
+-- Re-running lib/supabase/lo-publish.sql restores an older owner lock.
 -- Paste this file again after that.
 
 ALTER TABLE public.lo_profiles
@@ -22,6 +30,10 @@ ALTER TABLE public.lo_profiles
   ADD COLUMN IF NOT EXISTS subscription_status TEXT;
 ALTER TABLE public.lo_profiles
   ADD COLUMN IF NOT EXISTS hide_powered_by BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS company_attested_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS company_attestation_text TEXT;
 
 UPDATE public.lo_profiles
 SET billing_exempt = TRUE
@@ -138,24 +150,54 @@ BEGIN
       NEW.billing_exempt := FALSE;
       NEW.subscription_status := NULL;
       NEW.hide_powered_by := FALSE;
+      NEW.company_attested_at := NULL;
+      NEW.company_attestation_text := NULL;
     ELSE
       NEW.owner_user_id := OLD.owner_user_id;
       NEW.nmls_manually_verified := OLD.nmls_manually_verified;
       NEW.billing_exempt := OLD.billing_exempt;
       NEW.subscription_status := OLD.subscription_status;
       NEW.hide_powered_by := OLD.hide_powered_by;
+      NEW.company_attested_at := OLD.company_attested_at;
+      NEW.company_attestation_text := OLD.company_attestation_text;
+      IF btrim(coalesce(NEW.company_legal_name, ''))
+           IS DISTINCT FROM btrim(coalesce(OLD.company_legal_name, ''))
+         OR btrim(coalesce(NEW.company_dba, ''))
+           IS DISTINCT FROM btrim(coalesce(OLD.company_dba, ''))
+         OR btrim(coalesce(NEW.company_nmls_id, ''))
+           IS DISTINCT FROM btrim(coalesce(OLD.company_nmls_id, ''))
+         OR (
+           SELECT coalesce(array_agg(state_code ORDER BY state_code), ARRAY[]::text[])
+           FROM (
+             SELECT DISTINCT btrim(raw_code) AS state_code
+             FROM unnest(coalesce(NEW.licensed_states, ARRAY[]::text[])) AS licensed(raw_code)
+           ) AS next_states
+         ) IS DISTINCT FROM (
+           SELECT coalesce(array_agg(state_code ORDER BY state_code), ARRAY[]::text[])
+           FROM (
+             SELECT DISTINCT btrim(raw_code) AS state_code
+             FROM unnest(coalesce(OLD.licensed_states, ARRAY[]::text[])) AS licensed(raw_code)
+           ) AS previous_states
+         )
+      THEN
+        NEW.company_attested_at := NULL;
+        NEW.company_attestation_text := NULL;
+        NEW.published := FALSE;
+      END IF;
       IF NEW.published IS TRUE AND OLD.published IS DISTINCT FROM TRUE THEN
-        IF NOT lo_profile_fields_ready(
-          NEW.nmls_manually_verified,
-          NEW.full_name,
-          NEW.individual_nmls_id,
-          NEW.company_legal_name,
-          NEW.company_nmls_id,
-          NEW.address,
-          NEW.phone,
-          NEW.licensed_states,
-          NEW.state_disclosures
-        ) OR NOT lo_profile_has_affordability_first(NEW.id)
+        IF NEW.company_attested_at IS NULL
+          OR btrim(coalesce(NEW.company_attestation_text, '')) = ''
+          OR NOT lo_profile_fields_ready(
+            NEW.nmls_manually_verified,
+            NEW.full_name,
+            NEW.individual_nmls_id,
+            NEW.company_legal_name,
+            NEW.company_nmls_id,
+            NEW.address,
+            NEW.phone,
+            NEW.licensed_states,
+            NEW.state_disclosures
+          ) OR NOT lo_profile_has_affordability_first(NEW.id)
           OR NOT (
             NEW.billing_exempt IS TRUE
             OR NEW.subscription_status = 'active'

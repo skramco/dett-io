@@ -27,6 +27,11 @@ import {
   withLicensedStates,
   type LoEditorForm,
 } from '../lib/lo/editor';
+import {
+  COMPANY_APPROVAL_ATTESTATION,
+  COMPANY_ATTESTATION_CLEARED_REASON,
+  companyLicensingChanged,
+} from '../lib/lo/attestation';
 import { licensingLineDraft } from '../lib/lo/licensingLine';
 import { nmlsConsumerAccessUrl } from '../lib/lo/display';
 import { sniffImageType } from '../lib/lo/assets';
@@ -69,6 +74,8 @@ function draft(overrides: Partial<LoDraftProfile> = {}): LoDraftProfile {
     published: false,
     billing_exempt: false,
     subscription_status: 'active',
+    company_attested_at: null,
+    company_attestation_text: null,
     ...overrides,
   };
 }
@@ -101,9 +108,21 @@ function memoryStore(owned: LoDraftProfile | null, picks: LoCalculatorPick[] = [
     async calculatorAllowance() {
       return { enforce: false, maxPicks: 16 };
     },
-    async setPublished(_id, _userId, published) {
+    async setPublished(_id, _userId, published, attestation) {
       if (!profile) return null;
-      profile = { ...profile, published };
+      profile = attestation
+        ? {
+            ...profile,
+            published,
+            company_attested_at: attestation.company_attested_at,
+            company_attestation_text: attestation.company_attestation_text,
+          }
+        : { ...profile, published };
+      return profile;
+    },
+    async clearCompanyAttestation() {
+      if (!profile) return null;
+      profile = { ...profile, published: false, company_attested_at: null, company_attestation_text: null };
       return profile;
     },
   };
@@ -178,6 +197,8 @@ describe('loan officer editor constraints', () => {
       calculators: ['va', 'affordability'],
       nmls_manually_verified: true,
       published: true,
+      company_attested_at: '1999-01-01T00:00:00.000Z',
+      company_attestation_text: 'forged',
       slug: 'stolen',
     });
     expect(parsed.ok).toBe(true);
@@ -194,6 +215,8 @@ describe('loan officer editor constraints', () => {
     });
     expect(parsed.patch).not.toHaveProperty('nmls_manually_verified');
     expect(parsed.patch).not.toHaveProperty('published');
+    expect(parsed.patch).not.toHaveProperty('company_attested_at');
+    expect(parsed.patch).not.toHaveProperty('company_attestation_text');
     expect(parsed.picks?.[0]).toEqual({ calculator_slug: 'affordability', sort_order: 0 });
     expect(parsed.picks?.map((pick) => pick.calculator_slug)).toEqual(['affordability', 'va']);
 
@@ -383,6 +406,8 @@ describe('verify then publish', () => {
       published: false,
       billing_exempt: pending.billing_exempt,
       subscription_status: pending.subscription_status,
+      company_attested_at: null,
+      company_attestation_text: null,
     });
     expect(isLoProfileReadyToPublish(fields, readyPicks)).toBe(false);
     expect(loProfilePublishChecklist(fields, readyPicks).find((item) => item.id === 'nmls')?.met).toBe(false);
@@ -397,9 +422,26 @@ describe('verify then publish', () => {
     expect(stillOff.status).toBe(400);
 
     const memory = memoryStore(draft(), readyPicks);
-    const published = await setLoPublished('user-1', { published: true }, memory.store);
+    const missingAttestation = await setLoPublished('user-1', { published: true }, memory.store);
+    expect(missingAttestation.status).toBe(400);
+    if (missingAttestation.body.ok) throw new Error('expected publish to stay off');
+    expect(missingAttestation.body.error).toMatch(/checklist/i);
+    expect(memory.saved()?.published).toBe(false);
+    expect(memory.saved()?.company_attested_at).toBeNull();
+
+    const forged = await setLoPublished(
+      'user-1',
+      { published: true, company_attested_at: '1999-01-01T00:00:00.000Z', company_attestation_text: 'forged' },
+      memory.store,
+    );
+    expect(forged.status).toBe(400);
+    expect(memory.saved()?.company_attestation_text).toBeNull();
+
+    const published = await setLoPublished('user-1', { published: true, company_attested: true }, memory.store);
     expect(published.status).toBe(200);
     expect(memory.saved()?.published).toBe(true);
+    expect(memory.saved()?.company_attestation_text).toBe(COMPANY_APPROVAL_ATTESTATION);
+    expect(memory.saved()?.company_attested_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(
       isLoProfilePublishable(
         {
@@ -408,6 +450,8 @@ describe('verify then publish', () => {
             published: true,
             billing_exempt: false,
             subscription_status: 'active',
+            company_attested_at: memory.saved()?.company_attested_at ?? null,
+            company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
           }),
         },
         readyPicks,
@@ -418,6 +462,11 @@ describe('verify then publish', () => {
     expect(hidden.status).toBe(200);
     expect(memory.saved()?.published).toBe(false);
     expect(memory.saved()?.nmls_manually_verified).toBe(true);
+    expect(memory.saved()?.company_attestation_text).toBe(COMPANY_APPROVAL_ATTESTATION);
+
+    const again = await setLoPublished('user-1', { published: true }, memory.store);
+    expect(again.status).toBe(400);
+    expect(memory.saved()?.published).toBe(false);
 
     const lapsed = await setLoPublished(
       'user-1',
@@ -436,7 +485,7 @@ describe('verify then publish', () => {
     expect(unpaid.status).toBe(400);
 
     const sample = memoryStore(draft({ billing_exempt: true, subscription_status: null }), readyPicks);
-    const samplePublished = await setLoPublished('user-1', { published: true }, sample.store);
+    const samplePublished = await setLoPublished('user-1', { published: true, company_attested: true }, sample.store);
     expect(samplePublished.status).toBe(200);
     expect(sample.saved()?.published).toBe(true);
   });
@@ -445,6 +494,8 @@ describe('verify then publish', () => {
     const body = editorFormToBody(form);
     expect(body).not.toHaveProperty('nmls_manually_verified');
     expect(body).not.toHaveProperty('published');
+    expect(body).not.toHaveProperty('company_attested_at');
+    expect(body).not.toHaveProperty('company_attestation_text');
     expect(body.calculators).toEqual(['affordability', 'refinance']);
     const tokens = brandColorTokens('#F2B705');
     expect(tokens.on).not.toBe('#ffffff');
@@ -509,7 +560,46 @@ describe('verify then publish', () => {
       />,
     );
     expect(preview).toContain('Publish checklist');
+    expect(preview).toContain('I confirm my employing company has approved this page and its content');
+    expect(preview).toContain('keep my licensing details current.');
+    expect(preview).toContain('Needed: Company approval is confirmed');
+    expect(preview).toContain('This confirmation is required to publish.');
+    expect(preview).toContain('clears it and unpublishes the page until you confirm again.');
+    expect(preview).not.toContain(COMPANY_ATTESTATION_CLEARED_REASON);
+    const checkbox = preview.slice(preview.indexOf('id="company-approval"'), preview.indexOf('id="company-approval"') + 160);
+    expect(checkbox).not.toContain('checked');
     expect(buttonMarkup(preview, 'Publish')).toContain('disabled');
+
+    const readyHtml = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={draft({
+          company_attested_at: '2026-11-30T00:00:00.000Z',
+          company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
+        })}
+        initialPicks={readyPicks}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+        initialStep="preview"
+      />,
+    );
+    expect(readyHtml).toContain('Needed: Company approval is confirmed');
+    expect(buttonMarkup(readyHtml, 'Publish')).toContain('disabled');
+
+    const liveHtml = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={draft({
+          published: true,
+          company_attested_at: '2026-11-30T00:00:00.000Z',
+          company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
+        })}
+        initialPicks={readyPicks}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+        initialStep="preview"
+      />,
+    );
+    expect(liveHtml).toContain('Done: Company approval is confirmed');
+    expect(liveHtml).not.toContain(COMPANY_ATTESTATION_CLEARED_REASON);
   });
 
   it('offers hosted checkout and keeps card fields off the page', () => {
@@ -614,6 +704,77 @@ describe('verify then publish', () => {
     expect(schema).toContain('ADD COLUMN published BOOLEAN NOT NULL DEFAULT FALSE');
     expect(paste).toContain('ADD COLUMN published BOOLEAN NOT NULL DEFAULT FALSE');
     expect(paste).not.toMatch(/service_role_key|eyJ/);
+
+    const attestationSql = readFileSync(path.join(root, 'lib/supabase/lo-attestation.sql'), 'utf8');
+    for (const line of [
+      'ADD COLUMN IF NOT EXISTS company_attested_at TIMESTAMP WITH TIME ZONE',
+      'ADD COLUMN IF NOT EXISTS company_attestation_text TEXT',
+      'NEW.company_attested_at := NULL',
+      'NEW.company_attested_at := OLD.company_attested_at',
+      'NEW.company_attestation_text := OLD.company_attestation_text',
+      'NEW.company_attestation_text := NULL',
+      'NEW.published := FALSE',
+    ]) {
+      expect(schema).toContain(line);
+      expect(attestationSql).toContain(line);
+    }
+    expect(attestationSql).not.toMatch(/service_role_key|eyJ/);
+    const wording = readFileSync(path.join(root, 'lib/lo/attestation.ts'), 'utf8');
+    expect(wording.match(/employing company has approved/g)).toHaveLength(1);
+    expect(readFileSync(path.join(root, 'components/lo/LoEditor.tsx'), 'utf8')).not.toContain(
+      'employing company has approved',
+    );
+  });
+
+  it('clears a stored attestation when company or licensing fields change', async () => {
+    const attested = draft({
+      published: true,
+      company_attested_at: '2026-11-30T00:00:00.000Z',
+      company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
+    });
+    const untouched = memoryStore({ ...attested }, readyPicks);
+    const same = await saveLoDraft(
+      'user-1',
+      {
+        phone: '512-555-0199',
+        company_attested_at: '1999-01-01T00:00:00.000Z',
+        company_attestation_text: 'forged',
+        published: false,
+      },
+      untouched.store,
+    );
+    expect(same.status).toBe(200);
+    if (!same.body.ok) throw new Error('expected save');
+    expect(same.body.attestationCleared).toBe(false);
+    expect(untouched.saved()?.published).toBe(true);
+    expect(untouched.saved()?.company_attestation_text).toBe(COMPANY_APPROVAL_ATTESTATION);
+    expect(untouched.saved()?.company_attested_at).toBe('2026-11-30T00:00:00.000Z');
+
+    for (const patch of [
+      { company_legal_name: 'Other Mortgage LLC' },
+      { company_dba: 'Other Loans' },
+      { company_nmls_id: '0000099' },
+      { licensed_states: ['TX', 'CO'] },
+    ]) {
+      const memory = memoryStore({ ...attested }, readyPicks);
+      const saved = await saveLoDraft('user-1', patch, memory.store);
+      expect(saved.status).toBe(200);
+      if (!saved.body.ok) throw new Error('expected save');
+      expect(saved.body.attestationCleared).toBe(true);
+      expect(memory.saved()?.published).toBe(false);
+      expect(memory.saved()?.company_attested_at).toBeNull();
+      expect(memory.saved()?.company_attestation_text).toBeNull();
+    }
+
+    const reordered = memoryStore({ ...attested }, readyPicks);
+    const order = await saveLoDraft('user-1', { licensed_states: ['TX'] }, reordered.store);
+    expect(order.status).toBe(200);
+    if (!order.body.ok) throw new Error('expected save');
+    expect(order.body.attestationCleared).toBe(false);
+    expect(reordered.saved()?.published).toBe(true);
+    expect(companyLicensingChanged(attested, { company_legal_name: ' Fictional Harbor Mortgage LLC ' })).toBe(false);
+    expect(companyLicensingChanged(attested, { company_dba: null })).toBe(false);
+    expect(companyLicensingChanged(attested, { licensed_states: ['TX'] })).toBe(false);
   });
 });
 

@@ -195,6 +195,8 @@ export function publishFieldsFromEditor(
     published: boolean;
     billing_exempt: boolean;
     subscription_status: string | null;
+    company_attested_at: string | null;
+    company_attestation_text: string | null;
   },
 ): LoProfilePublishFields {
   const disclosures: Record<string, string> = {};
@@ -215,6 +217,23 @@ export function publishFieldsFromEditor(
     phone: emptyToNull(form.phone),
     licensed_states: form.licensed_states,
     state_disclosures: disclosures,
+    company_attested_at: flags.company_attested_at,
+    company_attestation_text: flags.company_attestation_text,
+  };
+}
+
+/** Company and licensing values the way a draft save stores them. */
+export function editorLicensingSnapshot(form: Pick<LoEditorForm, 'company_legal_name' | 'company_dba' | 'company_nmls_id' | 'licensed_states'>): {
+  company_legal_name: string | null;
+  company_dba: string | null;
+  company_nmls_id: string | null;
+  licensed_states: string[];
+} {
+  return {
+    company_legal_name: emptyToNull(form.company_legal_name),
+    company_dba: emptyToNull(form.company_dba),
+    company_nmls_id: normalizeNmlsId(form.company_nmls_id),
+    licensed_states: [...form.licensed_states],
   };
 }
 
