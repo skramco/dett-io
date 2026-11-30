@@ -21,9 +21,10 @@ export function LoIllustrationLabel({
 }) {
   const rates = useMarketRates();
   const rateKeys = calculatorSlug ? rateKeysForCalculator(calculatorSlug) : null;
+  const companyName = profile.companyLine.trim() ? profile.companyLine : 'this page';
   const text = illustrationLabelText({
     loName: profile.fullName,
-    companyName: profile.companyLine,
+    companyName,
     attribution: servedRateAttribution({ rates, rateKeys }),
   });
 

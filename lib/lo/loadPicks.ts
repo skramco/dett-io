@@ -50,3 +50,18 @@ export async function fetchLoCalculatorPicks(
 export function loadLoCalculatorPicks(profileId: string): Promise<LoPickInput[]> {
   return fetchLoCalculatorPicks(profileId);
 }
+
+/** Picks for an owner draft. Uses the signed-in client, not the anon publishable path. */
+export async function loadOwnerDraftCalculatorPicks(profileId: string): Promise<LoPickInput[]> {
+  const { getLoSessionUser } = await import('@/lib/supabase/server');
+  const session = await getLoSessionUser();
+  if (!session) return [];
+  return fetchLoCalculatorPicks(profileId, async (id) => {
+    const { data, error } = await session.supabase
+      .from('lo_profile_calculators')
+      .select('calculator_slug, sort_order')
+      .eq('profile_id', id)
+      .order('sort_order', { ascending: true });
+    return { data, error };
+  });
+}

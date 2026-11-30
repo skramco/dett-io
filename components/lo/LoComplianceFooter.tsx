@@ -34,19 +34,25 @@ export function LoComplianceFooter({ profile }: { profile: PublicLoProfile }) {
             {TECHNOLOGY_LINE}
           </Typography>
 
-          <Typography variant="body2" component="p">
-            {profile.fullName}
-            {', NMLS ID '}
-            <NmlsRecordLink
-              href={profile.nmlsUrl}
-              id={profile.nmlsId}
-              label={`NMLS ID ${profile.nmlsId} on NMLS Consumer Access`}
-            />
-          </Typography>
+          {profile.nmlsId ? (
+            <Typography variant="body2" component="p">
+              {profile.fullName}
+              {', NMLS ID '}
+              <NmlsRecordLink
+                href={profile.nmlsUrl}
+                id={profile.nmlsId}
+                label={`NMLS ID ${profile.nmlsId} on NMLS Consumer Access`}
+              />
+            </Typography>
+          ) : (
+            <Typography variant="body2" component="p">{profile.fullName}</Typography>
+          )}
 
-          <Typography variant="body2" component="p">
-            {profile.companyLine}
-          </Typography>
+          {profile.companyLine ? (
+            <Typography variant="body2" component="p">
+              {profile.companyLine}
+            </Typography>
+          ) : null}
           {profile.companyNmlsId && profile.companyNmlsUrl ? (
             <Typography variant="body2" component="p">
               {'Company NMLS ID '}

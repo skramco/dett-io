@@ -9,11 +9,13 @@ import {
   nmlsConsumerAccessUrl,
   phoneTelHref,
   safeHttpUrl,
+  toOwnerPreviewProfile,
   toPublicLoProfile,
   type LoProfileHeaderSource,
 } from '../lib/lo/display';
 import { calculatorLayoutMode } from '../lib/lo/layoutMode';
-import { fetchPublishableLoProfile, type LoProfileRow } from '../lib/lo/loadProfile';
+import { fetchOwnerLoProfile, fetchPublishableLoProfile, type LoProfileRow } from '../lib/lo/loadProfile';
+import { resolveLoPageKind } from '../lib/lo/previewAccess';
 
 const root = path.join(__dirname, '..');
 
@@ -182,8 +184,15 @@ describe('loan officer route boundaries', () => {
   it('404s unknown profiles and marks the route noindex, nofollow', () => {
     const page = read('app/lo/[slug]/page.tsx');
     const layout = read('app/lo/[slug]/layout.tsx');
+    const loader = read('lib/lo/loadLoPage.ts');
     expect(page).toContain('notFound()');
-    expect(page).toContain('loadPublishableLoProfile');
+    expect(page).toContain('loadLoPageModel');
+    expect(page).not.toContain('searchParams');
+    expect(page).not.toContain('?preview');
+    expect(page).not.toContain('preview=1');
+    expect(loader).toContain('loadPublishableLoProfile');
+    expect(loader.indexOf('loadPublishableLoProfile')).toBeLessThan(loader.indexOf('loadOwnerDraftLoProfile'));
+    expect(loader).not.toContain('createServiceRoleClient');
     expect(page).toContain('index: false');
     expect(page).toContain('follow: false');
     expect(layout).toContain('index: false');
@@ -227,6 +236,12 @@ describe('loan officer route boundaries', () => {
       'components/lo/LoCalculatorFrame.tsx',
       'lib/lo/compliance.ts',
       'app/lo/[slug]/page.tsx',
+      'components/lo/DraftPreviewBanner.tsx',
+      'components/lo/LoSignInForm.tsx',
+      'components/lo/LoSetup.tsx',
+      'emails/LoSignInCodeEmail.tsx',
+      'app/lo/start/page.tsx',
+      'app/lo/claim/page.tsx',
     ]
       .map(read)
       .join('\n')
@@ -236,5 +251,67 @@ describe('loan officer route boundaries', () => {
     expect(copy).not.toContain('will close');
     expect(copy).not.toContain('—');
     expect(copy).not.toContain('–');
+  });
+});
+
+describe('owner draft preview', () => {
+  const ownerId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+  it('shows a draft only to its owner', () => {
+    const draft = row({ slug: 'jordan-hale-draft', nmls_manually_verified: false, owner_user_id: ownerId });
+    expect(resolveLoPageKind({ publishable: row(), ownerDraft: draft, viewerUserId: null })).toBe('public');
+    expect(resolveLoPageKind({ publishable: null, ownerDraft: draft, viewerUserId: ownerId })).toBe('preview');
+    expect(resolveLoPageKind({ publishable: null, ownerDraft: draft, viewerUserId: null })).toBe('not-found');
+    expect(
+      resolveLoPageKind({
+        publishable: null,
+        ownerDraft: draft,
+        viewerUserId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      }),
+    ).toBe('not-found');
+    expect(resolveLoPageKind({ publishable: null, ownerDraft: null, viewerUserId: ownerId })).toBe('not-found');
+  });
+
+  it('drops drafts for anonymous viewers and other users', async () => {
+    const draft = row({
+      slug: 'jordan-hale-draft',
+      full_name: 'Jordan Hale',
+      individual_nmls_id: '0000003',
+      nmls_manually_verified: false,
+      phone: null,
+      owner_user_id: ownerId,
+    });
+    const fetchRow = vi.fn(async () => ({ data: draft, error: null }));
+
+    await expect(fetchOwnerLoProfile('jordan-hale-draft', null, fetchRow)).resolves.toBeNull();
+    expect(fetchRow).not.toHaveBeenCalled();
+
+    await expect(fetchOwnerLoProfile('jordan-hale-draft', ownerId, fetchRow)).resolves.toMatchObject({
+      slug: 'jordan-hale-draft',
+      owner_user_id: ownerId,
+    });
+    await expect(
+      fetchOwnerLoProfile('jordan-hale-draft', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', fetchRow),
+    ).resolves.toBeNull();
+    await expect(fetchPublishableLoProfile('jordan-hale-draft', fetchRow)).resolves.toBeNull();
+
+    const preview = toOwnerPreviewProfile(draft);
+    expect(preview.fullName).toBe('Jordan Hale');
+    expect(preview.nmlsId).toBe('0000003');
+    expect(preview.phone).toBeNull();
+
+    const empty = toOwnerPreviewProfile(
+      profile({
+        nmls_manually_verified: false,
+        full_name: null,
+        individual_nmls_id: null,
+        company_legal_name: null,
+        phone: null,
+        licensed_states: [],
+      }),
+    );
+    expect(empty.fullName).toBe('Draft page');
+    expect(empty.nmlsId).toBe('');
+    expect(empty.companyLine).toBe('');
   });
 });

@@ -89,6 +89,29 @@ Beds, baths, square feet, lot size, year built, monthly HOA, and last sale are l
 
 The property-facts tables are at the bottom of `lib/supabase/schema.sql`. A normalized address, including a not-found result, is reused for 30 days. Outbound RentCast calls stop at 50 per UTC calendar month. `/property-facts` is a review page for the facts row.
 
+### Loan officer sign-in
+
+Loan officers sign in at `/lo/start` with a 6-digit email code or Google. There is no password field. After sign-in they claim one page slug and save an unpublished draft at `/lo/claim`. The owner can preview that draft at `/lo/<slug>`. Everyone else still gets a not-found page until the profile is publishable.
+
+On a database that already has `lo_profiles`, paste `lib/supabase/lo-owner-auth.sql` into the Supabase SQL editor. It is safe to run more than once. It does not change `lo_profile_is_publishable` and it does not edit the seeded `casey-rivera` or `jordan-hale-draft` rows.
+
+Netlify environment variables (never commit the values):
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (server only; the email-code route uses it to ask Supabase Auth for the code)
+- `RESEND_API_KEY` (server only; the code is mailed from `Dett <noreply@dett.io>`)
+
+Supabase Auth settings (manual, not in code):
+
+1. Authentication → Sign In / Providers → Email. Leave the email provider on so one-time codes work. Set **Email OTP expiration** to `600` seconds (10 minutes). Leave the OTP length at 6 digits. Leave sign-ups enabled so a first-time loan officer can request a code. If that page has a password sign-in control, turn it off. This app never calls password sign-up or password sign-in.
+2. Automatic identity linking. Supabase Auth links identities that share a verified email to one `auth.users` row. That is the default, so an email code and Google sign-in for the same address become one user and one profile. Confirm the project still uses that default. If a control named automatic linking is shown, leave it on. Manual linking (Authentication → Settings → Allow manual linking) is a separate switch and is not required. See [Identity Linking](https://supabase.com/docs/guides/auth/auth-identity-linking).
+3. Google. In Google Cloud Console, create an OAuth client (Web application). Add authorized JavaScript origins for `https://dett.io`, `http://localhost:3000`, and the Netlify preview origins you use. Add one authorized redirect URI: the Supabase callback `https://<project-ref>.supabase.co/auth/v1/callback` (it is also shown on the Google provider page). Paste the client ID and client secret only into Supabase → Authentication → Sign In / Providers → Google. Do not put them in this repo, in Netlify environment variables, or in chat.
+4. Supabase → Authentication → URL Configuration. Set the site URL to `https://dett.io`. Add redirect URLs:
+   - `https://dett.io/lo/auth/callback`
+   - `http://localhost:3000/lo/auth/callback`
+   - `https://*.netlify.app/lo/auth/callback` (or each preview origin, if the project does not accept a wildcard)
+
 ### Email Setup (Resend)
 
 1. Sign up at [resend.com](https://resend.com)
@@ -173,7 +196,10 @@ Each calculator returns a `CalculatorResult` with:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `RENTCAST_API_KEY` (server-only; property facts)
-   - `SUPABASE_SERVICE_ROLE_KEY` (server-only; property-facts cache)
+   - `SUPABASE_SERVICE_ROLE_KEY` (server only; property-facts cache and loan officer email codes)
+   - `RESEND_API_KEY` (server only)
+
+Google OAuth client secrets go in Supabase Auth settings, not in Netlify. See "Loan officer sign-in" above.
 5. Deploy!
 
 Netlify will automatically:

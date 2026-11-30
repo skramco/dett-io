@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { LoPageView } from '@/components/lo/LoPageView';
-import { toPublicLoProfile } from '@/lib/lo/display';
-import { loadLoCalculatorPicks } from '@/lib/lo/loadPicks';
-import { loadPublishableLoProfile } from '@/lib/lo/loadProfile';
+import { loadLoPageModel } from '@/lib/lo/loadLoPage';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,8 +9,8 @@ type PageParams = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: PageParams): Promise<Metadata> {
   const { slug } = await params;
-  const row = await loadPublishableLoProfile(slug);
-  const profile = row ? toPublicLoProfile(row) : null;
+  const model = await loadLoPageModel(slug);
+  const profile = model.kind === 'not-found' ? null : model.profile;
   const title = profile ? `${profile.fullName}, loan officer` : 'Loan officer';
   const description =
     profile?.tagline ??
@@ -47,10 +45,8 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
 
 export default async function LoanOfficerPage({ params }: PageParams) {
   const { slug } = await params;
-  const row = await loadPublishableLoProfile(slug);
-  const profile = row ? toPublicLoProfile(row) : null;
-  if (!profile || !row) notFound();
-  const picks = await loadLoCalculatorPicks(row.id);
+  const model = await loadLoPageModel(slug);
+  if (model.kind === 'not-found') notFound();
 
-  return <LoPageView profile={profile} picks={picks} />;
+  return <LoPageView profile={model.profile} picks={model.picks} preview={model.kind === 'preview'} />;
 }

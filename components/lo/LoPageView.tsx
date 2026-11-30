@@ -1,6 +1,7 @@
 'use client';
 
 import { Box, Container, Typography } from '@mui/material';
+import { DraftPreviewBanner } from '@/components/lo/DraftPreviewBanner';
 import { LoCalculatorWorkspace } from '@/components/lo/LoCalculatorWorkspace';
 import { LoComplianceFooter } from '@/components/lo/LoComplianceFooter';
 import { LoShellIllustrationLabel } from '@/components/lo/LoIllustrationLabel';
@@ -14,9 +15,11 @@ import { DEFAULT_EMBED_APPEARANCE } from '@/lib/embed/options';
 export function LoPageView({
   profile,
   picks,
+  preview = false,
 }: {
   profile: PublicLoProfile;
   picks: readonly LoPickInput[];
+  preview?: boolean;
 }) {
   const appearance = {
     ...DEFAULT_EMBED_APPEARANCE,
@@ -27,6 +30,7 @@ export function LoPageView({
     <LoPageProvider profile={profile}>
       <EmbedThemeProvider appearance={appearance}>
         <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
+          {preview ? <DraftPreviewBanner /> : null}
           <ProfileHeader profile={profile} />
 
           <Box component="main" sx={{ flex: 1 }}>

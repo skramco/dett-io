@@ -18,6 +18,7 @@
     "@mui/material": "^7.3.7",
     "@react-email/components": "^1.0.6",
     "@react-email/render": "^2.0.4",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.91.0",
     "html2canvas-pro": "^1.6.7",
     "jspdf": "^4.1.0",

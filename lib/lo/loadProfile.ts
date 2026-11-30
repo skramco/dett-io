@@ -33,3 +33,29 @@ export async function fetchPublishableLoProfile(
 }
 
 export const loadPublishableLoProfile = cache((slug: string) => fetchPublishableLoProfile(slug));
+
+/**
+ * Owner draft read. The fetcher must be an authenticated Supabase client so
+ * RLS hides every row this user does not own. A mismatched owner id is dropped.
+ */
+export async function fetchOwnerLoProfile(
+  slug: string,
+  viewerUserId: string | null,
+  fetchRow: LoProfileFetcher,
+): Promise<LoProfileRow | null> {
+  if (!viewerUserId || !isLoSlug(slug)) return null;
+  const { data, error } = await fetchRow(slug);
+  if (error) throw new Error(error.message);
+  if (!data || data.owner_user_id !== viewerUserId) return null;
+  return data;
+}
+
+export async function loadOwnerDraftLoProfile(slug: string): Promise<LoProfileRow | null> {
+  const { getLoSessionUser } = await import('@/lib/supabase/server');
+  const session = await getLoSessionUser();
+  if (!session) return null;
+  return fetchOwnerLoProfile(slug, session.user.id, async (value) => {
+    const { data, error } = await session.supabase.from('lo_profiles').select('*').eq('slug', value).maybeSingle();
+    return { data, error };
+  });
+}

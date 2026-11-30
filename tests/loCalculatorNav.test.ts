@@ -385,8 +385,8 @@ describe('loan officer calculator nav wiring', () => {
     expect(footer).toBeGreaterThan(workspace);
     expect(frame.indexOf('<LoIllustrationLabel')).toBeGreaterThan(-1);
     expect(frame.indexOf('{children}')).toBeGreaterThan(frame.indexOf('<LoIllustrationLabel'));
-    expect(page).toContain('loadLoCalculatorPicks');
-    expect(page).toContain('picks={picks}');
+    expect(read('lib/lo/loadLoPage.ts')).toContain('loadLoCalculatorPicks');
+    expect(page).toContain('picks={model.picks}');
   });
 
   it('does not show the setup hint, since no preview mode shipped', () => {
