@@ -123,7 +123,7 @@ export default function PayoffCalculator() {
                 onChange={(v) => handleInputChange('interestRate', v)}
                 step={0.125}
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="payoff" />
               <SelectInput
                 label="Loan Term"
                 value={inputs.loanTerm}

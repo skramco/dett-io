@@ -124,7 +124,7 @@ export default function InterestSensitivityCalculator() {
                 step={0.125}
                 helperText="Your current or expected rate"
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="interest-sensitivity" />
 
               <SelectInput
                 label="Loan Term"

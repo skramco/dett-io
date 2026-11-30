@@ -191,7 +191,7 @@ export default function RefinanceCalculator() {
                 onChange={(v) => handleInputChange('newRate', v)}
                 step={0.125}
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="refinance" />
 
               <SelectInput
                 label="New Loan Term"

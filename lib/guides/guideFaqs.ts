@@ -1,4 +1,5 @@
 import { DOWN_PAYMENT_GUIDE_SLUG, downPaymentGuideFaqs } from '@/lib/guides/downPaymentGuideExample';
+import { DEFAULT_RATES, RATES_AS_OF_LABEL, formatRate } from '@/lib/rates/defaultRates';
 
 export interface GuideFaq {
   question: string;
@@ -20,7 +21,7 @@ export const guideFaqs: Record<string, GuideFaq[]> = {
     {
       question: 'Is the 7.11% rate my mortgage rate?',
       answer:
-        'No. The table uses the Freddie Mac Primary Mortgage Market Survey 30-year fixed average of 7.11% for the week of November 12, 2026, as an illustrative example only — not a quote or offer. Dett\'s calculators still default to 6.75% when opened without URL parameters.',
+        `No. The table uses the Freddie Mac Primary Mortgage Market Survey 30-year fixed average of 7.11% for the week of November 12, 2026, as an illustrative example only — not a quote or offer. Dett's calculators default to ${formatRate(DEFAULT_RATES.thirtyYearFixed)} (${RATES_AS_OF_LABEL}) when opened without URL parameters.`,
     },
     {
       question: 'What is the difference between conservative and mid-range prices?',
@@ -109,7 +110,7 @@ export const guideFaqs: Record<string, GuideFaq[]> = {
     {
       question: 'Should I use the Freddie Mac PMMS rate in the rent vs buy calculator?',
       answer:
-        'Dett defaults to 6.75% when no URL params are set. You can enter any illustrative rate. PMMS averages are useful references for education; they are not an offer or APR. Enter the rate you are actually modeling.',
+        `Dett defaults to ${formatRate(DEFAULT_RATES.thirtyYearFixed)} (${RATES_AS_OF_LABEL}) when no URL params are set. You can enter any illustrative rate. PMMS averages are useful references for education; they are not an offer or APR. Enter the rate you are actually modeling.`,
     },
   ],
   'fha-vs-conventional': [

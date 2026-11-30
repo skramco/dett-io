@@ -251,7 +251,7 @@ export default function MortgageCostCalculator() {
                 onChange={(v) => handleInputChange('interestRate', v)}
                 step={0.125}
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="mortgage-cost" />
 
               <SelectInput
                 label="Loan Term"

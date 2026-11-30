@@ -16,7 +16,7 @@ import { formatCurrency } from '@/lib/format';
 import { calculateCashOutRefi } from '@/lib/calculators/cashOutRefi';
 import { ClozableBlurb } from '@/components/mui/ClozableBlurb';
 import { guideFaqs } from '@/lib/guides/guideFaqs';
-import { DEFAULT_RATES } from '@/lib/rates/defaultRates';
+import { DEFAULT_RATES, RATES_AS_OF_LABEL } from '@/lib/rates/defaultRates';
 
 const SLUG = 'cash-out-refinance-pay-credit-card-debt';
 
@@ -94,7 +94,7 @@ export function CashOutRefinancePayCreditCardDebt() {
         <Link href={EX_PREFILL}>this prefilled cash-out scenario</Link>: {formatCurrency(SCENARIO.currentBalance)}{' '}
         remaining on a {SCENARIO.currentRate}% loan with {SCENARIO.yearsRemaining} years left, home value{' '}
         {formatCurrency(SCENARIO.homeValue)}, cash out {formatCurrency(SCENARIO.cashOutAmount)}, new{' '}
-        {SCENARIO.newRate}% fixed for {SCENARIO.newTerm} years (Dett default = Freddie Mac PMMS week of October 15, 2026,
+        {SCENARIO.newRate}% fixed for {SCENARIO.newTerm} years (Dett default = Freddie Mac PMMS, {RATES_AS_OF_LABEL},
         illustrative), closing costs {formatCurrency(SCENARIO.closingCosts)}, and card APR modeled at{' '}
         {SCENARIO.alternativeRate}% in the calculator&apos;s alternative-rate field.
       </p>

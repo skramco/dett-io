@@ -54,7 +54,9 @@ export function parsePmmsCsv(csv: string): MarketRates {
   const rate30Idx = header.indexOf('pmms30');
   const rate15Idx = header.indexOf('pmms15');
   if (dateIdx === -1 || rate30Idx === -1) {
-    throw new Error('PMMS CSV header missing expected columns');
+    const error = new Error('PMMS CSV header missing expected columns');
+    console.error('[rates] PMMS parse failed:', error.message);
+    throw error;
   }
 
   // Walk backwards to the most recent row with a valid 30-year rate.
@@ -73,19 +75,29 @@ export function parsePmmsCsv(csv: string): MarketRates {
       };
     }
   }
-  throw new Error('No valid rate rows found in PMMS CSV');
+  const error = new Error('No valid rate rows found in PMMS CSV');
+  console.error('[rates] PMMS parse failed:', error.message);
+  throw error;
 }
 
 export const pmmsProvider: RateProvider = {
   id: 'pmms',
   label: 'Freddie Mac PMMS',
   async fetchRates(): Promise<MarketRates> {
-    const res = await fetch(PMMS_CSV_URL, {
-      next: { revalidate: REVALIDATE_SECONDS },
-      headers: { Accept: 'text/csv' },
-    });
+    let res: Response;
+    try {
+      res = await fetch(PMMS_CSV_URL, {
+        next: { revalidate: REVALIDATE_SECONDS },
+        headers: { Accept: 'text/csv' },
+      });
+    } catch (error) {
+      console.error('[rates] PMMS fetch failed:', error);
+      throw error;
+    }
     if (!res.ok) {
-      throw new Error(`PMMS fetch failed with status ${res.status}`);
+      const error = new Error(`PMMS fetch failed with status ${res.status}`);
+      console.error('[rates] PMMS fetch failed:', { status: res.status });
+      throw error;
     }
     return parsePmmsCsv(await res.text());
   },

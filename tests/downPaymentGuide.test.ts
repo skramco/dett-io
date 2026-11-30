@@ -24,10 +24,11 @@ function readRepo(relativePath: string): string {
 }
 
 describe('how much should I put down guide', () => {
-  it('keeps the calculator default rate of 6.75%', () => {
-    expect(DEFAULT_RATES.thirtyYearFixed).toBe(6.75);
+  it('tracks the calculator default 30-year PMMS fallback', () => {
+    expect(DEFAULT_RATES.thirtyYearFixed).toBe(7.21);
+    expect(DEFAULT_RATES.fifteenYearFixed).toBe(6.54);
     expect(EXAMPLE_RATE).toBe(DEFAULT_RATES.thirtyYearFixed);
-    expect(DOWN_PAYMENT_EXAMPLE_HREF).toContain('interestRate=6.75');
+    expect(DOWN_PAYMENT_EXAMPLE_HREF).toContain('interestRate=7.21');
   });
 
   it('prefills the down payment calculator through its query params', () => {
@@ -35,7 +36,7 @@ describe('how much should I put down guide', () => {
     expect(url.pathname).toBe('/calculators/down-payment');
     expect(url.searchParams.get('homePrice')).toBe('400000');
     expect(url.searchParams.get('downPaymentPercent')).toBe('10');
-    expect(url.searchParams.get('interestRate')).toBe('6.75');
+    expect(url.searchParams.get('interestRate')).toBe('7.21');
     expect(url.searchParams.get('loanTerm')).toBe('30');
     expect(url.searchParams.get('propertyTaxRate')).toBe('1.2');
     expect(url.searchParams.get('homeInsuranceAnnual')).toBe('1800');
@@ -50,7 +51,9 @@ describe('how much should I put down guide', () => {
 
     expect(three.fitsBudget).toBe(false);
     expect(five.fitsBudget).toBe(false);
-    expect(ten.fitsBudget).toBe(true);
+    expect(ten.fitsBudget).toBe(false);
+    expect(ten.fitsHousingLine).toBe(false);
+    expect(ten.fitsTotalDebtLine).toBe(true);
     expect(ten.cushionCoversThreeMonths).toBe(true);
     expect(twenty.fitsBudget).toBe(true);
     expect(twenty.cushionCoversThreeMonths).toBe(false);
@@ -77,16 +80,16 @@ describe('how much should I put down guide', () => {
     expect(url.searchParams.get('otherDebts')).toBe('800');
   });
 
-  it('registers the guide with a 2026-11-28 review date', () => {
+  it('registers the guide with a 2026-11-30 review date', () => {
     const guide = guides.find((item) => item.slug === DOWN_PAYMENT_GUIDE_SLUG);
     expect(guide).toBeDefined();
     expect(guide?.title).toBe('How Much Should I Put Down on a House?');
     expect(guide?.datePublished).toBe(DOWN_PAYMENT_GUIDE_REVIEWED_ISO);
-    expect(guide?.dateModified).toBe('2026-11-28');
+    expect(guide?.dateModified).toBe('2026-11-30');
     expect(guide?.calculators[0]?.href).toBe(DOWN_PAYMENT_EXAMPLE_HREF);
     expect(guideFaqs[DOWN_PAYMENT_GUIDE_SLUG]?.length).toBeGreaterThanOrEqual(5);
-    expect(staticPageLastUpdated['/guides']).toBe('2026-11-28');
-    expect(DOWN_PAYMENT_GUIDE_REVIEWED_LABEL).toBe('November 28, 2026');
+    expect(staticPageLastUpdated['/guides']).toBe('2026-11-30');
+    expect(DOWN_PAYMENT_GUIDE_REVIEWED_LABEL).toBe('November 30, 2026');
 
     const formatted = new Intl.DateTimeFormat('en-US', {
       timeZone: 'UTC',

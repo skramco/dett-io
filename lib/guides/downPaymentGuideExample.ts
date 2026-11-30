@@ -14,8 +14,8 @@ import { DEFAULT_RATES, RATES_AS_OF_LABEL } from '@/lib/rates/defaultRates';
 export const DOWN_PAYMENT_GUIDE_SLUG = 'how-much-should-i-put-down-on-a-house';
 
 /** Visible "Last reviewed" date and Article dateModified. Not a future date. */
-export const DOWN_PAYMENT_GUIDE_REVIEWED_ISO = '2026-11-28';
-export const DOWN_PAYMENT_GUIDE_REVIEWED_LABEL = 'November 28, 2026';
+export const DOWN_PAYMENT_GUIDE_REVIEWED_ISO = '2026-11-30';
+export const DOWN_PAYMENT_GUIDE_REVIEWED_LABEL = 'November 30, 2026';
 
 export const DOWN_PAYMENT_GUIDE_TITLE = 'How Much Should I Put Down on a House?';
 
@@ -23,7 +23,7 @@ export const DOWN_PAYMENT_GUIDE_DESCRIPTION =
   'Compare 3%, 5%, 10%, and 20% down on one labeled example. It weighs cash left in reserve against the higher payment and PMI, then checks that payment against example income and monthly debts.';
 
 /**
- * Labeled example. The rate is the calculator default (6.75%). Do not
+ * Labeled example. The rate is the calculator default (thirtyYearFixed). Do not
  * substitute a different rate here.
  */
 export const EXAMPLE_HOME_PRICE = 400_000;
@@ -251,7 +251,7 @@ export const downPaymentGuideFaqs: { question: string; answer: string }[] = [
   {
     question: 'How much should I put down on a house?',
     answer:
-      'Put down an amount that leaves cash for closing costs and an emergency cushion, while the full monthly housing payment plus your other debts still fits your income. In Dett\'s labeled example (a $400,000 home, $132,000 of income, $800 of other monthly debts, $100,000 of savings, and a 6.75% illustrative rate), 3% and 5% leave the most cash but the payment is over the 28/36 planning lines. 20% fits those lines and has no estimated PMI, but the cash left is short of a three-month cushion of the illustrated obligations. 10% fits both checks in that example. Your price, taxes, insurance, income, and debts will change the result.',
+      `Put down an amount that leaves cash for closing costs and an emergency cushion, while the full monthly housing payment plus your other debts still fits your income. In Dett's labeled example (a $400,000 home, $132,000 of income, $800 of other monthly debts, $100,000 of savings, and a ${EXAMPLE_RATE}% illustrative rate), 3% and 5% leave the most cash but the payment is over the 28/36 planning lines. 20% fits those lines and has no estimated PMI, but the cash left is short of a three-month cushion of the illustrated obligations. 10% is over the housing line and under the total-debt line, and the cash left covers that cushion, so 10% does not meet both checks. Your price, taxes, insurance, income, and debts will change the result.`,
   },
   {
     question: 'Is 20% down required?',
@@ -266,7 +266,7 @@ export const downPaymentGuideFaqs: { question: string; answer: string }[] = [
   {
     question: 'Does a larger down payment lower the rate in this example?',
     answer:
-      'The example holds the rate at 6.75% on every row so the payment gap is the loan size and estimated PMI. That figure is Dett\'s calculator default, the Freddie Mac PMMS 30-year average for the week of October 15, 2026, and it is an illustration. The CFPB says a higher down payment generally means the loan is likely to cost less. This page does not estimate a rate change.',
+      `The example holds the rate at ${EXAMPLE_RATE}% on every row so the payment gap is the loan size and estimated PMI. That figure is Dett's calculator default, the Freddie Mac PMMS 30-year average for the ${RATES_AS_OF_LABEL}, and it is an illustration. The CFPB says a higher down payment generally means the loan is likely to cost less. This page does not estimate a rate change.`,
   },
   {
     question: 'Is 3% down the same as an FHA loan?',

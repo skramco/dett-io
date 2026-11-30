@@ -173,7 +173,7 @@ export default function VACalculator() {
                 onChange={(v) => handleInputChange('interestRate', v)}
                 step={0.125}
               />
-              <MarketRateNote rates={marketRates} />
+              <MarketRateNote rates={marketRates} calculatorSlug="va" />
               <SelectInput
                 label="Loan Term"
                 value={inputs.loanTerm}

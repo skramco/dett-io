@@ -22,6 +22,7 @@ import {
 } from '@/components/mui/guides/GuideAffordabilityCalculator';
 import { guideFaqs } from '@/lib/guides/guideFaqs';
 import type { AffordabilityInputs } from '@/lib/calculators/types';
+import { DEFAULT_RATES, RATES_AS_OF_LABEL, formatRate } from '@/lib/rates/defaultRates';
 import {
   HUB_GUIDE_SLUG,
   HUB_PMMS_THIRTY_YEAR,
@@ -186,9 +187,9 @@ export function AffordHouseBySalary() {
 
       <Alert severity="info" sx={{ my: 2, borderRadius: 2 }}>
         <Typography variant="body2">
-          <strong>Example rate:</strong> {HUB_SHARED_ASSUMPTIONS.rateLabel}. Dett&apos;s calculators still default to
-          6.75% when you open them without a prefill — only this guide&apos;s table and prefill links use the
-          illustrative PMMS average for consistency across salary bands.
+          <strong>Example rate:</strong> {HUB_SHARED_ASSUMPTIONS.rateLabel}. Dett&apos;s calculators default to{' '}
+          {formatRate(DEFAULT_RATES.thirtyYearFixed)} ({RATES_AS_OF_LABEL}) when you open them without a prefill — only
+          this guide&apos;s table and prefill links use the illustrative PMMS average for consistency across salary bands.
         </Typography>
       </Alert>
 

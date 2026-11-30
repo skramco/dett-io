@@ -26,6 +26,9 @@ export async function GET(request: NextRequest) {
   if (Number.isFinite(ltv) && ltv > 0 && ltv <= 200) query.ltv = ltv;
 
   const rates = await getMarketRates(query);
+  if (!rates) {
+    console.error('[rates] all providers failed; returning { rates: null }');
+  }
   const body: RatesResponse = { rates };
 
   return NextResponse.json(body, {

@@ -17,9 +17,9 @@ import {
   DEFAULT_RATES,
   RATE_LABELS,
   RATE_SOURCE,
-  RATES_AS_OF_LABEL,
   formatRate,
 } from '@/lib/rates/defaultRates';
+import { servedRateAttribution } from '@/lib/rates/servedRateLabel';
 
 function formatDate(iso: string): string {
   const [year, month, day] = iso.split('-').map(Number);
@@ -43,6 +43,7 @@ interface CalculatorSeoFooterProps {
 export function CalculatorSeoFooter({ calculatorSlug }: CalculatorSeoFooterProps) {
   const faqs = calculatorFaqs[calculatorSlug] ?? [];
   const rateKeys = CALCULATOR_RATE_KEYS[calculatorSlug] ?? [];
+  const rateAttribution = servedRateAttribution({ rates: null, rateKeys });
   const lastUpdated = getCalculatorLastUpdated(calculatorSlug);
 
   return (
@@ -105,17 +106,27 @@ export function CalculatorSeoFooter({ calculatorSlug }: CalculatorSeoFooterProps
           Calculations use standard amortization formulas on the inputs you provide. Where
           available, the &ldquo;Show Me the Math&rdquo; section above walks through the exact
           formulas behind your result.
-          {rateKeys.length > 0 && (
+          {rateKeys.length > 0 && rateAttribution && (
             <>
               {' '}Default interest rate{rateKeys.length > 1 ? 's' : ''} (
               {rateKeys
                 .map((key) => `${RATE_LABELS[key]}: ${formatRate(DEFAULT_RATES[key])}`)
                 .join(' · ')}
-              ) {rateKeys.length > 1 ? 'are' : 'is'} based on national averages from the{' '}
-              <MuiLink href={RATE_SOURCE.url} target="_blank" rel="noopener noreferrer">
-                {RATE_SOURCE.name}
-              </MuiLink>
-              , {RATES_AS_OF_LABEL}. Replace defaults with your actual quote for precise results.
+              ) {rateKeys.length > 1 ? 'are' : 'is'}{' '}
+              {rateAttribution.attributesToPmms ? (
+                <>
+                  the{' '}
+                  <MuiLink href={RATE_SOURCE.url} target="_blank" rel="noopener noreferrer">
+                    {RATE_SOURCE.shortName}
+                  </MuiLink>{' '}
+                  figure for the {rateAttribution.weekLabel}
+                </>
+              ) : (
+                <>
+                  {rateAttribution.sourceText}, {rateAttribution.weekLabel}
+                </>
+              )}
+              . Replace defaults with your actual quote for precise results.
             </>
           )}
         </Typography>

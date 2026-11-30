@@ -17,7 +17,7 @@ import { calculateAffordability } from '@/lib/calculators/affordability';
 import { calculateDTI } from '@/lib/calculators/dti';
 import { ClozableBlurb } from '@/components/mui/ClozableBlurb';
 import { guideFaqs } from '@/lib/guides/guideFaqs';
-import { DEFAULT_RATES } from '@/lib/rates/defaultRates';
+import { DEFAULT_RATES, RATES_AS_OF_LABEL } from '@/lib/rates/defaultRates';
 
 const SLUG = 'car-student-loans-house-affordability';
 
@@ -154,8 +154,8 @@ export function CarStudentLoansHouseAffordability() {
 
       <h2>Worked example: $100,000 income, two debt levels</h2>
       <p>
-        Same income and down payment; only non-housing debts change. Rates use Dett&apos;s {RATE}% default (Freddie Mac PMMS,
-        week of October 15, 2026, illustrative).
+        Same income and down payment; only non-housing debts change. Rates use Dett&apos;s {RATE}% default (Freddie Mac PMMS,{' '}
+        {RATES_AS_OF_LABEL}, illustrative).
       </p>
       <Box sx={{ overflowX: 'auto' }}>
         <Box component="table">

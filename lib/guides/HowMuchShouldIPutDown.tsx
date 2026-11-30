@@ -84,9 +84,10 @@ export function HowMuchShouldIPutDown() {
         </Typography>
         <Typography variant="body1" color="text.secondary">
           In the labeled example below, 3% and 5% leave the most cash, and the payment is over the {HOUSING_SHARE_LINE}/
-          {TOTAL_DEBT_SHARE_LINE} planning lines. 20% fits those lines and has no estimated PMI, and the cash left is short
-          of a three-month cushion. {EXAMPLE_SELECTED_PERCENT}% is the option among these four that fits the payment lines
-          and still leaves that cushion. Every dollar on this page is an example.
+          {TOTAL_DEBT_SHARE_LINE} planning lines. {EXAMPLE_SELECTED_PERCENT}% is over the housing line and under the
+          total-debt line, and the cash left covers a three-month cushion. 20% fits those lines and has no estimated
+          PMI, and the cash left is short of a three-month cushion. None of these four meets both the payment lines and
+          that cushion. Every dollar on this page is an example.
         </Typography>
       </Paper>
 
@@ -149,9 +150,9 @@ export function HowMuchShouldIPutDown() {
       <h2>Labeled example: a {formatCurrency(EXAMPLE_HOME_PRICE)} home</h2>
       <p>
         Open <Link href={DOWN_PAYMENT_EXAMPLE_HREF}>this labeled example</Link> in the down payment calculator. The link
-        selects {EXAMPLE_SELECTED_PERCENT}% because that is the row among 3%, 5%, 10%, and 20% that fits both checks
-        below. The calculator still charts 3%, 5%, 10%, 15%, and 20% from the same price. Read the 15% row there before
-        you treat 10% as the only midpoint.
+        selects {EXAMPLE_SELECTED_PERCENT}% as a midpoint. The calculator still charts 3%, 5%, 10%, 15%, and 20% from the
+        same price. In this example, 10% is over the housing line. Read the 15% row there before you treat 10% as the
+        only midpoint.
       </p>
       <ul>
         <li>Example home price: {formatCurrency(EXAMPLE_HOME_PRICE)}</li>
@@ -262,10 +263,11 @@ export function HowMuchShouldIPutDown() {
           <strong>{EXAMPLE_SELECTED_PERCENT}% in this example.</strong> Cash to close is{' '}
           {formatCurrency(row10.cashToClose)} and cash left is {formatCurrency(row10.cashLeft)}. The example payment is{' '}
           {formatCurrency(row10.monthlyHousing)}, including {formatCurrency(row10.monthlyPMI)} of estimated PMI. Housing
-          is {formatShare(row10.housingShare)} of income and the total with other debts is{' '}
-          {formatShare(row10.totalDebtShare)}. Both are within the planning lines. Cash left also covers three months (
+          is {formatShare(row10.housingShare)} of income, over the housing line. The total with other debts is{' '}
+          {formatShare(row10.totalDebtShare)}, within the total-debt line. Cash left covers three months (
           {formatCurrency(row10.threeMonthObligations)}) and six months ({formatCurrency(row10.sixMonthObligations)}) of
-          those illustrated obligations.
+          those illustrated obligations. This page does not treat 10% as the amount to use in the example, because the
+          housing share is over the line.
         </li>
         <li>
           <strong>20% in this example.</strong> The example payment falls to {formatCurrency(row20.monthlyHousing)} and

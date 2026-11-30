@@ -154,8 +154,8 @@ export function HowMuchIsPMI() {
 
       <h2>Worked example (open in the PMI calculator)</h2>
       <p>
-        This scenario uses Dett&apos;s default <strong>6.75%</strong> 30-year rate (calculator default, not a live
-        quote). Change any field in the{' '}
+        This scenario uses an illustrative <strong>6.75%</strong> 30-year rate (not a live quote). Change any field in
+        the{' '}
         <Link href={PMI_CALC_HREF}>pre-filled PMI calculator</Link>:
       </p>
       <Box component="ul">

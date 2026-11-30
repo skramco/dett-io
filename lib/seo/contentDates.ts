@@ -12,30 +12,30 @@
 
 /** Calculator pages: slug -> last meaningful content change (YYYY-MM-DD). */
 export const calculatorLastUpdated: Record<string, string> = {
-  // 2026-10-18: added FAQs, methodology & rate-source disclosures sitewide
-  'mortgage-cost': '2026-10-18',
-  affordability: '2026-10-18',
-  'down-payment': '2026-10-18',
-  'rent-vs-buy': '2026-10-18',
-  refinance: '2026-10-18',
-  'cash-out-refi': '2026-10-18',
-  'recast-vs-refi': '2026-10-18',
-  'loan-timeline': '2026-10-19',
-  payoff: '2026-10-18',
-  'interest-sensitivity': '2026-10-18',
-  amortization: '2026-10-18',
+  // 2026-11-30: PMMS fallback rates and served as-of disclosure (ENG-598)
+  'mortgage-cost': '2026-11-30',
+  affordability: '2026-11-30',
+  'down-payment': '2026-11-30',
+  'rent-vs-buy': '2026-11-30',
+  refinance: '2026-11-30',
+  'cash-out-refi': '2026-11-30',
+  'recast-vs-refi': '2026-11-30',
+  'loan-timeline': '2026-11-30',
+  payoff: '2026-11-30',
+  'interest-sensitivity': '2026-11-30',
+  amortization: '2026-11-30',
   dti: '2026-10-18',
-  'closing-costs': '2026-10-18',
-  pmi: '2026-10-18',
-  fha: '2026-10-18',
-  va: '2026-10-18',
+  'closing-costs': '2026-11-30',
+  pmi: '2026-11-30',
+  fha: '2026-11-30',
+  va: '2026-11-30',
 };
 
 /** Static / index pages: path -> last meaningful content change. */
 export const staticPageLastUpdated: Record<string, string> = {
-  '/': '2026-02-15',
-  '/calculators': '2026-10-18', // calculator index reflects calculator content
-  '/guides': '2026-11-28',
+  '/': '2026-11-30', // homepage hero uses the mortgage-cost default rate
+  '/calculators': '2026-11-30', // calculator index reflects calculator content
+  '/guides': '2026-11-30',
   '/learn': '2026-02-16',
   '/compare': '2026-11-19',
   '/privacy': '2026-10-18',
