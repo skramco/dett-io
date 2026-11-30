@@ -87,6 +87,96 @@ export interface Database {
         }
         Relationships: []
       }
+      lo_profiles: {
+        Row: {
+          id: string
+          created_at: string
+          updated_at: string
+          slug: string
+          full_name: string | null
+          photo_url: string | null
+          tagline: string | null
+          individual_nmls_id: string | null
+          company_legal_name: string | null
+          company_dba: string | null
+          company_nmls_id: string | null
+          address: string | null
+          phone: string | null
+          email: string | null
+          preapproval_url: string | null
+          primary_color: string | null
+          licensed_states: string[]
+          state_disclosures: Json
+          equal_housing_variant: 'opportunity' | 'lender'
+          nmls_manually_verified: boolean
+          owner_user_id: string | null
+        }
+        Insert: {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          slug: string
+          full_name?: string | null
+          photo_url?: string | null
+          tagline?: string | null
+          individual_nmls_id?: string | null
+          company_legal_name?: string | null
+          company_dba?: string | null
+          company_nmls_id?: string | null
+          address?: string | null
+          phone?: string | null
+          email?: string | null
+          preapproval_url?: string | null
+          primary_color?: string | null
+          licensed_states?: string[]
+          state_disclosures?: Json
+          equal_housing_variant: 'opportunity' | 'lender'
+          nmls_manually_verified?: boolean
+          owner_user_id?: string | null
+        }
+        Update: {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          slug?: string
+          full_name?: string | null
+          photo_url?: string | null
+          tagline?: string | null
+          individual_nmls_id?: string | null
+          company_legal_name?: string | null
+          company_dba?: string | null
+          company_nmls_id?: string | null
+          address?: string | null
+          phone?: string | null
+          email?: string | null
+          preapproval_url?: string | null
+          primary_color?: string | null
+          licensed_states?: string[]
+          state_disclosures?: Json
+          equal_housing_variant?: 'opportunity' | 'lender'
+          nmls_manually_verified?: boolean
+          owner_user_id?: string | null
+        }
+        Relationships: []
+      }
+      lo_profile_calculators: {
+        Row: {
+          profile_id: string
+          calculator_slug: string
+          sort_order: number
+        }
+        Insert: {
+          profile_id: string
+          calculator_slug: string
+          sort_order: number
+        }
+        Update: {
+          profile_id?: string
+          calculator_slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

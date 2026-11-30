@@ -160,3 +160,168 @@ CREATE TRIGGER update_calculator_sessions_updated_at
   BEFORE UPDATE ON calculator_sessions
   FOR EACH ROW
   EXECUTE FUNCTION update_updated_at_column();
+
+-- Loan officer profiles for /lo/<slug> (step 1).
+-- Automated NMLS Consumer Access checks, monthly re-checks, and setup-UI
+-- publish gating are step 2. Until then, nmls_manually_verified is set by hand
+-- in the SQL editor. The Next.js app keeps using the anon client only.
+-- Sample rows: lib/supabase/seed-lo-profiles.sql
+CREATE TABLE IF NOT EXISTS lo_profiles (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  -- Lowercase URL slug, unique. Served at /lo/<slug>.
+  slug TEXT NOT NULL,
+  full_name TEXT,
+  photo_url TEXT,
+  tagline TEXT,
+  individual_nmls_id TEXT,
+  company_legal_name TEXT,
+  -- NULL only when the company has no DBA. SQL cannot tell "no DBA" from
+  -- "DBA not entered yet", so this stays nullable and is not a publish check.
+  company_dba TEXT,
+  company_nmls_id TEXT,
+  address TEXT,
+  phone TEXT,
+  email TEXT,
+  preapproval_url TEXT,
+  primary_color TEXT,
+  licensed_states TEXT[] NOT NULL DEFAULT '{}',
+  -- State code -> licensing-line text. Public rows need one non-empty line
+  -- for every code in licensed_states.
+  state_disclosures JSONB NOT NULL DEFAULT '{}',
+  equal_housing_variant TEXT NOT NULL,
+  nmls_manually_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Reserved for step 2 account claiming. Step 1 does not require auth.
+  owner_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  CONSTRAINT lo_profiles_slug_format CHECK (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'),
+  CONSTRAINT lo_profiles_slug_key UNIQUE (slug),
+  CONSTRAINT lo_profiles_equal_housing_variant CHECK (
+    equal_housing_variant IN ('opportunity', 'lender')
+  ),
+  CONSTRAINT lo_profiles_state_disclosures_object CHECK (
+    jsonb_typeof(state_disclosures) = 'object'
+  )
+);
+
+CREATE INDEX IF NOT EXISTS lo_profiles_owner_user_id_idx ON lo_profiles (owner_user_id);
+
+-- Calculators an LO shows, in display order.
+-- calculator_slug must be one of the 16 catalog slugs in lib/embed/catalog.ts
+-- (EMBED_CALCULATOR_SLUGS). Keep this CHECK in sync with that list.
+-- Application-level check: isCatalogCalculatorSlug() in lib/lo/profile.ts.
+-- Affordability is locked to sort_order 0. It is required for a public page;
+-- that requirement is lo_profile_is_publishable() below and
+-- isLoProfilePublishable() in lib/lo/profile.ts (draft rows may omit it).
+CREATE TABLE IF NOT EXISTS lo_profile_calculators (
+  profile_id UUID NOT NULL REFERENCES lo_profiles(id) ON DELETE CASCADE,
+  calculator_slug TEXT NOT NULL,
+  sort_order INTEGER NOT NULL,
+  CONSTRAINT lo_profile_calculators_pkey PRIMARY KEY (profile_id, calculator_slug),
+  CONSTRAINT lo_profile_calculators_sort_order_key UNIQUE (profile_id, sort_order),
+  CONSTRAINT lo_profile_calculators_known_slug CHECK (
+    calculator_slug IN (
+      'mortgage-cost',
+      'affordability',
+      'down-payment',
+      'rent-vs-buy',
+      'refinance',
+      'cash-out-refi',
+      'recast-vs-refi',
+      'loan-timeline',
+      'payoff',
+      'interest-sensitivity',
+      'amortization',
+      'dti',
+      'closing-costs',
+      'pmi',
+      'fha',
+      'va'
+    )
+  ),
+  CONSTRAINT lo_profile_calculators_affordability_first CHECK (
+    (calculator_slug = 'affordability' AND sort_order = 0)
+    OR (calculator_slug <> 'affordability' AND sort_order > 0)
+  )
+);
+
+-- True only when /lo/<slug> may show this profile.
+-- Reads as the function owner so the policies below can call it without
+-- recursing through RLS. Names are schema-qualified; search_path lists public
+-- before pg_temp so a caller temp table cannot shadow these tables.
+CREATE OR REPLACE FUNCTION lo_profile_is_publishable(target_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.lo_profiles AS p
+    WHERE p.id = target_id
+      AND p.nmls_manually_verified IS TRUE
+      AND btrim(coalesce(p.full_name, '')) <> ''
+      AND btrim(coalesce(p.individual_nmls_id, '')) <> ''
+      AND btrim(coalesce(p.company_legal_name, '')) <> ''
+      AND btrim(coalesce(p.company_nmls_id, '')) <> ''
+      AND btrim(coalesce(p.address, '')) <> ''
+      AND btrim(coalesce(p.phone, '')) <> ''
+      AND cardinality(p.licensed_states) > 0
+      AND cardinality(p.licensed_states) = (
+        SELECT count(DISTINCT state_code)
+        FROM unnest(p.licensed_states) AS licensed(state_code)
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM unnest(p.licensed_states) AS licensed(state_code)
+        WHERE licensed.state_code !~ '^[A-Z]{2}$'
+          OR jsonb_typeof(p.state_disclosures -> licensed.state_code) IS DISTINCT FROM 'string'
+          OR btrim(coalesce(p.state_disclosures ->> licensed.state_code, '')) = ''
+      )
+      AND EXISTS (
+        SELECT 1
+        FROM public.lo_profile_calculators AS c
+        WHERE c.profile_id = p.id
+          AND c.calculator_slug = 'affordability'
+          AND c.sort_order = 0
+      )
+  );
+$$;
+
+ALTER TABLE lo_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lo_profile_calculators ENABLE ROW LEVEL SECURITY;
+
+-- RLS is not forced. The SQL editor (table owner) and service_role (BYPASSRLS)
+-- can write and can read unpublished rows. anon and authenticated cannot.
+DROP POLICY IF EXISTS "Allow anon read publishable lo profiles" ON lo_profiles;
+CREATE POLICY "Allow anon read publishable lo profiles"
+  ON lo_profiles
+  FOR SELECT
+  TO anon, authenticated
+  USING (lo_profile_is_publishable(id));
+
+DROP POLICY IF EXISTS "Allow anon read publishable lo profile calculators" ON lo_profile_calculators;
+CREATE POLICY "Allow anon read publishable lo profile calculators"
+  ON lo_profile_calculators
+  FOR SELECT
+  TO anon, authenticated
+  USING (lo_profile_is_publishable(profile_id));
+
+-- No INSERT, UPDATE, or DELETE policies. Strip write privileges too, in case
+-- default grants on public tables include them.
+REVOKE ALL ON TABLE lo_profiles FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE lo_profiles TO anon, authenticated;
+REVOKE ALL ON TABLE lo_profile_calculators FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE lo_profile_calculators TO anon, authenticated;
+GRANT ALL ON TABLE lo_profiles TO service_role;
+GRANT ALL ON TABLE lo_profile_calculators TO service_role;
+
+REVOKE ALL ON FUNCTION lo_profile_is_publishable(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_profile_is_publishable(UUID) TO anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS update_lo_profiles_updated_at ON lo_profiles;
+CREATE TRIGGER update_lo_profiles_updated_at
+  BEFORE UPDATE ON lo_profiles
+  FOR EACH ROW
+  EXECUTE FUNCTION update_updated_at_column();
