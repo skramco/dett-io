@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { LoSetup } from '@/components/lo/LoSetup';
+import { LoFlowFrame } from '@/components/lo/editor/LoFlowFrame';
 import { getLoSessionUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -22,5 +23,9 @@ export default async function LoClaimPage() {
   if (error) throw new Error(error.message);
   if (data) redirect('/lo/edit');
 
-  return <LoSetup />;
+  return (
+    <LoFlowFrame>
+      <LoSetup />
+    </LoFlowFrame>
+  );
 }

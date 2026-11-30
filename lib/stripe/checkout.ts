@@ -86,3 +86,27 @@ export async function startLoCheckout(input: {
   }
   return { status: 200, body: { ok: true, url: session.url } };
 }
+
+const CHECKOUT_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const CHECKOUT_SECRET = /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]+\b/g;
+
+/**
+ * Fields safe to log from a Stripe error or a Supabase profile-lookup error.
+ * Omits headers, request params, and the raw error object.
+ */
+export function checkoutErrorLogFields(error: unknown): {
+  type: string | null;
+  code: string | null;
+  statusCode: number | null;
+  message: string;
+} {
+  const record = typeof error === 'object' && error !== null ? (error as Record<string, unknown>) : null;
+  const raw = typeof record?.message === 'string' && record.message.trim() ? record.message.trim() : 'checkout failed';
+  const message = raw.replace(CHECKOUT_EMAIL, '[redacted]').replace(CHECKOUT_SECRET, '[redacted]').slice(0, 300);
+  return {
+    type: typeof record?.type === 'string' ? record.type : null,
+    code: typeof record?.code === 'string' ? record.code : null,
+    statusCode: typeof record?.statusCode === 'number' ? record.statusCode : null,
+    message,
+  };
+}

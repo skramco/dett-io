@@ -72,15 +72,16 @@ function hashFromLocation(locationKey: string): string {
 
 /**
  * Calculator switcher for one loan officer.
- * ENG-599 did not ship a preview mode, so the setup hint is omitted.
- * Visitors never see reorder instructions.
+ * editorHint is the loan officer preview only. Visitors never see reorder instructions.
  */
 export function LoCalculatorWorkspace({
   picks,
   initialSlug = null,
+  editorHint = false,
 }: {
   picks: readonly LoPickInput[];
   initialSlug?: string | null;
+  editorHint?: boolean;
 }) {
   const calculators = useMemo(() => toNavCalculators(picks), [picks]);
   const slugs = useMemo(() => calculators.map((calculator) => calculator.slug), [calculators]);
@@ -130,6 +131,19 @@ export function LoCalculatorWorkspace({
   return (
     <Box data-lo-calculator-workspace="" data-active-calculator={model.activeSlug}>
       <LoCalculatorNav model={model} onSelect={selectCalculator} />
+      {editorHint && model.showMore ? (
+        <Box sx={{ mt: 1.5, fontSize: 13, color: 'text.secondary' }}>
+          <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+            Your first 4 picks show as tabs, with Affordability always first. The other {model.desktopMoreCount} go
+            under More calculators. Reorder in Calculators to choose which 4 show.
+          </Box>
+          <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+            Your first 4 picks show as tabs, with Affordability always first. The other {model.desktopMoreCount} go
+            under More calculators. Reorder in Calculators to choose which 4 show. On a phone, only Affordability and
+            the active calculator show.
+          </Box>
+        </Box>
+      ) : null}
       <Box role="tabpanel" id="lo-calculator-panel" aria-label={active?.name ?? 'Calculator'}>
         {resolved ? <LoActiveCalculator slug={model.activeSlug} /> : null}
       </Box>

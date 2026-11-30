@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { loAuthRedirectOrigin } from '@/lib/lo/auth/redirectOrigin';
-import { startLoCheckout } from '@/lib/stripe/checkout';
+import { checkoutErrorLogFields, startLoCheckout } from '@/lib/stripe/checkout';
 import { getStripe } from '@/lib/stripe/client';
 import { readStripePriceId, stripeCheckoutConfigured } from '@/lib/stripe/env';
 import { getLoSessionUser } from '@/lib/supabase/server';
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
       .select('id, email, nmls_manually_verified, billing_exempt, subscription_status')
       .eq('owner_user_id', session.user.id)
       .maybeSingle();
-    if (error) throw new Error('profile lookup failed');
+    if (error) throw error;
 
     let customerId: string | null = null;
     if (profile) {
@@ -58,7 +58,10 @@ export async function POST(request: Request) {
       },
     });
     return NextResponse.json(result.body, { status: result.status });
-  } catch {
+  } catch (failure) {
+    // Profile lookup and Stripe failures both land here. Log type, code,
+    // status, and message only — never the key, headers, params, or email.
+    console.error('[stripe-checkout]', checkoutErrorLogFields(failure));
     return NextResponse.json({ ok: false, error: UNAVAILABLE }, { status: 503 });
   }
 }

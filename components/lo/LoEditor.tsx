@@ -1,55 +1,115 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
-import {
-  Box,
-  Button,
-  Checkbox,
-  Container,
-  FormControlLabel,
-  MenuItem,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { getContrastRatio } from '@mui/material/styles';
+import { Box, TextField, Typography } from '@mui/material';
+import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { LoCalculatorPicker } from '@/components/lo/LoCalculatorPicker';
-import { NmlsVerifyBadge } from '@/components/lo/NmlsVerifyBadge';
-import type { LoDraftProfile } from '@/lib/lo/auth/slugClaim';
+import { LicensingFields } from '@/components/lo/editor/LicensingFields';
+import { LoLivePreview } from '@/components/lo/editor/LoLivePreview';
+import { LoTopBar } from '@/components/lo/editor/LoTopBar';
+import { PlanStep } from '@/components/lo/editor/PlanStep';
 import {
+  EditorCard,
+  FieldHelp,
+  FieldLabel,
+  FlowButton,
+  LoLegalLine,
+  Note,
+  editorColors,
+  editorInputSx,
+} from '@/components/lo/editor/ui';
+import type { LoDraftProfile } from '@/lib/lo/auth/slugClaim';
+import { LO_PREVIEW_MESSAGE, type LoPreviewFrameMessage } from '@/lib/lo/previewFrame';
+import {
+  applyLicensingLineTemplate,
+  canDraftLicensingLines,
   editorFormFromProfile,
   editorFormToBody,
   editorPicksForForm,
+  editorPreviewProfile,
+  fillEmptyStateDisclosures,
+  normalizeNmlsId,
+  preapprovalLinkState,
   publishFieldsFromEditor,
+  selectAllLicenseStates,
+  withLicensedStates,
   type LoEditorForm,
 } from '@/lib/lo/editor';
+import { suggestCalculatorAddon, type BillingPeriod, type CalculatorAddon } from '@/lib/lo/editorPlan';
 import {
   isLoProfileReadyToPublish,
   loProfilePublishChecklist,
   loSubscriptionAllowsPublish,
   type LoCalculatorPick,
 } from '@/lib/lo/profile';
-import { US_LICENSE_STATES } from '@/lib/lo/states';
-import { BRAND_WHITE, brandColorTokens, parseBrandHex } from '@/lib/theme/contrast';
+import { leadConsentText, leadOptInLabel } from '@/lib/lo/share';
+import { US_LICENSE_STATE_CODES, US_LICENSE_STATES } from '@/lib/lo/states';
+import { BRAND_INK, BRAND_WHITE, MIN_TEXT_CONTRAST, brandColorTokens, parseBrandHex } from '@/lib/theme/contrast';
 import { createLoBrowserClient } from '@/lib/supabase/browser';
 
 const UNAVAILABLE = 'That request did not finish. Try again shortly.';
+const SWATCHES = [
+  ['Teal', '#0F7C80'],
+  ['Plum', '#7A3E8E'],
+  ['Navy', '#1F3A68'],
+  ['Forest', '#2E6B3F'],
+  ['Coral', '#E4572E'],
+  ['Gold', '#F2B705'],
+] as const;
+
+export const EDITOR_STEPS = [
+  { id: 'profile', label: 'Profile', hint: 'Name, photo, licensing' },
+  { id: 'branding', label: 'Branding', hint: 'One brand color' },
+  { id: 'calculators', label: 'Calculators', hint: 'Tabs borrowers see' },
+  { id: 'leads', label: 'Lead settings', hint: 'Apply link and email' },
+  { id: 'plan', label: 'Plan', hint: 'Sample prices' },
+  { id: 'preview', label: 'Preview & publish', hint: 'Borrower view' },
+] as const;
+
+export type EditorStep = (typeof EDITOR_STEPS)[number]['id'];
+
+const PROFILE_CHECKS = [
+  'nmls',
+  'full_name',
+  'individual_nmls_id',
+  'company_legal_name',
+  'company_nmls_id',
+  'address',
+  'phone',
+  'states',
+  'disclosures',
+];
+
+function isEditorStep(value: string): value is EditorStep {
+  return EDITOR_STEPS.some((step) => step.id === value);
+}
 
 export function LoEditor({
   initialProfile,
   initialPicks,
   checkoutAvailable,
   checkoutNotice,
+  initialStep = 'profile',
 }: {
   initialProfile: LoDraftProfile;
   initialPicks: LoCalculatorPick[];
   checkoutAvailable: boolean;
   checkoutNotice: 'success' | 'cancel' | null;
+  initialStep?: EditorStep;
 }) {
   const [profile, setProfile] = useState(initialProfile);
   const [form, setForm] = useState(() => editorFormFromProfile(initialProfile, initialPicks));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [step, setStep] = useState<EditorStep>(initialStep);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mobilePreview, setMobilePreview] = useState(false);
+  const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
+  const [billing, setBilling] = useState<BillingPeriod>('monthly');
+  const [addon, setAddon] = useState<CalculatorAddon>(() => suggestCalculatorAddon(initialPicks.length));
+  const [removeBranding, setRemoveBranding] = useState(false);
+  const [autoTopUp, setAutoTopUp] = useState(true);
 
   const picks = useMemo(() => editorPicksForForm(form), [form]);
   const fields = useMemo(
@@ -68,7 +128,51 @@ export function LoEditor({
   const tokens = brandColorTokens(form.primary_color || null);
   const colorInvalid = form.primary_color.trim() !== '' && parseBrandHex(form.primary_color) === null;
   const textAdjusted = tokens.text.toLowerCase() !== tokens.color.toLowerCase();
-  const extraStates = form.licensed_states.filter((code) => !US_LICENSE_STATES.some((state) => state.code === code));
+  const extraStates = form.licensed_states.filter((code) => !US_LICENSE_STATE_CODES.has(code));
+  const knownSelected = useMemo(
+    () =>
+      form.licensed_states.flatMap((code) => {
+        const state = US_LICENSE_STATES.find((item) => item.code === code);
+        return state ? [state] : [];
+      }),
+    [form.licensed_states],
+  );
+  const draftReady = canDraftLicensingLines(form);
+  const individualNmls = normalizeNmlsId(form.individual_nmls_id);
+  const companyNmls = normalizeNmlsId(form.company_nmls_id);
+  const applyState = preapprovalLinkState(form.preapproval_url);
+  const stepIndex = EDITOR_STEPS.findIndex((item) => item.id === step);
+  const pageLabel = form.full_name.trim() ? `${form.full_name.trim()}'s page` : profile.slug;
+  const publishDisabled = pending || !ready || profile.published;
+  const previewMessage: LoPreviewFrameMessage = {
+    type: LO_PREVIEW_MESSAGE,
+    slug: profile.slug,
+    profile: editorPreviewProfile(form, profile),
+    picks: picks.map((pick) => ({ slug: pick.calculator_slug, sortOrder: pick.sort_order })),
+    showDraftBanner: !profile.published,
+  };
+  const showAside = step === 'profile' || step === 'branding' || step === 'calculators' || step === 'leads' || step === 'preview';
+
+  useEffect(() => {
+    const fromHash = window.location.hash.replace('#', '');
+    if (isEditorStep(fromHash)) setStep(fromHash);
+    function onHash() {
+      const next = window.location.hash.replace('#', '');
+      if (isEditorStep(next)) setStep(next);
+    }
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  function go(next: EditorStep) {
+    setStep(next);
+    setMenuOpen(false);
+    setMobilePreview(false);
+    if (typeof window !== 'undefined') {
+      const url = `${window.location.pathname}${window.location.search}#${next}`;
+      window.history.replaceState(null, '', url);
+    }
+  }
 
   function setField<Key extends keyof LoEditorForm>(key: Key, value: LoEditorForm[Key]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -80,15 +184,30 @@ export function LoEditor({
       const licensed_states = has
         ? current.licensed_states.filter((item) => item !== code)
         : [...current.licensed_states, code];
-      return { ...current, licensed_states };
+      return withLicensedStates(current, licensed_states);
     });
   }
 
-  function setDisclosure(code: string, value: string) {
-    setForm((current) => ({
-      ...current,
-      state_disclosures: { ...current.state_disclosures, [code]: value },
-    }));
+  function setKnownStates(selected: readonly { code: string }[]) {
+    setForm((current) => {
+      const selectedSet = new Set(selected.map((state) => state.code));
+      const kept = current.licensed_states.filter((code) => !US_LICENSE_STATE_CODES.has(code) || selectedSet.has(code));
+      const added = selected.map((state) => state.code).filter((code) => !kept.includes(code));
+      return withLicensedStates(current, [...kept, ...added]);
+    });
+  }
+
+  function checkMet(id: string) {
+    return checks.find((item) => item.id === id)?.met === true;
+  }
+
+  function stepDone(id: EditorStep) {
+    if (id === 'profile') return PROFILE_CHECKS.every(checkMet);
+    if (id === 'branding') return !colorInvalid;
+    if (id === 'calculators') return checkMet('affordability');
+    if (id === 'leads') return applyState !== 'bad';
+    if (id === 'plan') return checkMet('subscription');
+    return profile.published && ready;
   }
 
   async function saveDraft(): Promise<boolean> {
@@ -113,11 +232,7 @@ export function LoEditor({
       }
       setProfile(body.profile);
       setForm(editorFormFromProfile(body.profile, body.picks ?? picks));
-      setSaved(
-        body.profile.published
-          ? 'Draft saved.'
-          : 'Draft saved. Visitors still see a not-found page.',
-      );
+      setSaved(body.profile.published ? 'Draft saved.' : 'Draft saved. Visitors still see a not-found page.');
       return true;
     } catch {
       setError(UNAVAILABLE);
@@ -127,9 +242,10 @@ export function LoEditor({
     }
   }
 
-  async function onSave(event: FormEvent) {
-    event.preventDefault();
-    await saveDraft();
+  async function continueNext() {
+    const didSave = await saveDraft();
+    if (!didSave) return;
+    if (stepIndex < EDITOR_STEPS.length - 1) go(EDITOR_STEPS[stepIndex + 1].id);
   }
 
   async function setPublished(published: boolean) {
@@ -189,300 +305,748 @@ export function LoEditor({
     window.location.assign('/lo/start');
   }
 
+  async function uploadAsset(kind: 'photo' | 'logo', file: File) {
+    setError(null);
+    setPending(true);
+    try {
+      const body = new FormData();
+      body.set('kind', kind);
+      body.set('file', file);
+      const response = await fetch('/api/lo/assets', { method: 'POST', body });
+      const payload = (await response.json()) as { ok?: boolean; url?: string; error?: string };
+      if (!response.ok || !payload.ok || !payload.url) {
+        setError(payload.error ?? UNAVAILABLE);
+        return;
+      }
+      setField(kind === 'photo' ? 'photo_url' : 'logo_url', payload.url);
+      setSaved(kind === 'photo' ? 'Photo saved.' : 'Logo saved.');
+    } catch {
+      setError(UNAVAILABLE);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function removeAsset(kind: 'photo' | 'logo') {
+    setError(null);
+    setPending(true);
+    try {
+      const response = await fetch('/api/lo/assets', {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ kind }),
+      });
+      const payload = (await response.json()) as { ok?: boolean; error?: string };
+      if (!response.ok || !payload.ok) {
+        setError(payload.error ?? UNAVAILABLE);
+        return;
+      }
+      setField(kind === 'photo' ? 'photo_url' : 'logo_url', '');
+      setSaved(kind === 'photo' ? 'Photo removed.' : 'Logo removed.');
+    } catch {
+      setError(UNAVAILABLE);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function onAssetFile(kind: 'photo' | 'logo', event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    void uploadAsset(kind, file);
+  }
+
+  function applyTemplateToAll() {
+    const confirmed = window.confirm(
+      'Replace the licensing line for every selected state with the draft from your name and NMLS fields? This overwrites lines you already wrote. Review each line before you publish. Dett.io does not verify or certify the wording.',
+    );
+    if (!confirmed) return;
+    setForm((current) => ({ ...current, state_disclosures: applyLicensingLineTemplate(current) }));
+  }
+
+  const onRatio = getContrastRatio(tokens.color, tokens.on);
+  const textRatio = getContrastRatio(tokens.text, BRAND_WHITE);
+  const onPass = onRatio >= MIN_TEXT_CONTRAST;
+  const textPass = textRatio >= MIN_TEXT_CONTRAST;
+
   return (
-    <Container maxWidth="md" sx={{ py: { xs: 6, md: 8 } }}>
-      <Stack spacing={4} component="form" onSubmit={onSave}>
-        <Stack spacing={1.5}>
-          <Typography variant="h1" sx={{ fontSize: { xs: 32, md: 40 } }}>
-            Edit your page
-          </Typography>
-          <Typography color="text.secondary">
-            dett.io/lo/{profile.slug}. Save a draft at any time. Visitors see a not-found page until you publish.
-            Calculator results are estimates, not a loan offer or a commitment to lend.
-          </Typography>
-          <NmlsVerifyBadge verified={profile.nmls_manually_verified} />
-          <Typography variant="body2" color="text.secondary">
-            {profile.nmls_manually_verified
-              ? 'NMLS review is complete. You can publish when the checklist is done.'
-              : 'NMLS review is pending. A reviewer checks NMLS Consumer Access, then marks the record verified. You cannot mark it verified yourself.'}
-          </Typography>
-        </Stack>
-
-        <Stack spacing={1}>
-          <Typography variant="subtitle1" component="h2">
-            Publish checklist
-          </Typography>
-          <Stack id="publish-checklist" component="ul" spacing={0.5} sx={{ pl: 2.5, m: 0 }}>
-            {checks.map((item) => (
-              <Typography key={item.id} component="li" variant="body2">
-                {item.met ? 'Done' : 'Needed'}: {item.label}
-              </Typography>
-            ))}
-          </Stack>
-          {profile.published && !subscriptionActive ? (
-            <Typography variant="body2">
-              The subscription is not active, so visitors see a not-found page. Your preview still works.
-            </Typography>
-          ) : null}
-          {profile.published && subscriptionActive && !ready ? (
-            <Typography variant="body2">
-              The checklist is incomplete. After you save, visitors see a not-found page until it is complete.
-            </Typography>
-          ) : null}
-          {profile.published && ready ? (
-            <Typography variant="body2">Your page is public at dett.io/lo/{profile.slug}.</Typography>
-          ) : null}
-        </Stack>
-
-        <Stack spacing={2}>
-          <Typography variant="subtitle1" component="h2">
-            Profile
-          </Typography>
-          <TextField label="Name" value={form.full_name} onChange={(event) => setField('full_name', event.target.value)} fullWidth />
-          <TextField label="Tagline" value={form.tagline} onChange={(event) => setField('tagline', event.target.value)} fullWidth />
-          <TextField
-            label="Photo link"
-            value={form.photo_url}
-            onChange={(event) => setField('photo_url', event.target.value)}
-            helperText="Optional http or https link. Leave blank to show initials."
-            fullWidth
-          />
-          <TextField
-            label="Individual NMLS ID"
-            value={form.individual_nmls_id}
-            onChange={(event) => setField('individual_nmls_id', event.target.value)}
-            helperText="Digits only."
-            fullWidth
-          />
-          <TextField
-            label="Company legal name"
-            value={form.company_legal_name}
-            onChange={(event) => setField('company_legal_name', event.target.value)}
-            fullWidth
-          />
-          <TextField
-            label="DBA"
-            value={form.company_dba}
-            onChange={(event) => setField('company_dba', event.target.value)}
-            helperText="Leave blank when the company has no DBA."
-            fullWidth
-          />
-          <TextField
-            label="Company NMLS ID"
-            value={form.company_nmls_id}
-            onChange={(event) => setField('company_nmls_id', event.target.value)}
-            helperText="Digits only."
-            fullWidth
-          />
-          <TextField
-            label="Address"
-            value={form.address}
-            onChange={(event) => setField('address', event.target.value)}
-            multiline
-            minRows={2}
-            fullWidth
-          />
-          <TextField label="Phone" value={form.phone} onChange={(event) => setField('phone', event.target.value)} fullWidth />
-          <TextField
-            label="Public email"
-            type="email"
-            value={form.email}
-            onChange={(event) => setField('email', event.target.value)}
-            fullWidth
-          />
-          <TextField
-            label="Application link"
-            value={form.preapproval_url}
-            onChange={(event) => setField('preapproval_url', event.target.value)}
-            helperText="Optional link to your company's application page. It opens in a new tab."
-            fullWidth
-          />
-          <TextField
-            select
-            label="Equal housing label"
-            value={form.equal_housing_variant}
-            onChange={(event) => setField('equal_housing_variant', event.target.value === 'lender' ? 'lender' : 'opportunity')}
-            fullWidth
-          >
-            <MenuItem value="opportunity">Equal Housing Opportunity</MenuItem>
-            <MenuItem value="lender">Equal Housing Lender</MenuItem>
-          </TextField>
-        </Stack>
-
-        <Stack spacing={1.5}>
-          <Typography variant="subtitle1" component="h2">
-            Licensed states
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Choose each state where you are licensed, and add the licensing line you want shown for that state.
-          </Typography>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr' },
-              maxHeight: 280,
-              overflow: 'auto',
-              border: '1px solid',
-              borderColor: 'divider',
-              borderRadius: 2,
-              px: 1,
-              py: 0.5,
-            }}
-          >
-            {US_LICENSE_STATES.map((state) => (
-              <FormControlLabel
-                key={state.code}
-                control={
-                  <Checkbox
-                    checked={form.licensed_states.includes(state.code)}
-                    onChange={() => toggleState(state.code)}
-                  />
-                }
-                label={state.name}
-              />
-            ))}
+    <Box sx={{ minHeight: '100vh', bgcolor: editorColors.bg, color: editorColors.ink, overflowX: 'hidden' }}>
+      <LoTopBar
+        pageLabel={pageLabel}
+        pill={{ text: profile.published ? 'Published' : 'Draft', tone: profile.published ? 'published' : 'draft' }}
+        actions={
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+            <FlowButton kind="secondary" size="sm" href={`/lo/${profile.slug}`} target="_blank" rel="noopener noreferrer" sx={{ '@media (max-width:860px)': { display: 'none' } }}>
+              Preview
+            </FlowButton>
+            <FlowButton kind="secondary" size="sm" type="button" disabled={pending} onClick={() => void saveDraft()} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+              Save draft
+            </FlowButton>
+            {profile.published ? (
+              <FlowButton kind="secondary" size="sm" type="button" disabled={pending} onClick={() => void setPublished(false)}>
+                Unpublish
+              </FlowButton>
+            ) : (
+              <FlowButton kind="primary" size="sm" type="button" disabled={publishDisabled} aria-describedby={step === 'preview' ? 'publish-checklist' : undefined} onClick={() => void setPublished(true)}>
+                Publish
+              </FlowButton>
+            )}
           </Box>
-          {extraStates.map((code) => (
-            <FormControlLabel
-              key={code}
-              control={<Checkbox checked onChange={() => toggleState(code)} />}
-              label={code}
-            />
-          ))}
-          {form.licensed_states.map((code) => {
-            const name = US_LICENSE_STATES.find((state) => state.code === code)?.name ?? code;
+        }
+      />
+      <Box
+        sx={{
+          display: 'none',
+          '@media (max-width:860px)': {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            position: 'sticky',
+            top: 56,
+            zIndex: 28,
+            bgcolor: '#fff',
+            borderBottom: `1px solid ${editorColors.line}`,
+            px: 2,
+            py: 1,
+            fontWeight: 700,
+            fontSize: 14,
+          },
+        }}
+      >
+        <span>
+          Step {stepIndex + 1} of {EDITOR_STEPS.length} · {EDITOR_STEPS[stepIndex].label}
+        </span>
+        <FlowButton kind="secondary" size="sm" type="button" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+          Menu
+        </FlowButton>
+        <Box sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, bgcolor: editorColors.line }}>
+          <Box sx={{ height: '100%', width: `${((stepIndex + 1) / EDITOR_STEPS.length) * 100}%`, bgcolor: editorColors.blue }} />
+        </Box>
+      </Box>
+
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: '272px minmax(0, 1fr)',
+          minHeight: 'calc(100vh - 64px)',
+          '@media (max-width:860px)': { gridTemplateColumns: 'minmax(0, 1fr)' },
+        }}
+      >
+        <Box
+          component="nav"
+          aria-label="Setup steps"
+          sx={{
+            bgcolor: '#fff',
+            borderRight: `1px solid ${editorColors.line}`,
+            p: '20px 14px',
+            position: 'sticky',
+            top: 64,
+            alignSelf: 'start',
+            height: 'calc(100vh - 64px)',
+            '@media (max-width:860px)': {
+              display: menuOpen ? 'block' : 'none',
+              position: 'fixed',
+              top: 98,
+              left: 0,
+              right: 0,
+              zIndex: 25,
+              height: 'auto',
+              borderBottom: `1px solid ${editorColors.line}`,
+              boxShadow: '0 8px 24px rgba(11,13,18,.08)',
+            },
+          }}
+        >
+          <Box component="h2" sx={{ fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase', color: editorColors.muted, m: '0 10px 10px', fontWeight: 700 }}>
+            Set up your page
+          </Box>
+          {EDITOR_STEPS.map((item, index) => {
+            const current = item.id === step;
+            const done = stepDone(item.id) && !current;
             return (
-              <TextField
-                key={code}
-                label={`${name} licensing line`}
-                value={form.state_disclosures[code] ?? ''}
-                onChange={(event) => setDisclosure(code, event.target.value)}
-                multiline
-                minRows={2}
-                fullWidth
-              />
+              <Box
+                component="button"
+                type="button"
+                key={item.id}
+                aria-current={current ? 'step' : undefined}
+                onClick={() => go(item.id)}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  width: '100%',
+                  textAlign: 'left',
+                  border: 0,
+                  borderRadius: '12px',
+                  p: '9px 10px',
+                  cursor: 'pointer',
+                  font: 'inherit',
+                  color: editorColors.ink2,
+                  bgcolor: current ? editorColors.blueTint : 'transparent',
+                  mb: 0.5,
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '10px',
+                    display: 'grid',
+                    placeItems: 'center',
+                    flex: 'none',
+                    fontWeight: 700,
+                    bgcolor: current ? editorColors.blue : done ? editorColors.okBg : '#F0F2F6',
+                    color: current ? '#fff' : done ? editorColors.ok : editorColors.muted,
+                  }}
+                >
+                  {done ? '✓' : index + 1}
+                </Box>
+                <Box>
+                  <Box sx={{ fontWeight: 600, fontSize: 14.5, color: current ? editorColors.blue : editorColors.ink2 }}>{item.label}</Box>
+                  <Box sx={{ fontSize: 12, color: editorColors.muted }}>{current ? 'Current' : done ? 'Done' : 'To do'}</Box>
+                </Box>
+              </Box>
             );
           })}
-        </Stack>
+          <FlowButton kind="text" size="sm" type="button" onClick={() => void signOut()} sx={{ mt: 1 }}>
+            Sign out
+          </FlowButton>
+        </Box>
 
-        <Stack spacing={1.5}>
-          <Typography variant="subtitle1" component="h2">
-            Brand color
-          </Typography>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+        <Box component="main" sx={{ p: { xs: '18px 14px 0', sm: '28px 32px 0' }, minWidth: 0 }}>
+          <Box sx={{ maxWidth: 1120, mx: 'auto' }}>
+            {saved ? <Note tone="ok">{saved}</Note> : null}
+            {error ? (
+              <Box role="alert" sx={{ color: editorColors.bad, fontWeight: 600, mb: 2 }}>
+                {error}
+              </Box>
+            ) : null}
+
             <Box
-              component="input"
-              type="color"
-              aria-label="Brand color picker"
-              value={tokens.color}
-              onChange={(event) => setField('primary_color', event.target.value)}
-              sx={{ width: 56, height: 40, p: 0, border: '1px solid', borderColor: 'divider', bgcolor: 'transparent' }}
-            />
-            <TextField
-              label="Hex color"
-              value={form.primary_color}
-              onChange={(event) => setField('primary_color', event.target.value)}
-              helperText={colorInvalid ? 'Enter a hex color, or leave it blank.' : 'Leave blank to use the default blue.'}
-              error={colorInvalid}
-              fullWidth
-            />
-          </Stack>
-          <Box sx={{ bgcolor: tokens.color, color: tokens.on, px: 2, py: 1.5, borderRadius: 2 }}>
-            <Typography sx={{ color: 'inherit', fontWeight: 700 }}>Button text</Typography>
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: showAside ? { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 400px' } : 'minmax(0, 1fr)',
+                gap: 3.5,
+                alignItems: 'start',
+              }}
+            >
+            <Box sx={{ minWidth: 0 }}>
+            {showAside && step !== 'preview' ? (
+              <FlowButton kind="secondary" size="sm" type="button" onClick={() => setMobilePreview((open) => !open)} sx={{ mb: 1.5, display: 'none', '@media (max-width:640px)': { display: 'inline-flex' } }}>
+                Preview
+              </FlowButton>
+            ) : null}
+
+            {step === 'profile' ? (
+              <ProfileStep
+                form={form}
+                setField={setField}
+                pending={pending}
+                onAssetFile={onAssetFile}
+                removeAsset={removeAsset}
+                verified={profile.nmls_manually_verified}
+                knownSelected={knownSelected}
+                extraStates={extraStates}
+                draftReady={draftReady}
+                individualNmls={individualNmls}
+                companyNmls={companyNmls}
+                onKnownStates={setKnownStates}
+                onToggleState={toggleState}
+                onSelectAll={() => setForm((current) => withLicensedStates(current, selectAllLicenseStates(current.licensed_states)))}
+                onClear={() => setForm((current) => withLicensedStates(current, []))}
+                onFillEmpty={() => setForm((current) => ({ ...current, state_disclosures: fillEmptyStateDisclosures(current) }))}
+                onApplyAll={applyTemplateToAll}
+                onDisclosure={(code, value) =>
+                  setForm((current) => ({ ...current, state_disclosures: { ...current.state_disclosures, [code]: value } }))
+                }
+              />
+            ) : null}
+
+            {step === 'branding' ? (
+              <Box>
+                <StepHeading title="Branding" sub="Pick one color. We handle readable text and the rest of the palette for you." />
+                <EditorCard title="Brand color" sub="Used for buttons, the result card, and highlights on your page.">
+                  <Box role="group" aria-label="Color swatches" sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap', mb: 1.75 }}>
+                    {SWATCHES.map(([name, hex]) => {
+                      const selected = tokens.color.toLowerCase() === hex.toLowerCase() && parseBrandHex(form.primary_color) !== null;
+                      return (
+                        <Box
+                          component="button"
+                          type="button"
+                          key={hex}
+                          aria-label={`${name} ${hex}`}
+                          aria-pressed={selected}
+                          onClick={() => setField('primary_color', hex)}
+                          sx={{
+                            width: 48,
+                            height: 48,
+                            borderRadius: '50%',
+                            border: '3px solid #fff',
+                            boxShadow: selected ? `0 0 0 3px ${editorColors.blue}` : `0 0 0 1px ${editorColors.line}`,
+                            bgcolor: hex,
+                            cursor: 'pointer',
+                            color: getContrastRatio(hex, BRAND_WHITE) >= getContrastRatio(hex, BRAND_INK) ? '#fff' : BRAND_INK,
+                            fontWeight: 800,
+                          }}
+                        >
+                          {selected ? '✓' : ''}
+                        </Box>
+                      );
+                    })}
+                  </Box>
+                  <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                    <Box sx={{ flex: 1, maxWidth: 220 }}>
+                      <FieldLabel htmlFor="brand-hex">Hex color</FieldLabel>
+                      <Box
+                        component="input"
+                        id="brand-hex"
+                        value={form.primary_color}
+                        onChange={(event) => setField('primary_color', event.target.value)}
+                        spellCheck={false}
+                        sx={editorInputSx}
+                      />
+                    </Box>
+                    <Box>
+                      <FieldLabel htmlFor="brand-picker">Pick</FieldLabel>
+                      <Box
+                        component="input"
+                        id="brand-picker"
+                        type="color"
+                        aria-label="Brand color picker"
+                        value={tokens.color}
+                        onChange={(event) => setField('primary_color', event.target.value)}
+                        sx={{ width: 46, height: 46, p: '3px', borderRadius: '12px', border: '1px solid #CDD2DB', bgcolor: '#fff' }}
+                      />
+                    </Box>
+                  </Box>
+                  <FieldHelp>{colorInvalid ? 'Enter a hex color, or leave it blank.' : 'Leave blank to use the default blue. Use a 6-digit hex like #0F7C80.'}</FieldHelp>
+                </EditorCard>
+                <EditorCard title="Readability check" sub="Updates live as you change the color.">
+                  <ReadRow label="Text on your color" detail={`${tokens.on.toLowerCase() === BRAND_WHITE ? 'White' : 'Ink'} ${onRatio.toFixed(2)}:1`} swatch={tokens.color} pass={onPass} />
+                  <ReadRow label="Text color on white" detail={`${tokens.text.toLowerCase()} ${textRatio.toFixed(2)}:1`} swatch={tokens.text} pass={textPass} />
+                  <Box sx={{ color: editorColors.muted, fontSize: 13.5, mt: 1 }}>
+                    {tokens.on.toLowerCase() === BRAND_WHITE ? 'Text on this color is white.' : 'Text on this color is dark ink.'}{' '}
+                    {textAdjusted ? 'Colored text on white is darkened so it stays readable.' : 'Colored text on white already stays readable.'}
+                  </Box>
+                  {textAdjusted ? (
+                    <Note tone="warn">We darkened your color for text so it stays readable (4.5:1). Buttons keep your exact color.</Note>
+                  ) : onPass ? (
+                    <Note tone="ok">This color is readable as is.</Note>
+                  ) : (
+                    <Note tone="warn">Neither white nor dark text reaches 4.5:1 on this color, so the fill was adjusted for readability.</Note>
+                  )}
+                </EditorCard>
+              </Box>
+            ) : null}
+
+            {step === 'calculators' ? (
+              <LoCalculatorPicker
+                slugs={form.calculators}
+                addon={addon}
+                onAddonChange={setAddon}
+                onChange={(calculators) => setField('calculators', calculators)}
+              />
+            ) : null}
+
+            {step === 'leads' ? (
+              <Box>
+                <StepHeading title="Lead settings" sub="Borrowers choose what to share. Nothing reaches you unless they opt in." />
+                <EditorCard title="Get pre-approved button" sub="Send borrowers to your own application page. Included in your plan.">
+                  <FieldLabel htmlFor="apply-url">Your apply URL</FieldLabel>
+                  <Box
+                    component="input"
+                    id="apply-url"
+                    type="url"
+                    inputMode="url"
+                    value={form.preapproval_url}
+                    aria-invalid={applyState === 'bad'}
+                    onChange={(event) => setField('preapproval_url', event.target.value)}
+                    sx={{ ...editorInputSx, borderColor: applyState === 'bad' ? editorColors.bad : applyState === 'good' ? '#5BB585' : '#CDD2DB' }}
+                  />
+                  {applyState === 'empty' ? <FieldHelp>Starts with https://. An http link can still be saved.</FieldHelp> : null}
+                  {applyState === 'good' ? (
+                    <Box sx={{ color: editorColors.ok, fontWeight: 600, fontSize: 13.5, mt: 1 }}>Looks good, opens in a new tab.</Box>
+                  ) : null}
+                  {applyState === 'bad' ? (
+                    <Box sx={{ color: editorColors.bad, fontWeight: 600, fontSize: 13.5, mt: 1 }}>
+                      Enter a full web address starting with https://. An http link can still be saved.
+                    </Box>
+                  ) : null}
+                </EditorCard>
+                <EditorCard title="Borrower consent wording">
+                  <FieldHelp>Borrowers see this unchecked. You cannot edit the wording.</FieldHelp>
+                  <Box sx={{ border: '1px dashed #B9C3D3', borderRadius: '12px', p: '14px', bgcolor: '#FAFBFD', mt: 1.5 }}>
+                    <Box component="label" sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start', fontSize: 14 }}>
+                      <Box component="input" type="checkbox" disabled checked={false} readOnly sx={{ mt: '3px' }} />
+                      <span>{leadOptInLabel(form.full_name.trim() || 'your loan officer')}</span>
+                    </Box>
+                    <FieldHelp>{leadConsentText(form.full_name.trim() || 'your loan officer', form.company_dba.trim() || form.company_legal_name.trim() || 'your company')}</FieldHelp>
+                  </Box>
+                </EditorCard>
+              </Box>
+            ) : null}
+
+            {step === 'plan' ? (
+              <PlanStep
+                slug={profile.slug}
+                pickCount={form.calculators.length}
+                billing={billing}
+                onBilling={setBilling}
+                addon={addon}
+                onAddon={setAddon}
+                removeBranding={removeBranding}
+                onRemoveBranding={setRemoveBranding}
+                autoTopUp={autoTopUp}
+                onAutoTopUp={setAutoTopUp}
+                profile={profile}
+                subscriptionActive={subscriptionActive}
+                checkoutAvailable={checkoutAvailable}
+                checkoutNotice={checkoutNotice}
+                pending={pending}
+                onCheckout={() => void startCheckout()}
+              />
+            ) : null}
+
+            {step === 'preview' ? (
+              <Box>
+                <StepHeading title="Preview & publish" sub="Look it over the way a borrower will. Visitors see a not-found page until you publish." />
+                {profile.published && subscriptionActive && ready ? (
+                  <Box sx={{ border: '1.5px solid #9BD3B4', bgcolor: editorColors.okBg, borderRadius: '22px', p: 2.5, mb: 2.5 }}>
+                    <Box component="h2" sx={{ m: 0, color: '#0A5C33' }}>Your page is live</Box>
+                    <Box sx={{ mt: 0.5 }}>Share it with borrowers. dett.io/lo/{profile.slug}</Box>
+                    <FlowButton
+                      kind="secondary"
+                      size="sm"
+                      type="button"
+                      sx={{ mt: 1.5 }}
+                      onClick={() => {
+                        const link = `https://dett.io/lo/${profile.slug}`;
+                        if (navigator.clipboard) {
+                          void navigator.clipboard.writeText(link).then(
+                            () => setSaved('Link copied.'),
+                            () => setSaved(link),
+                          );
+                        }
+                      }}
+                    >
+                      Copy link
+                    </FlowButton>
+                  </Box>
+                ) : null}
+                <EditorCard title="Ready to publish?" sub="Your settings at a glance.">
+                  <Box id="publish-checklist" component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+                    <Box component="li" sx={{ fontWeight: 700, mb: 1 }}>
+                      Publish checklist
+                    </Box>
+                    {checks.map((item) => (
+                      <Box component="li" key={item.id} sx={{ display: 'flex', gap: 1.25, py: 1, borderTop: `1px solid ${editorColors.line}`, fontSize: 14.5 }}>
+                        <Box sx={{ width: 24, height: 24, borderRadius: '50%', bgcolor: item.met ? editorColors.okBg : editorColors.warnBg, color: item.met ? editorColors.ok : editorColors.warn, display: 'grid', placeItems: 'center', flex: 'none', fontSize: 13 }}>
+                          {item.met ? '✓' : '!'}
+                        </Box>
+                        <span>
+                          {item.met ? 'Done' : 'Needed'}: {item.label}
+                        </span>
+                      </Box>
+                    ))}
+                  </Box>
+                  {profile.published && !subscriptionActive ? (
+                    <FieldHelp>The subscription is not active, so visitors see a not-found page. Your preview still works.</FieldHelp>
+                  ) : null}
+                  {profile.published && subscriptionActive && !ready ? (
+                    <FieldHelp>The checklist is incomplete. After you save, visitors see a not-found page until it is complete.</FieldHelp>
+                  ) : null}
+                  {profile.published && ready ? <FieldHelp>Your page is public at dett.io/lo/{profile.slug}.</FieldHelp> : null}
+                  {!profile.nmls_manually_verified ? (
+                    <FieldHelp>Checkout opens after NMLS review is verified. Publishing stays off until then.</FieldHelp>
+                  ) : null}
+                </EditorCard>
+              </Box>
+            ) : null}
+
+            </Box>
+            {showAside ? (
+              <Box sx={{ position: { lg: 'sticky' }, top: 84, '@media (max-width:640px)': { display: mobilePreview || step === 'preview' ? 'block' : 'none', mb: 2.5 } }}>
+                <LoLivePreview
+                  message={previewMessage}
+                  mode={previewMode}
+                  onMode={setPreviewMode}
+                  label={step === 'preview' ? 'Borrower view' : 'Live preview'}
+                />
+              </Box>
+            ) : null}
+            </Box>
+
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 1.5,
+                py: 2.5,
+                mt: 1,
+                borderTop: `1px solid ${editorColors.line}`,
+                '@media (max-width:640px)': {
+                  position: 'fixed',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  bgcolor: '#fff',
+                  px: '14px',
+                  py: '10px',
+                  zIndex: 40,
+                  boxShadow: '0 -6px 16px rgba(11,13,18,.08)',
+                },
+              }}
+            >
+              <FlowButton kind="secondary" type="button" disabled={stepIndex === 0} onClick={() => go(EDITOR_STEPS[Math.max(0, stepIndex - 1)].id)} sx={{ '@media (max-width:640px)': { flex: '0 0 auto' } }}>
+                Back
+              </FlowButton>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <FlowButton kind="secondary" type="button" disabled={pending} onClick={() => void saveDraft()} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
+                  Save draft
+                </FlowButton>
+                {stepIndex < EDITOR_STEPS.length - 1 ? (
+                  <FlowButton type="button" disabled={pending} onClick={() => void continueNext()}>
+                    Continue
+                  </FlowButton>
+                ) : null}
+              </Box>
+            </Box>
+            <Box sx={{ '@media (max-width:640px)': { pb: 10 } }}>
+              <LoLegalLine />
+            </Box>
           </Box>
-          <Typography sx={{ color: tokens.text, fontWeight: 700 }}>Colored text on white</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {tokens.on.toLowerCase() === BRAND_WHITE
-              ? 'Text on this color is white.'
-              : 'Text on this color is dark ink.'}{' '}
-            {textAdjusted ? 'Colored text on white is darkened so it stays readable.' : 'Colored text on white already stays readable.'}
-          </Typography>
-        </Stack>
-
-        <LoCalculatorPicker slugs={form.calculators} onChange={(calculators) => setField('calculators', calculators)} />
-
-        <Stack spacing={1.5}>
-          <Typography variant="subtitle1" component="h2">
-            Subscription
-          </Typography>
-          {checkoutNotice === 'cancel' ? (
-            <Typography variant="body2">
-              Checkout was canceled. The page stays private until the subscription is active.
-            </Typography>
-          ) : null}
-          {checkoutNotice === 'success' ? (
-            <Typography variant="body2">
-              Stripe checkout finished. Publish when the subscription is active and the checklist is done.
-            </Typography>
-          ) : null}
-          {profile.billing_exempt ? (
-            <Typography variant="body2">This sample page does not need a subscription.</Typography>
-          ) : subscriptionActive ? (
-            <Typography variant="body2">
-              Subscription is active.
-              {profile.published
-                ? ' Visitors can open the page.'
-                : ' Publish when the checklist is done. Visitors see a not-found page until you publish.'}
-            </Typography>
-          ) : (
-            <Typography variant="body2">
-              {profile.published
-                ? 'The subscription is not active, so visitors see a not-found page. Your preview still works.'
-                : 'A subscription is required before visitors can open this page. Payment details are entered on Stripe. You can return here if you leave checkout.'}
-            </Typography>
-          )}
-          {!profile.nmls_manually_verified && !profile.billing_exempt ? (
-            <Typography variant="body2">
-              Checkout opens after NMLS review is verified. The page stays private until then.
-            </Typography>
-          ) : null}
-          {profile.nmls_manually_verified && !subscriptionActive && checkoutAvailable ? (
-            <Button type="button" variant="contained" disabled={pending} onClick={startCheckout}>
-              Continue to Stripe
-            </Button>
-          ) : null}
-          {profile.nmls_manually_verified && !subscriptionActive && !checkoutAvailable ? (
-            <Typography variant="body2">
-              Billing is not available right now. The page stays private until a subscription is active.
-            </Typography>
-          ) : null}
-        </Stack>
-
-        {saved ? <Typography variant="body2">{saved}</Typography> : null}
-        {error ? (
-          <Typography color="error" variant="body2" role="alert">
-            {error}
-          </Typography>
-        ) : null}
-
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} useFlexGap flexWrap="wrap">
-          <Button type="submit" variant="contained" disabled={pending}>
-            Save draft
-          </Button>
-          <Button href={`/lo/${profile.slug}`} target="_blank" rel="noopener noreferrer" variant="outlined">
-            Preview draft
-          </Button>
-          <Button
-            type="button"
-            variant="contained"
-            color="secondary"
-            disabled={pending || !ready || profile.published}
-            aria-describedby="publish-checklist"
-            onClick={() => setPublished(true)}
-          >
-            Publish
-          </Button>
-          {profile.published ? (
-            <Button type="button" variant="outlined" disabled={pending} onClick={() => setPublished(false)}>
-              Unpublish
-            </Button>
-          ) : null}
-        </Stack>
-
-        <Button type="button" variant="text" onClick={signOut} sx={{ alignSelf: 'flex-start' }}>
-          Sign out
-        </Button>
-      </Stack>
-    </Container>
+        </Box>
+      </Box>
+    </Box>
   );
+}
+
+function StepHeading({ title, sub }: { title: string; sub: string }) {
+  return (
+    <Box sx={{ mb: 2.5 }}>
+      <Typography component="h1" sx={{ fontSize: { xs: 23, sm: 28 }, fontWeight: 800, letterSpacing: '-0.02em', m: 0 }}>
+        {title}
+      </Typography>
+      <Typography sx={{ color: editorColors.muted, mt: 0.5, mb: 0, maxWidth: 640 }}>{sub}</Typography>
+    </Box>
+  );
+}
+
+function ReadRow({ label, detail, swatch, pass }: { label: string; detail: string; swatch: string; pass: boolean }) {
+  return (
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, alignItems: 'center', py: 1.25, borderTop: `1px solid ${editorColors.line}`, '&:first-of-type': { borderTop: 0 } }}>
+      <span>
+        <Box component="i" sx={{ display: 'inline-block', width: 14, height: 14, borderRadius: '4px', bgcolor: swatch, mr: 0.75, verticalAlign: '-2px', border: '1px solid rgba(0,0,0,.15)' }} />
+        {label}: <b>{detail}</b>
+      </span>
+      <Box sx={{ bgcolor: pass ? editorColors.okBg : editorColors.badBg, color: pass ? editorColors.ok : editorColors.bad, borderRadius: 999, px: 1.25, py: '2px', fontSize: 12.5, fontWeight: 700 }}>
+        {pass ? 'Pass' : 'Fail'}
+      </Box>
+    </Box>
+  );
+}
+
+function ProfileStep({
+  form,
+  setField,
+  pending,
+  onAssetFile,
+  removeAsset,
+  verified,
+  knownSelected,
+  extraStates,
+  draftReady,
+  individualNmls,
+  companyNmls,
+  onKnownStates,
+  onToggleState,
+  onSelectAll,
+  onClear,
+  onFillEmpty,
+  onApplyAll,
+  onDisclosure,
+}: {
+  form: LoEditorForm;
+  setField: <Key extends keyof LoEditorForm>(key: Key, value: LoEditorForm[Key]) => void;
+  pending: boolean;
+  onAssetFile: (kind: 'photo' | 'logo', event: ChangeEvent<HTMLInputElement>) => void;
+  removeAsset: (kind: 'photo' | 'logo') => void;
+  verified: boolean;
+  knownSelected: { code: string; name: string }[];
+  extraStates: string[];
+  draftReady: boolean;
+  individualNmls: string | null;
+  companyNmls: string | null;
+  onKnownStates: (selected: readonly { code: string }[]) => void;
+  onToggleState: (code: string) => void;
+  onSelectAll: () => void;
+  onClear: () => void;
+  onFillEmpty: () => void;
+  onApplyAll: () => void;
+  onDisclosure: (code: string, value: string) => void;
+}) {
+  return (
+    <Box>
+      <StepHeading title="Your profile" sub="This is what borrowers see at the top of your page." />
+      <EditorCard title="About you" sub="Name, photo, and a one-line intro.">
+        <FieldLabel>Photo</FieldLabel>
+        <Dropzone
+          preview={form.photo_url ? <Box component="img" src={form.photo_url} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <CircleFallback label={initials(form.full_name)} />}
+          inputId="photo-file"
+          title="Drop a photo here or browse"
+          detail="JPG, PNG, or WebP. 5 MB max. Square works best."
+          pending={pending}
+          onFile={(event) => onAssetFile('photo', event)}
+          onRemove={form.photo_url ? () => removeAsset('photo') : undefined}
+          round
+        />
+        <FieldLabel htmlFor="photo-url">Photo link</FieldLabel>
+        <Box component="input" id="photo-url" value={form.photo_url} onChange={(event) => setField('photo_url', event.target.value)} sx={editorInputSx} />
+        <FieldHelp>Optional http or https link. Leave blank to show initials. A file upload replaces this link.</FieldHelp>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mt: 2 }}>
+          <LabeledInput id="lo-name" label="Name" value={form.full_name} onChange={(value) => setField('full_name', value)} />
+          <LabeledInput id="lo-title" label="Title" value={form.title} maxLength={60} onChange={(value) => setField('title', value.slice(0, 60))} help="60 characters max. Shown in place of a generic role." />
+        </Box>
+        <Box sx={{ mt: 2 }}>
+          <FieldLabel htmlFor="lo-tagline">
+            One-line tagline
+            <Box component="span" sx={{ ml: 'auto', fontWeight: 500, color: editorColors.muted }}>
+              {form.tagline.length}/200
+            </Box>
+          </FieldLabel>
+          <Box component="input" id="lo-tagline" value={form.tagline} maxLength={200} onChange={(event) => setField('tagline', event.target.value.slice(0, 200))} sx={editorInputSx} />
+        </Box>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mt: 2 }}>
+          <LabeledInput id="lo-legal" label="Company legal name" value={form.company_legal_name} onChange={(value) => setField('company_legal_name', value)} />
+          <Box>
+            <FieldLabel>Company logo</FieldLabel>
+            <Dropzone
+              preview={
+                form.logo_url ? (
+                  <Box component="img" src={form.logo_url} alt="" sx={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                ) : (
+                  <Box sx={{ fontWeight: 800 }}>{initials(form.company_legal_name || form.company_dba)}</Box>
+                )
+              }
+              inputId="logo-file"
+              title="Upload logo"
+              detail="JPG, PNG, or WebP. 5 MB max."
+              pending={pending}
+              onFile={(event) => onAssetFile('logo', event)}
+              onRemove={form.logo_url ? () => removeAsset('logo') : undefined}
+            />
+          </Box>
+        </Box>
+        <Box sx={{ mt: 2 }}>
+          <LabeledInput id="lo-dba" label="DBA" value={form.company_dba} onChange={(value) => setField('company_dba', value)} help="Leave blank when the company has no DBA." />
+        </Box>
+        <Box sx={{ mt: 2 }}>
+          <FieldLabel htmlFor="lo-address">Address</FieldLabel>
+          <TextField id="lo-address" value={form.address} onChange={(event) => setField('address', event.target.value)} multiline minRows={2} fullWidth />
+        </Box>
+      </EditorCard>
+      <LicensingFields
+        form={form}
+        verified={verified}
+        knownSelected={knownSelected}
+        extraStates={extraStates}
+        draftReady={draftReady}
+        individualNmls={individualNmls}
+        companyNmls={companyNmls}
+        onKnownStates={onKnownStates}
+        onToggleState={onToggleState}
+        onSelectAll={onSelectAll}
+        onClear={onClear}
+        onFillEmpty={onFillEmpty}
+        onApplyAll={onApplyAll}
+        onDisclosure={onDisclosure}
+        onEqualHousing={(value) => setField('equal_housing_variant', value)}
+        onIndividualNmls={(value) => setField('individual_nmls_id', value)}
+        onCompanyNmls={(value) => setField('company_nmls_id', value)}
+      />
+      <EditorCard title="Contact" sub="Used by the Call and Email buttons.">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+          <LabeledInput id="lo-phone" label="Phone" value={form.phone} onChange={(value) => setField('phone', value)} />
+          <LabeledInput id="lo-email" label="Public email" type="email" value={form.email} onChange={(value) => setField('email', value)} />
+        </Box>
+      </EditorCard>
+    </Box>
+  );
+}
+
+function LabeledInput({
+  id,
+  label,
+  value,
+  onChange,
+  help,
+  type = 'text',
+  maxLength,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  help?: string;
+  type?: string;
+  maxLength?: number;
+}) {
+  return (
+    <Box>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Box component="input" id={id} type={type} value={value} maxLength={maxLength} onChange={(event) => onChange(event.target.value)} sx={editorInputSx} />
+      {help ? <FieldHelp>{help}</FieldHelp> : null}
+    </Box>
+  );
+}
+
+function Dropzone({
+  preview,
+  inputId,
+  title,
+  detail,
+  pending,
+  onFile,
+  onRemove,
+  round = false,
+}: {
+  preview: ReactNode;
+  inputId: string;
+  title: string;
+  detail: string;
+  pending: boolean;
+  onFile: (event: ChangeEvent<HTMLInputElement>) => void;
+  onRemove?: () => void;
+  round?: boolean;
+}) {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, border: '2px dashed #B9C3D3', borderRadius: '12px', p: '14px', bgcolor: '#FAFBFD', mb: 1.5 }}>
+      <Box sx={{ width: round ? 72 : 56, height: round ? 72 : 56, borderRadius: round ? '50%' : '12px', bgcolor: '#DDE2EA', overflow: 'hidden', flex: 'none', display: 'grid', placeItems: 'center' }}>
+        {preview}
+      </Box>
+      <Box sx={{ fontSize: 13.5, color: editorColors.muted }}>
+        <Box component="label" htmlFor={inputId} sx={{ color: editorColors.ink, fontWeight: 700, fontSize: 14, cursor: 'pointer', display: 'block' }}>
+          {title}
+        </Box>
+        {detail}
+        <Box component="input" id={inputId} type="file" accept="image/jpeg,image/png,image/webp" disabled={pending} onChange={onFile} sx={{ display: 'none' }} />
+        {onRemove ? (
+          <Box component="button" type="button" onClick={onRemove} disabled={pending} sx={{ display: 'block', mt: 0.5, border: 0, background: 'none', color: editorColors.blue, fontWeight: 600, cursor: 'pointer', p: 0, font: 'inherit' }}>
+            Remove
+          </Box>
+        ) : null}
+      </Box>
+    </Box>
+  );
+}
+
+function CircleFallback({ label }: { label: string }) {
+  return <Box sx={{ fontWeight: 800, fontSize: 18 }}>{label}</Box>;
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'LO';
+  return `${parts[0][0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase();
 }

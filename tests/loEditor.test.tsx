@@ -1,29 +1,44 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ThemeProvider } from '@mui/material/styles';
 import { describe, expect, it } from 'vitest';
+import { LoCalculatorWorkspace } from '../components/lo/LoCalculatorWorkspace';
 import { LoEditor } from '../components/lo/LoEditor';
+import { ProfileHeader } from '../components/lo/ProfileHeader';
 import { saveLoDraft, setLoPublished, type ClaimStore } from '../lib/lo/auth/claim';
 import { draftPatchFromBody, type LoDraftProfile } from '../lib/lo/auth/slugClaim';
 import { EMBED_CALCULATOR_SLUGS } from '../lib/embed/catalog';
 import {
+  applyLicensingLineTemplate,
+  canDraftLicensingLines,
   draftSaveFromBody,
   editorFormFromProfile,
   editorFormToBody,
+  editorPreviewProfile,
   editorPicksFromList,
+  fillEmptyStateDisclosures,
+  licensingDraftForState,
   moveCalculatorSlug,
   planCalculatorPickWrites,
   publishFieldsFromEditor,
+  selectAllLicenseStates,
   toggleCalculatorSlug,
+  withLicensedStates,
   type LoEditorForm,
 } from '../lib/lo/editor';
+import { licensingLineDraft } from '../lib/lo/licensingLine';
+import { nmlsConsumerAccessUrl } from '../lib/lo/display';
+import { sniffImageType } from '../lib/lo/assets';
+import { sampleDueToday, suggestCalculatorAddon } from '../lib/lo/editorPlan';
+import { createDettTheme } from '../lib/theme/createDettTheme';
 import {
   isLoProfilePublishable,
   isLoProfileReadyToPublish,
   loProfilePublishChecklist,
   type LoCalculatorPick,
 } from '../lib/lo/profile';
-import { US_LICENSE_STATES } from '../lib/lo/states';
+import { filterLicenseStates, US_LICENSE_STATES } from '../lib/lo/states';
 import { locations } from '../lib/locations/locationData';
 import { brandColorTokens } from '../lib/theme/contrast';
 
@@ -35,6 +50,8 @@ function draft(overrides: Partial<LoDraftProfile> = {}): LoDraftProfile {
     slug: 'casey-demo',
     full_name: 'Casey Demo',
     photo_url: null,
+    title: 'Loan Officer',
+    logo_url: null,
     tagline: 'Sample page.',
     individual_nmls_id: '0000001',
     company_legal_name: 'Fictional Harbor Mortgage LLC',
@@ -207,6 +224,152 @@ describe('loan officer editor constraints', () => {
   });
 });
 
+function buttonMarkup(html: string, label: string): string {
+  const labelAt = html.indexOf(label);
+  const buttonAt = html.lastIndexOf('<button', labelAt);
+  return html.slice(buttonAt, labelAt);
+}
+
+function controlAfter(html: string, label: string): 'input' | 'textarea' | 'missing' {
+  const labelAt = html.indexOf(label);
+  const inputAt = html.indexOf('<input', labelAt);
+  const areaAt = html.indexOf('<textarea', labelAt);
+  if (areaAt !== -1 && (inputAt === -1 || areaAt < inputAt)) return 'textarea';
+  if (inputAt !== -1) return 'input';
+  return 'missing';
+}
+
+describe('licensing line drafts', () => {
+  const form = editorFormFromProfile(
+    draft({
+      licensed_states: ['TX', 'CO'],
+      state_disclosures: { TX: 'Sample Texas licensing line.' },
+      company_dba: 'Harbor Home Loans',
+    }),
+    readyPicks,
+  );
+
+  it('builds a generic line from entered fields and the state name', () => {
+    expect(
+      licensingLineDraft(
+        {
+          fullName: '  Casey Demo ',
+          companyLegalName: ' Fictional Harbor Mortgage LLC ',
+          companyDba: ' Harbor Home Loans ',
+          companyNmlsId: ' 0000002 ',
+          individualNmlsId: ' 0000001 ',
+        },
+        ' Texas ',
+      ),
+    ).toBe(
+      'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID 0000002). Casey Demo (NMLS ID 0000001), licensed in Texas.',
+    );
+    expect(
+      licensingLineDraft(
+        {
+          fullName: 'Casey Demo',
+          companyLegalName: 'Fictional Harbor Mortgage LLC',
+          companyDba: '   ',
+          companyNmlsId: '0000002',
+          individualNmlsId: '0000001',
+        },
+        'Colorado',
+      ),
+    ).toBe(
+      'Fictional Harbor Mortgage LLC (NMLS ID 0000002). Casey Demo (NMLS ID 0000001), licensed in Colorado.',
+    );
+    expect(licensingDraftForState(form, 'DC')).toBe(
+      'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID 0000002). Casey Demo (NMLS ID 0000001), licensed in District of Columbia.',
+    );
+    expect(licensingDraftForState(form, 'ZZ')).toContain('licensed in ZZ.');
+    const line = licensingDraftForState(form, 'TX') ?? '';
+    expect(line.length).toBeLessThanOrEqual(500);
+    expect(line).not.toMatch(/department|commission|bureau|regulator|division of/i);
+    expect(line).not.toMatch(/dett/i);
+
+    expect(licensingLineDraft({ ...formFields(), companyLegalName: '' }, 'Texas')).toBeNull();
+    expect(licensingLineDraft({ ...formFields(), fullName: ' ' }, 'Texas')).toBeNull();
+    expect(licensingLineDraft({ ...formFields(), companyNmlsId: '12ab' }, 'Texas')).toBeNull();
+    expect(licensingLineDraft({ ...formFields(), individualNmlsId: '' }, 'Texas')).toBeNull();
+    expect(licensingLineDraft(formFields(), '   ')).toBeNull();
+
+    const company = 'Acme';
+    const fullName = 'Ada';
+    const prefix = `${company} (NMLS ID 1). ${fullName} (NMLS ID 2), licensed in `;
+    const state = 'S'.repeat(500 - prefix.length - 1);
+    expect(
+      licensingLineDraft(
+        { fullName, companyLegalName: company, companyNmlsId: '1', individualNmlsId: '2' },
+        state,
+      ),
+    ).toHaveLength(500);
+    expect(
+      licensingLineDraft(
+        { fullName, companyLegalName: company, companyNmlsId: '1', individualNmlsId: '2' },
+        `${state}S`,
+      ),
+    ).toBeNull();
+    expect(draftPatchFromBody({ licensed_states: ['TX'], state_disclosures: { TX: 'x'.repeat(500) } }).ok).toBe(true);
+    expect(draftPatchFromBody({ licensed_states: ['TX'], state_disclosures: { TX: 'x'.repeat(501) } }).ok).toBe(false);
+  });
+
+  it('fills empty lines and overwrites only through apply-to-all', () => {
+    expect(canDraftLicensingLines(form)).toBe(true);
+    const filled = fillEmptyStateDisclosures(form);
+    expect(filled.TX).toBe('Sample Texas licensing line.');
+    expect(filled.CO).toBe(licensingDraftForState(form, 'CO'));
+    expect(filled.CA).toBeUndefined();
+
+    const applied = applyLicensingLineTemplate(form);
+    expect(applied.TX).toBe(licensingDraftForState(form, 'TX'));
+    expect(applied.CO).toBe(licensingDraftForState(form, 'CO'));
+    expect(applied.TX).not.toBe(filled.TX);
+
+    const added = withLicensedStates(form, ['TX', 'CO', 'UT']);
+    expect(added.licensed_states).toEqual(['TX', 'CO', 'UT']);
+    expect(added.state_disclosures.TX).toBe('Sample Texas licensing line.');
+    expect(added.state_disclosures.CO).toBeUndefined();
+    expect(added.state_disclosures.UT).toBe(licensingDraftForState(form, 'UT'));
+    const cleared = withLicensedStates(added, []);
+    expect(cleared.licensed_states).toEqual([]);
+    expect(cleared.state_disclosures.TX).toBe('Sample Texas licensing line.');
+
+    const nameless = editorFormFromProfile(draft({ full_name: '' }), readyPicks);
+    expect(canDraftLicensingLines(nameless)).toBe(false);
+    expect(fillEmptyStateDisclosures({ ...nameless, licensed_states: ['TX', 'CO'], state_disclosures: {} }).CO).toBeUndefined();
+    expect(applyLicensingLineTemplate({ ...nameless, state_disclosures: { TX: 'Keep me' } }).TX).toBe('Keep me');
+    expect(withLicensedStates(nameless, ['TX', 'CO']).state_disclosures.CO).toBeUndefined();
+
+    const huge = editorFormFromProfile(
+      draft({ company_legal_name: 'A'.repeat(300), full_name: 'B'.repeat(200) }),
+      readyPicks,
+    );
+    expect(canDraftLicensingLines(huge)).toBe(true);
+    expect(licensingDraftForState(huge, 'TX')).toBeNull();
+    expect(applyLicensingLineTemplate({ ...huge, state_disclosures: { TX: 'Keep me' } }).TX).toBe('Keep me');
+    expect(fillEmptyStateDisclosures({ ...huge, state_disclosures: {} }).TX).toBeUndefined();
+
+    expect(selectAllLicenseStates(['ZZ', 'TX'])[0]).toBe('ZZ');
+    expect(selectAllLicenseStates(['ZZ', 'TX'])).toContain('DC');
+    expect(selectAllLicenseStates(['ZZ', 'TX'])).toHaveLength(52);
+    expect(new Set(selectAllLicenseStates(['ZZ', 'TX'])).size).toBe(52);
+    expect(filterLicenseStates('')).toHaveLength(51);
+    expect(filterLicenseStates('dc').map((state) => state.code)).toEqual(['DC']);
+    expect(filterLicenseStates('wyoming').map((state) => state.code)).toEqual(['WY']);
+    expect(filterLicenseStates('tex').map((state) => state.code)).toEqual(['TX']);
+    expect(filterLicenseStates('zzz')).toEqual([]);
+  });
+});
+
+function formFields() {
+  return {
+    fullName: 'Casey Demo',
+    companyLegalName: 'Fictional Harbor Mortgage LLC',
+    companyNmlsId: '0000002',
+    individualNmlsId: '0000001',
+  };
+}
+
 describe('verify then publish', () => {
   const form: LoEditorForm = editorFormFromProfile(draft(), readyPicks);
 
@@ -286,25 +449,64 @@ describe('verify then publish', () => {
   });
 
   it('renders the pending badge, locked Affordability, and a disabled Publish action', () => {
+    const pending = draft({ nmls_manually_verified: false, full_name: null, phone: null });
     const html = renderToStaticMarkup(
       <LoEditor
-        initialProfile={draft({ nmls_manually_verified: false, full_name: null, phone: null })}
+        initialProfile={pending}
         initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
         checkoutAvailable={false}
         checkoutNotice={null}
       />,
     );
     expect(html).toContain('NMLS pending review');
-    expect(html).toContain('Affordability');
-    expect(html).toContain('locked first');
-    expect(html).toContain('Publish checklist');
     expect(html).toContain('Save draft');
     expect(html).toContain('disabled=""');
+    expect(html).toContain('Set up your page');
+    expect(html).toContain('Live preview');
+    expect(html).toContain('Desktop');
+    expect(html).toContain('Mobile');
+    expect(html).toContain('/lo/preview-frame');
+    expect(html).toContain('Dett.io is a DBA of Knowe LLC and is not a lender.');
     expect(html.toLowerCase()).not.toContain('guaranteed');
     expect(html.toLowerCase()).not.toContain('you are approved');
     expect(html.toLowerCase()).not.toContain('will close');
-    expect(html).toContain('Checkout opens after NMLS review is verified');
     expect(html).not.toContain('Continue to Stripe');
+
+    const calculators = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={pending}
+        initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+        initialStep="calculators"
+      />,
+    );
+    expect(calculators).toContain('Affordability');
+    expect(calculators).toContain('locked first');
+
+    const plan = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={pending}
+        initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+        initialStep="plan"
+      />,
+    );
+    expect(plan).toContain('Checkout opens after NMLS review is verified');
+    expect(plan).not.toContain('Continue to Stripe');
+
+    const preview = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={pending}
+        initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+        initialStep="preview"
+      />,
+    );
+    expect(preview).toContain('Publish checklist');
+    expect(buttonMarkup(preview, 'Publish')).toContain('disabled');
   });
 
   it('offers hosted checkout and keeps card fields off the page', () => {
@@ -314,18 +516,80 @@ describe('verify then publish', () => {
         initialPicks={readyPicks}
         checkoutAvailable
         checkoutNotice="cancel"
+        initialStep="plan"
       />,
     );
     expect(html).toContain('Continue to Stripe');
     expect(html).toContain('Payment details are entered on Stripe');
     expect(html).toContain('Checkout was canceled');
-    expect(html.toLowerCase()).not.toContain('card number');
-    expect(html.toLowerCase()).not.toContain('cvc');
-    expect(html.toLowerCase()).not.toContain('cvv');
+    expect(html).toContain('The only plan. No free tier.');
+    expect(html).toContain('SAMPLE · NOT FINAL');
+    expect(html).not.toContain('$19');
+    const visible = html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/\sclass="[^"]*"/gi, '').toLowerCase();
+    expect(visible).not.toContain('card number');
+    expect(visible).not.toContain('cvc');
+    expect(visible).not.toContain('cvv');
     expect(html).not.toContain('CardElement');
-    const publish = html.indexOf('>Publish<');
-    const button = html.slice(Math.max(0, publish - 180), publish);
-    expect(button).toContain('disabled');
+    expect(buttonMarkup(html, 'Publish')).toContain('disabled');
+  });
+
+  it('links to NMLS Consumer Access and keeps licensing lines on one row', () => {
+    const html = renderToStaticMarkup(
+      <LoEditor initialProfile={draft()} initialPicks={readyPicks} checkoutAvailable={false} checkoutNotice={null} />,
+    );
+    expect(html).toContain('Look up on NMLS Consumer Access');
+    expect(html).toContain(nmlsConsumerAccessUrl('0000001'));
+    expect(html).toContain('https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/0000002');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain('Select all');
+    expect(html).toContain('Clear');
+    expect(html).toContain('Fill empty from template');
+    expect(html).toContain('Apply to all selected states');
+    expect(html).toContain('Texas licensing line');
+    expect(html).toContain('does not verify or certify');
+    expect(html).toContain('This page does not read that site.');
+    expect(html).not.toContain('Dett.io verified');
+    expect(html.toLowerCase()).not.toContain('guaranteed');
+    expect(html.toLowerCase()).not.toContain('you are approved');
+    expect(html.toLowerCase()).not.toContain('will close');
+    expect(controlAfter(html, 'Texas licensing line')).toBe('input');
+    expect(buttonMarkup(html, 'Fill empty from template')).not.toContain('disabled');
+
+    const invalid = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={draft({ individual_nmls_id: 'ABC', full_name: '' })}
+        initialPicks={readyPicks}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+      />,
+    );
+    expect(invalid).not.toContain('Look up on NMLS Consumer Access');
+    expect(invalid).toContain('Fill stays off until your name');
+    expect(buttonMarkup(invalid, 'Fill empty from template')).toContain('disabled');
+
+    const extra = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={draft({ licensed_states: ['TX', 'ZZ'] })}
+        initialPicks={readyPicks}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+      />,
+    );
+    expect(extra).toContain('ZZ (saved code)');
+    expect(extra).toContain('ZZ licensing line');
+
+    const editorSource = readFileSync(path.join(root, 'components/lo/LoEditor.tsx'), 'utf8');
+    const licensingSource = readFileSync(path.join(root, 'lib/lo/licensingLine.ts'), 'utf8');
+    expect(editorSource).not.toContain('maxHeight');
+    expect(editorSource).not.toContain("overflow: 'auto'");
+    expect(editorSource).not.toMatch(/https?:\/\/www\.nmlsconsumeraccess/i);
+    expect(editorSource).not.toMatch(/fetch\([^)]*nmls/i);
+    expect(licensingSource).not.toMatch(/fetch\(|openai|anthropic|generativelanguage|nmlsconsumeraccess/i);
+    expect(readFileSync(path.join(root, 'lib/lo/profile.ts'), 'utf8')).not.toMatch(/later step/i);
+    expect(readFileSync(path.join(root, 'lib/lo/compliance.ts'), 'utf8')).toContain(
+      'State licensing lines are supplied by the loan officer. Dett does not certify them.',
+    );
   });
 
   it('keeps the public rule and the admin flag in the pasteable SQL', () => {
@@ -346,5 +610,107 @@ describe('verify then publish', () => {
     expect(schema).toContain('ADD COLUMN published BOOLEAN NOT NULL DEFAULT FALSE');
     expect(paste).toContain('ADD COLUMN published BOOLEAN NOT NULL DEFAULT FALSE');
     expect(paste).not.toMatch(/service_role_key|eyJ/);
+  });
+});
+
+describe('editor shell, preview tray, and sample plan', () => {
+  const sixPicks = [
+    { slug: 'affordability', sortOrder: 0 },
+    { slug: 'mortgage-cost', sortOrder: 1 },
+    { slug: 'refinance', sortOrder: 2 },
+    { slug: 'rent-vs-buy', sortOrder: 3 },
+    { slug: 'fha', sortOrder: 4 },
+    { slug: 'va', sortOrder: 5 },
+  ];
+
+  it('uses the public tab tray for more than four calculators, including the editor hint', () => {
+    const html = renderToStaticMarkup(<LoCalculatorWorkspace picks={sixPicks} initialSlug="fha" editorHint />);
+    expect(html).toContain('More calculators (2)');
+    expect(html).toContain('More (');
+    expect(html).toContain('from More');
+    expect(html).toContain('Your first 4 picks show as tabs, with Affordability always first.');
+    expect(html).toContain('On a phone, only Affordability and the active calculator show.');
+
+    const few = renderToStaticMarkup(
+      <LoCalculatorWorkspace picks={sixPicks.slice(0, 3)} editorHint />,
+    );
+    expect(few).not.toContain('More calculators');
+    expect(few).not.toContain('from More');
+    expect(few).not.toContain('Your first 4 picks');
+
+    const frame = readFileSync(path.join(root, 'components/lo/editor/PreviewFrame.tsx'), 'utf8');
+    const preview = readFileSync(path.join(root, 'components/lo/editor/LoLivePreview.tsx'), 'utf8');
+    expect(frame).toContain('editorHint');
+    expect(frame).toContain('<LoPageView');
+    expect(preview).toContain('/lo/preview-frame');
+    expect(preview).toContain('Desktop');
+    expect(preview).toContain('Mobile');
+  });
+
+  it('shows the job title and replaces the house tile when a logo is saved', () => {
+    const saved = editorFormFromProfile(
+      draft({ title: 'Senior Loan Officer', logo_url: 'https://example.com/logo.png' }),
+      [{ calculator_slug: 'affordability', sort_order: 0 }],
+    );
+    const profile = editorPreviewProfile(saved, draft({ title: 'Senior Loan Officer', logo_url: 'https://example.com/logo.png' }));
+    expect(profile.title).toBe('Senior Loan Officer');
+    expect(profile.logoUrl).toBe('https://example.com/logo.png');
+    const html = renderToStaticMarkup(
+      <ThemeProvider theme={createDettTheme({ primary: profile.primaryColor })}>
+        <ProfileHeader profile={profile} />
+      </ThemeProvider>,
+    );
+    expect(html).toContain('Senior Loan Officer');
+    expect(html).toContain('https://example.com/logo.png');
+    expect(html).not.toContain('M3 11 12 4l9 7v9H3z');
+
+    const plain = editorPreviewProfile(
+      editorFormFromProfile(draft(), [{ calculator_slug: 'affordability', sort_order: 0 }]),
+      draft(),
+    );
+    const fallback = renderToStaticMarkup(
+      <ThemeProvider theme={createDettTheme({ primary: plain.primaryColor })}>
+        <ProfileHeader profile={plain} />
+      </ThemeProvider>,
+    );
+    expect(fallback).toContain('Loan Officer');
+    expect(fallback).toContain('M3 11 12 4l9 7v9H3z');
+  });
+
+  it('keeps sample plan math unpaid and accepts only real image bytes', () => {
+    expect(sampleDueToday({ billing: 'monthly', addon: 'none', pickCount: 4, removeBranding: false })).toEqual({
+      subscription: 5,
+      credits: 20,
+      total: 25,
+      addonsMonthly: 0,
+    });
+    expect(sampleDueToday({ billing: 'annual', addon: 'all', pickCount: 8, removeBranding: true })).toMatchObject({
+      subscription: 54 + 3 + 20,
+      credits: 20,
+      total: 54 + 3 + 20 + 20,
+    });
+    expect(suggestCalculatorAddon(6)).toBe('each');
+    expect(suggestCalculatorAddon(7)).toBe('all');
+    expect(suggestCalculatorAddon(4)).toBe('none');
+
+    const body = editorFormToBody(
+      editorFormFromProfile(draft({ title: '  Branch Manager  ', logo_url: 'https://cdn.example/logo.webp' }), []),
+    );
+    expect(body.title).toBe('Branch Manager');
+    expect(body.logo_url).toBe('https://cdn.example/logo.webp');
+    const blank = draftPatchFromBody({ title: '   ', logo_url: '' });
+    expect(blank.ok && blank.patch.title).toBe('Loan Officer');
+    expect(blank.ok && blank.patch.logo_url).toBeNull();
+
+    expect(sniffImageType(Uint8Array.from([0xff, 0xd8, 0xff, 0x00]))).toBe('image/jpeg');
+    expect(sniffImageType(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe('image/png');
+    expect(sniffImageType(new TextEncoder().encode('<svg></svg>'))).toBeNull();
+
+    const sql = readFileSync(path.join(root, 'lib/supabase/lo-assets.sql'), 'utf8');
+    expect(sql).toContain('logo_url');
+    expect(sql).toContain("DEFAULT 'Loan Officer'");
+    expect(sql).toContain('lo-assets');
+    expect(sql).toContain('Public read lo assets');
+    expect(readFileSync(path.join(root, 'lib/supabase/schema.sql'), 'utf8')).toContain('lo-assets');
   });
 });

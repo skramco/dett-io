@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { LoSignInForm } from '@/components/lo/LoSignInForm';
+import { LoFlowFrame } from '@/components/lo/editor/LoFlowFrame';
 import { getLoSessionUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -18,5 +19,9 @@ export default async function LoStartPage({
   const session = await getLoSessionUser();
   if (session) redirect('/lo/claim');
   const params = await searchParams;
-  return <LoSignInForm googleError={params.error === 'google'} />;
+  return (
+    <LoFlowFrame>
+      <LoSignInForm googleError={params.error === 'google'} />
+    </LoFlowFrame>
+  );
 }

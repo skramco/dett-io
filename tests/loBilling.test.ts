@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Stripe from 'stripe';
-import { loCheckoutSessionParams, startLoCheckout, type LoCheckoutProfile } from '../lib/stripe/checkout';
+import { checkoutErrorLogFields, loCheckoutSessionParams, startLoCheckout, type LoCheckoutProfile } from '../lib/stripe/checkout';
 import { STRIPE_ENV_NAMES, STRIPE_WEBHOOK_PATH } from '../lib/stripe/env';
 import {
   applyBillingUpdate,
@@ -393,6 +393,47 @@ describe('Stripe webhook', () => {
     });
     expect(result).toBe('ignored');
     expect(billing.current()?.status).toBe('active');
+  });
+});
+
+describe('checkout error log', () => {
+  it('keeps Stripe and Supabase failure details and drops secrets', () => {
+    const fields = checkoutErrorLogFields({
+      type: 'invalid_request_error',
+      code: 'resource_missing',
+      statusCode: 400,
+      message: 'No such price for casey@example.com sk_live_abc123secret',
+      headers: { Authorization: 'Bearer sk_live_shouldnotappear' },
+      email: 'casey@example.com',
+    });
+    expect(fields).toEqual({
+      type: 'invalid_request_error',
+      code: 'resource_missing',
+      statusCode: 400,
+      message: 'No such price for [redacted] [redacted]',
+    });
+    const encoded = JSON.stringify(fields);
+    expect(encoded).not.toContain('casey@');
+    expect(encoded).not.toContain('sk_live_');
+    expect(encoded).not.toContain('Authorization');
+    expect(checkoutErrorLogFields({ message: 'permission denied for table lo_profiles', code: '42501' })).toEqual({
+      type: null,
+      code: '42501',
+      statusCode: null,
+      message: 'permission denied for table lo_profiles',
+    });
+    expect(checkoutErrorLogFields(null)).toEqual({
+      type: null,
+      code: null,
+      statusCode: null,
+      message: 'checkout failed',
+    });
+
+    const route = read('app/api/stripe/checkout/route.ts');
+    expect(route).toContain("console.error('[stripe-checkout]', checkoutErrorLogFields(failure))");
+    expect(route).toContain('error: UNAVAILABLE');
+    expect(route).toContain('{ status: 503 }');
+    expect(route).not.toContain('profile lookup failed');
   });
 });
 

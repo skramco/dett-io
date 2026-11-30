@@ -1,6 +1,7 @@
+import { safeHttpUrl, toOwnerPreviewProfile, type PublicLoProfile } from '@/lib/lo/display';
 import { parseBrandHex } from '@/lib/theme/contrast';
-import type { LoDraftProfile } from '@/lib/lo/auth/slugClaim';
-import { draftPatchFromBody, type DraftPatch } from '@/lib/lo/auth/slugClaim';
+import { draftPatchFromBody, type DraftPatch, type LoDraftProfile } from '@/lib/lo/auth/slugClaim';
+import { licensingLineDraft, licensingLineFieldsReady, type LicensingLineFields } from '@/lib/lo/licensingLine';
 import {
   AFFORDABILITY_CALCULATOR_SLUG,
   isCatalogCalculatorSlug,
@@ -8,12 +9,15 @@ import {
   type LoCalculatorPick,
   type LoProfilePublishFields,
 } from '@/lib/lo/profile';
+import { US_LICENSE_STATES } from '@/lib/lo/states';
 
 const NMLS_ID = /^\d{1,12}$/;
 
 export interface LoEditorForm {
   full_name: string;
   photo_url: string;
+  title: string;
+  logo_url: string;
   tagline: string;
   individual_nmls_id: string;
   company_legal_name: string;
@@ -139,6 +143,8 @@ export function editorFormFromProfile(
   return {
     full_name: profile.full_name ?? '',
     photo_url: profile.photo_url ?? '',
+    title: profile.title.trim() || 'Loan Officer',
+    logo_url: profile.logo_url ?? '',
     tagline: profile.tagline ?? '',
     individual_nmls_id: profile.individual_nmls_id ?? '',
     company_legal_name: profile.company_legal_name ?? '',
@@ -163,6 +169,8 @@ export function editorFormToBody(form: LoEditorForm): Record<string, unknown> {
   return {
     full_name: form.full_name,
     photo_url: form.photo_url,
+    title: form.title.trim() || 'Loan Officer',
+    logo_url: form.logo_url,
     tagline: form.tagline,
     individual_nmls_id: form.individual_nmls_id,
     company_legal_name: form.company_legal_name,
@@ -210,6 +218,87 @@ export function publishFieldsFromEditor(
   };
 }
 
+export function licenseStateLabel(code: string): string {
+  return US_LICENSE_STATES.find((state) => state.code === code)?.name ?? code;
+}
+
+function licensingFieldsFromForm(
+  form: Pick<LoEditorForm, 'full_name' | 'company_legal_name' | 'company_dba' | 'company_nmls_id' | 'individual_nmls_id'>,
+): LicensingLineFields {
+  return {
+    fullName: form.full_name,
+    companyLegalName: form.company_legal_name,
+    companyDba: form.company_dba,
+    companyNmlsId: form.company_nmls_id,
+    individualNmlsId: form.individual_nmls_id,
+  };
+}
+
+function blankDisclosure(value: string | undefined): boolean {
+  return typeof value !== 'string' || value.trim() === '';
+}
+
+/** True when the name and NMLS id fields needed for a draft are present. */
+export function canDraftLicensingLines(
+  form: Pick<LoEditorForm, 'full_name' | 'company_legal_name' | 'company_dba' | 'company_nmls_id' | 'individual_nmls_id'>,
+): boolean {
+  return licensingLineFieldsReady(licensingFieldsFromForm(form));
+}
+
+export function licensingDraftForState(form: LoEditorForm, code: string): string | null {
+  return licensingLineDraft(licensingFieldsFromForm(form), licenseStateLabel(code));
+}
+
+/** Writes a draft only into blank lines for states that are already selected. */
+export function fillEmptyStateDisclosures(form: LoEditorForm): Record<string, string> {
+  const next = { ...form.state_disclosures };
+  if (!canDraftLicensingLines(form)) return next;
+  for (const code of form.licensed_states) {
+    if (!blankDisclosure(next[code])) continue;
+    const draft = licensingDraftForState(form, code);
+    if (draft) next[code] = draft;
+  }
+  return next;
+}
+
+/** Replaces every selected state's line. Skips a state when the draft would be unsavable. */
+export function applyLicensingLineTemplate(form: LoEditorForm): Record<string, string> {
+  const next = { ...form.state_disclosures };
+  if (!canDraftLicensingLines(form)) return next;
+  for (const code of form.licensed_states) {
+    const draft = licensingDraftForState(form, code);
+    if (draft) next[code] = draft;
+  }
+  return next;
+}
+
+/** Adds every license state that is not already selected. Unknown saved codes stay. */
+export function selectAllLicenseStates(states: readonly string[]): string[] {
+  const next = [...states];
+  for (const state of US_LICENSE_STATES) {
+    if (!next.includes(state.code)) next.push(state.code);
+  }
+  return next;
+}
+
+/**
+ * Replaces the selected states. Newly added states with an empty line are
+ * pre-filled when a draft is available. Existing text is left as entered.
+ */
+export function withLicensedStates(form: LoEditorForm, licensedStates: readonly string[]): LoEditorForm {
+  const previous = new Set(form.licensed_states);
+  const state_disclosures = { ...form.state_disclosures };
+  const nextForm = { ...form, licensed_states: [...licensedStates] };
+  if (canDraftLicensingLines(nextForm)) {
+    for (const code of licensedStates) {
+      if (previous.has(code) || !blankDisclosure(state_disclosures[code])) continue;
+      const draft = licensingDraftForState(nextForm, code);
+      if (draft) state_disclosures[code] = draft;
+    }
+  }
+  return { ...nextForm, state_disclosures };
+}
+
 export function editorPicksForForm(form: LoEditorForm): LoCalculatorPick[] {
   const parsed = editorPicksFromList(form.calculators);
   return parsed.ok
@@ -232,4 +321,43 @@ export function draftSaveFromBody(
   const picks = editorPicksFromList((body as Record<string, unknown>).calculators);
   if (!picks.ok) return picks;
   return { ok: true, patch: parsed.patch, picks: picks.picks };
+}
+
+const HTTPS_APPLY_URL = /^https:\/\/[^\s/]+\.[^\s/]+(\/\S*)?$/i;
+
+/** Live apply-link check. A saved http link can still round-trip; the preview asks for https. */
+export function preapprovalLinkState(value: string): 'empty' | 'good' | 'bad' {
+  const trimmed = value.trim();
+  if (!trimmed) return 'empty';
+  if (!HTTPS_APPLY_URL.test(trimmed)) return 'bad';
+  const url = safeHttpUrl(trimmed);
+  if (!url?.startsWith('https://')) return 'bad';
+  return 'good';
+}
+
+/** Unsaved editor fields as the public page would show them. */
+export function editorPreviewProfile(form: LoEditorForm, profile: LoDraftProfile): PublicLoProfile {
+  return toOwnerPreviewProfile({
+    nmls_manually_verified: profile.nmls_manually_verified,
+    published: profile.published,
+    billing_exempt: profile.billing_exempt,
+    subscription_status: profile.subscription_status,
+    full_name: form.full_name,
+    photo_url: form.photo_url,
+    title: form.title,
+    logo_url: form.logo_url,
+    tagline: form.tagline,
+    individual_nmls_id: form.individual_nmls_id,
+    company_legal_name: form.company_legal_name,
+    company_dba: form.company_dba,
+    company_nmls_id: form.company_nmls_id,
+    phone: form.phone,
+    email: form.email,
+    preapproval_url: preapprovalLinkState(form.preapproval_url) === 'good' ? form.preapproval_url : null,
+    primary_color: form.primary_color,
+    licensed_states: form.licensed_states,
+    address: form.address,
+    state_disclosures: form.state_disclosures,
+    equal_housing_variant: form.equal_housing_variant,
+  });
 }

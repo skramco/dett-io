@@ -11,6 +11,9 @@ export interface LoDraftProfile {
   slug: string;
   full_name: string | null;
   photo_url: string | null;
+  /** Public role line. Stored text, 1 to 60 characters. */
+  title: string;
+  logo_url: string | null;
   tagline: string | null;
   individual_nmls_id: string | null;
   company_legal_name: string | null;
@@ -37,6 +40,8 @@ export interface LoDraftProfile {
 export interface DraftPatch {
   full_name?: string | null;
   photo_url?: string | null;
+  title?: string;
+  logo_url?: string | null;
   tagline?: string | null;
   individual_nmls_id?: string | null;
   company_legal_name?: string | null;
@@ -199,6 +204,8 @@ export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
     slug: row.slug,
     full_name: row.full_name,
     photo_url: row.photo_url,
+    title: row.title.trim() || 'Loan Officer',
+    logo_url: row.logo_url,
     tagline: row.tagline,
     individual_nmls_id: row.individual_nmls_id,
     company_legal_name: row.company_legal_name,
@@ -251,6 +258,16 @@ export function draftPatchFromBody(body: unknown): { ok: true; patch: DraftPatch
     const parsed = optionalHttpUrl(record.photo_url);
     if (!parsed.ok) return { ok: false, error: 'Enter an http or https photo link, or leave it blank.' };
     patch.photo_url = parsed.value;
+  }
+  if ('logo_url' in record) {
+    const parsed = optionalHttpUrl(record.logo_url);
+    if (!parsed.ok) return { ok: false, error: 'Enter an http or https logo link, or leave it blank.' };
+    patch.logo_url = parsed.value;
+  }
+  if ('title' in record) {
+    const parsed = optionalString(record.title, 60, false);
+    if (!parsed.ok) return { ok: false, error: 'Shorten the job title to 60 characters.' };
+    patch.title = parsed.value ?? 'Loan Officer';
   }
   if ('preapproval_url' in record) {
     const parsed = optionalHttpUrl(record.preapproval_url);

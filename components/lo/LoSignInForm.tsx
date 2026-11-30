@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
-import { Box, Button, Container, Stack, TextField, Typography } from '@mui/material';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Box, TextField, Typography } from '@mui/material';
+import { LoTopBar } from '@/components/lo/editor/LoTopBar';
+import { EditorCard, FieldLabel, FlowButton, LoLegalLine, editorColors, editorInputSx } from '@/components/lo/editor/ui';
 import { createLoBrowserClient } from '@/lib/supabase/browser';
 
 /**
@@ -72,7 +74,7 @@ export function LoSignInForm({ googleError }: { googleError: boolean }) {
       const response = await fetch('/api/lo/auth/email-code/verify', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, code }),
+        body: JSON.stringify({ email, code: code.replace(/\D/g, '') }),
       });
       const body = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !body.ok) {
@@ -101,21 +103,32 @@ export function LoSignInForm({ googleError }: { googleError: boolean }) {
     if (oauthError) setError(GOOGLE_ERROR);
   }
 
-  return (
-    <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }}>
-      <Stack spacing={2.5} component="section" aria-labelledby="lo-sign-in-title">
-        <Box>
-          <Typography id="lo-sign-in-title" variant="h1" sx={{ fontSize: { xs: 32, md: 40 } }}>
-            Loan officer sign-in
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Use a 6-digit email code or Google. Estimates on your page are not a loan offer or a commitment to lend.
-          </Typography>
-        </Box>
+  const digits = code.replace(/\D/g, '').slice(0, 6).padEnd(6, ' ');
+  const digitRefs = useRef<Array<HTMLInputElement | null>>([]);
 
-        <Box component="form" onSubmit={phase === 'email' ? sendCode : verifyCode}>
-          <Stack spacing={2}>
+  function setDigit(index: number, raw: string) {
+    const digit = raw.replace(/\D/g, '').slice(-1);
+    const next = digits.split('');
+    next[index] = digit;
+    setCode(next.join('').replace(/\s/g, ''));
+    if (digit && index < 5) digitRefs.current[index + 1]?.focus();
+  }
+
+  return (
+    <Box component="section" aria-labelledby="lo-sign-in-title" sx={{ minHeight: '100vh', bgcolor: editorColors.bg }}>
+      <LoTopBar />
+      <Box sx={{ maxWidth: 560, mx: 'auto', px: 2, pt: { xs: 3, sm: 6 } }}>
+        <Typography id="lo-sign-in-title" component="h1" sx={{ fontSize: { xs: 28, md: 36 }, fontWeight: 800, letterSpacing: '-0.02em', m: 0 }}>
+          Loan officer sign-in
+        </Typography>
+        <Typography sx={{ color: editorColors.muted, mt: 1, mb: 2.5 }}>
+          Use a 6-digit email code or Google. Estimates on your page are not a loan offer or a commitment to lend.
+        </Typography>
+        <EditorCard>
+          <Box component="form" onSubmit={phase === 'email' ? sendCode : verifyCode}>
+            <FieldLabel htmlFor="lo-email">Email</FieldLabel>
             <TextField
+              id="lo-email"
               label="Email"
               type="email"
               name="email"
@@ -125,20 +138,33 @@ export function LoSignInForm({ googleError }: { googleError: boolean }) {
               required
               fullWidth
               disabled={pending || phase === 'code'}
+              sx={{ mb: 2 }}
             />
             {phase === 'code' ? (
-              <TextField
-                label="6-digit code"
-                name="code"
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                required
-                fullWidth
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '[0-9]*', maxLength: 6 } }}
-                disabled={pending}
-              />
+              <Box sx={{ mb: 2 }}>
+                <FieldLabel>6-digit code</FieldLabel>
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  {digits.split('').map((digit, index) => (
+                    <Box
+                      component="input"
+                      key={index}
+                      ref={(node: HTMLInputElement | null) => {
+                        digitRefs.current[index] = node;
+                      }}
+                      inputMode="numeric"
+                      autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                      aria-label={`Digit ${index + 1} of the 6-digit code`}
+                      value={digit}
+                      disabled={pending}
+                      onChange={(event) => setDigit(index, event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Backspace' && !digits[index] && index > 0) digitRefs.current[index - 1]?.focus();
+                      }}
+                      sx={{ ...editorInputSx, width: 52, height: 60, textAlign: 'center', fontSize: 26, fontWeight: 700, px: 0 }}
+                    />
+                  ))}
+                </Box>
+              </Box>
             ) : null}
             {note ? <Typography variant="body2">{note}</Typography> : null}
             {error ? (
@@ -146,17 +172,17 @@ export function LoSignInForm({ googleError }: { googleError: boolean }) {
                 {error}
               </Typography>
             ) : null}
-            <Button type="submit" variant="contained" disabled={pending}>
+            <FlowButton type="submit" disabled={pending} sx={{ mt: 1 }}>
               {phase === 'email' ? 'Email me a code' : 'Sign in'}
-            </Button>
+            </FlowButton>
             {phase === 'code' ? (
-              <Stack direction="row" spacing={1}>
-                <Button type="button" variant="text" disabled={pending || secondsLeft > 0} onClick={() => sendCode()}>
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
+                <FlowButton kind="text" type="button" disabled={pending || secondsLeft > 0} onClick={() => void sendCode()}>
                   {secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : 'Resend code'}
-                </Button>
-                <Button
+                </FlowButton>
+                <FlowButton
+                  kind="text"
                   type="button"
-                  variant="text"
                   disabled={pending}
                   onClick={() => {
                     setPhase('email');
@@ -166,16 +192,16 @@ export function LoSignInForm({ googleError }: { googleError: boolean }) {
                   }}
                 >
                   Use a different email
-                </Button>
-              </Stack>
+                </FlowButton>
+              </Box>
             ) : null}
-          </Stack>
-        </Box>
-
-        <Button type="button" variant="outlined" onClick={continueWithGoogle} disabled={pending}>
+          </Box>
+        </EditorCard>
+        <FlowButton kind="secondary" type="button" onClick={() => void continueWithGoogle()} disabled={pending}>
           Continue with Google
-        </Button>
-      </Stack>
-    </Container>
+        </FlowButton>
+        <LoLegalLine />
+      </Box>
+    </Box>
   );
 }
