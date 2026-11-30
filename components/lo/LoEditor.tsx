@@ -35,7 +35,7 @@ import {
   withLicensedStates,
   type LoEditorForm,
 } from '@/lib/lo/editor';
-import { suggestCalculatorAddon, type BillingPeriod, type CalculatorAddon } from '@/lib/lo/editorPlan';
+import { suggestCalculatorAddon, type BillingPeriod, type CalculatorAddon, type ResolvedLoPlan } from '@/lib/lo/editorPlan';
 import {
   isLoProfileReadyToPublish,
   loProfilePublishChecklist,
@@ -62,7 +62,7 @@ export const EDITOR_STEPS = [
   { id: 'branding', label: 'Branding', hint: 'One brand color' },
   { id: 'calculators', label: 'Calculators', hint: 'Tabs borrowers see' },
   { id: 'leads', label: 'Lead settings', hint: 'Apply link and email' },
-  { id: 'plan', label: 'Plan', hint: 'Sample prices' },
+  { id: 'plan', label: 'Plan', hint: 'Base, add-ons, credits' },
   { id: 'preview', label: 'Preview & publish', hint: 'Borrower view' },
 ] as const;
 
@@ -90,12 +90,16 @@ export function LoEditor({
   checkoutAvailable,
   checkoutNotice,
   initialStep = 'profile',
+  initialPlan = null,
+  creditCents = 0,
 }: {
   initialProfile: LoDraftProfile;
   initialPicks: LoCalculatorPick[];
   checkoutAvailable: boolean;
   checkoutNotice: 'success' | 'cancel' | null;
   initialStep?: EditorStep;
+  initialPlan?: Pick<ResolvedLoPlan, 'billing' | 'addon' | 'autoTopUp'> | null;
+  creditCents?: number;
 }) {
   const [profile, setProfile] = useState(initialProfile);
   const [form, setForm] = useState(() => editorFormFromProfile(initialProfile, initialPicks));
@@ -106,10 +110,12 @@ export function LoEditor({
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobilePreview, setMobilePreview] = useState(false);
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
-  const [billing, setBilling] = useState<BillingPeriod>('monthly');
-  const [addon, setAddon] = useState<CalculatorAddon>(() => suggestCalculatorAddon(initialPicks.length));
-  const [removeBranding, setRemoveBranding] = useState(false);
-  const [autoTopUp, setAutoTopUp] = useState(true);
+  const [billing, setBilling] = useState<BillingPeriod>(initialPlan?.billing ?? 'monthly');
+  const [addon, setAddon] = useState<CalculatorAddon>(
+    () => initialPlan?.addon ?? suggestCalculatorAddon(initialPicks.length),
+  );
+  const [removeBranding, setRemoveBranding] = useState(initialProfile.hide_powered_by === true);
+  const [autoTopUp, setAutoTopUp] = useState(initialPlan?.autoTopUp ?? true);
 
   const picks = useMemo(() => editorPicksForForm(form), [form]);
   const fields = useMemo(
@@ -147,7 +153,10 @@ export function LoEditor({
   const previewMessage: LoPreviewFrameMessage = {
     type: LO_PREVIEW_MESSAGE,
     slug: profile.slug,
-    profile: editorPreviewProfile(form, profile),
+    profile: {
+      ...editorPreviewProfile(form, profile),
+      showPoweredBy: profile.billing_exempt ? true : !removeBranding,
+    },
     picks: picks.map((pick) => ({ slug: pick.calculator_slug, sortOrder: pick.sort_order })),
     showDraftBanner: !profile.published,
   };
@@ -210,15 +219,17 @@ export function LoEditor({
     return profile.published && ready;
   }
 
-  async function saveDraft(): Promise<boolean> {
+  async function saveDraft(includeCalculators = true): Promise<boolean> {
     setError(null);
     setSaved(null);
     setPending(true);
     try {
+      const payload = editorFormToBody(form);
+      if (!includeCalculators) delete payload.calculators;
       const response = await fetch('/api/lo/draft', {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(editorFormToBody(form)),
+        body: JSON.stringify(payload),
       });
       const body = (await response.json()) as {
         ok?: boolean;
@@ -279,16 +290,38 @@ export function LoEditor({
   async function startCheckout() {
     setError(null);
     setSaved(null);
+    const saved = await saveDraft(!subscriptionActive);
+    if (!saved) return;
     setPending(true);
     try {
-      const response = await fetch('/api/stripe/checkout', { method: 'POST' });
-      const body = (await response.json()) as { ok?: boolean; url?: string; alreadyActive?: boolean; error?: string };
+      const response = await fetch('/api/stripe/checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          billing,
+          addon,
+          removeBranding,
+          autoTopUp,
+          calculators: form.calculators,
+        }),
+      });
+      const body = (await response.json()) as {
+        ok?: boolean;
+        url?: string;
+        updated?: boolean;
+        picks?: LoCalculatorPick[];
+        error?: string;
+      };
       if (body.ok && body.url) {
         window.location.assign(body.url);
         return;
       }
-      if (body.ok && body.alreadyActive) {
-        setSaved('Subscription is active. Publish when the checklist is done.');
+      if (body.ok && body.updated) {
+        if (body.picks) {
+          const next = body.picks.map((pick) => pick.calculator_slug);
+          setForm((current) => ({ ...current, calculators: next }));
+        }
+        setSaved('Plan updated. Stripe prorates the change. Credits already purchased stay on the account.');
         return;
       }
       setError(body.error ?? UNAVAILABLE);
@@ -703,6 +736,8 @@ export function LoEditor({
                 checkoutAvailable={checkoutAvailable}
                 checkoutNotice={checkoutNotice}
                 pending={pending}
+                creditCents={creditCents}
+                chargeOpeningCredit={!subscriptionActive && creditCents === 0}
                 onCheckout={() => void startCheckout()}
               />
             ) : null}

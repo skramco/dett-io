@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { grantOpeningCredit, replaceCalculatorPicks } from '@/lib/stripe/ledger';
 import { handleStripeWebhook } from '@/lib/stripe/webhook';
 import { getStripe } from '@/lib/stripe/client';
 import { readStripeWebhookSecret } from '@/lib/stripe/env';
@@ -21,6 +22,16 @@ export async function POST(request: Request) {
       if (!stripe) throw new Error('unconfigured');
       return stripe.subscriptions.retrieve(id);
     },
+    grantOpeningCredit: service
+      ? async ({ profileId, sessionId }) => {
+          await grantOpeningCredit(service, profileId, sessionId);
+        }
+      : undefined,
+    replacePicks: service
+      ? async (profileId, picks) => {
+          await replaceCalculatorPicks(service, profileId, picks);
+        }
+      : undefined,
     repo: service
       ? createBillingRepository(service)
       : {

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { LoEditor } from '@/components/lo/LoEditor';
 import { LoFlowFrame } from '@/components/lo/editor/LoFlowFrame';
 import { toLoDraftProfile } from '@/lib/lo/auth/slugClaim';
+import type { BillingPeriod, CalculatorAddon } from '@/lib/lo/editorPlan';
 import type { LoCalculatorPick } from '@/lib/lo/profile';
 import { confirmLoCheckoutReturn } from '@/lib/stripe/confirmReturn';
 import { stripeCheckoutConfigured } from '@/lib/stripe/env';
@@ -48,6 +49,22 @@ export default async function LoEditPage({
     sort_order: row.sort_order,
   }));
 
+  const billing = await session.supabase
+    .from('lo_billing')
+    .select('billing_period, calculator_addon, auto_top_up')
+    .eq('profile_id', data.id)
+    .maybeSingle();
+  const ledger = await session.supabase.from('lo_credit_ledger').select('amount_cents').eq('profile_id', data.id);
+  const creditCents = ledger.error ? 0 : (ledger.data ?? []).reduce((sum, row) => sum + row.amount_cents, 0);
+  const period: BillingPeriod = billing.data?.billing_period === 'annual' ? 'annual' : 'monthly';
+  const addon: CalculatorAddon =
+    billing.data?.calculator_addon === 'each' || billing.data?.calculator_addon === 'all'
+      ? billing.data.calculator_addon
+      : 'none';
+  const initialPlan = billing.error || !billing.data
+    ? null
+    : { billing: period, addon, autoTopUp: billing.data.auto_top_up !== false };
+
   return (
     <LoFlowFrame>
       <LoEditor
@@ -55,6 +72,8 @@ export default async function LoEditPage({
         initialPicks={picks}
         checkoutAvailable={stripeCheckoutConfigured()}
         checkoutNotice={checkoutNotice}
+        initialPlan={initialPlan}
+        creditCents={creditCents}
       />
     </LoFlowFrame>
   );

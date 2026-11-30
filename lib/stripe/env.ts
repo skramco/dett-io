@@ -2,11 +2,15 @@
  * Stripe billing is configured only through Netlify environment variables.
  * Never commit values for these names:
  * STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
- * NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, STRIPE_PRICE_ID.
+ * NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, and the STRIPE_PRICE_* ids.
  *
- * Hosted Checkout uses the secret key and STRIPE_PRICE_ID. Payment details
+ * Hosted Checkout uses the secret key and the Price ids. Payment details
  * are entered on Stripe Checkout. The publishable key is not used to collect
  * payment details. Set it in Netlify with the others.
+ *
+ * Price ids, not amounts: base monthly, base annual, extra calculator
+ * (licensed per unit), all-extras bundle, remove branding, and the one-time
+ * credit pack. Create those Prices in the Stripe Dashboard.
  *
  * Webhook endpoint: https://dett.io/api/stripe/webhook
  * Events: checkout.session.completed, customer.subscription.created,
@@ -16,8 +20,22 @@ export const STRIPE_ENV_NAMES = [
   'STRIPE_SECRET_KEY',
   'STRIPE_WEBHOOK_SECRET',
   'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY',
-  'STRIPE_PRICE_ID',
+  'STRIPE_PRICE_BASE_MONTHLY',
+  'STRIPE_PRICE_BASE_ANNUAL',
+  'STRIPE_PRICE_EXTRA_CALCULATOR',
+  'STRIPE_PRICE_ALL_EXTRAS',
+  'STRIPE_PRICE_REMOVE_BRANDING',
+  'STRIPE_PRICE_CREDIT_PACK',
 ] as const;
+
+export interface StripePriceCatalog {
+  baseMonthly: string;
+  baseAnnual: string;
+  extraCalculator: string;
+  allExtras: string;
+  removeBranding: string;
+  creditPack: string;
+}
 
 export const STRIPE_WEBHOOK_PATH = '/api/stripe/webhook';
 
@@ -37,13 +55,24 @@ export function readStripeWebhookSecret(): string | null {
   return nonempty(process.env.STRIPE_WEBHOOK_SECRET);
 }
 
-/** Stripe Price id from the dashboard. Amounts stay in Stripe, not in code. */
-export function readStripePriceId(): string | null {
-  const priceId = nonempty(process.env.STRIPE_PRICE_ID);
+function readPrice(name: (typeof STRIPE_ENV_NAMES)[number]): string | null {
+  const priceId = nonempty(process.env[name]);
   if (!priceId || !PRICE_ID.test(priceId)) return null;
   return priceId;
 }
 
+/** Stripe Price ids from the dashboard. Amounts for Checkout stay in Stripe. */
+export function readStripePriceCatalog(): StripePriceCatalog | null {
+  const baseMonthly = readPrice('STRIPE_PRICE_BASE_MONTHLY');
+  const baseAnnual = readPrice('STRIPE_PRICE_BASE_ANNUAL');
+  const extraCalculator = readPrice('STRIPE_PRICE_EXTRA_CALCULATOR');
+  const allExtras = readPrice('STRIPE_PRICE_ALL_EXTRAS');
+  const removeBranding = readPrice('STRIPE_PRICE_REMOVE_BRANDING');
+  const creditPack = readPrice('STRIPE_PRICE_CREDIT_PACK');
+  if (!baseMonthly || !baseAnnual || !extraCalculator || !allExtras || !removeBranding || !creditPack) return null;
+  return { baseMonthly, baseAnnual, extraCalculator, allExtras, removeBranding, creditPack };
+}
+
 export function stripeCheckoutConfigured(): boolean {
-  return Boolean(readStripeSecretKey() && readStripePriceId());
+  return Boolean(readStripeSecretKey() && readStripePriceCatalog());
 }

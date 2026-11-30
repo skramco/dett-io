@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Stripe from 'stripe';
-import { checkoutErrorLogFields, loCheckoutSessionParams, startLoCheckout, type LoCheckoutProfile } from '../lib/stripe/checkout';
+import { resolveLoPlan } from '../lib/lo/editorPlan';
+import { checkoutErrorLogFields, loCheckoutSessionParams, loSubscriptionUpdateParams, startLoCheckout, type LoCheckoutProfile } from '../lib/stripe/checkout';
+import type { StripePriceCatalog } from '../lib/stripe/env';
 import { STRIPE_ENV_NAMES, STRIPE_WEBHOOK_PATH } from '../lib/stripe/env';
 import {
   applyBillingUpdate,
@@ -81,85 +83,149 @@ function watchConsole() {
 }
 
 describe('Stripe checkout', () => {
-  const profile: LoCheckoutProfile = {
+    const profile: LoCheckoutProfile = {
     id: profileId,
     email: 'lo@example.com',
     nmls_manually_verified: true,
     billing_exempt: false,
     subscription_status: null,
   };
+  const catalog: StripePriceCatalog = {
+    baseMonthly: 'price_base_month',
+    baseAnnual: 'price_base_year',
+    extraCalculator: 'price_extra',
+    allExtras: 'price_all',
+    removeBranding: 'price_brand',
+    creditPack: 'price_credits',
+  };
+  const monthly = resolveLoPlan({
+    billing: 'monthly',
+    addon: 'none',
+    pickCount: 4,
+    removeBranding: false,
+    autoTopUp: true,
+  });
 
-  it('builds one hosted subscription session for the env price', () => {
+  it('builds hosted Checkout from the plan and the opening credit pack', () => {
     const params = loCheckoutSessionParams({
       profileId,
       ownerUserId: ownerId,
       email: 'lo@example.com',
       customerId: null,
-      priceId: 'price_test123',
       origin: 'https://dett.io',
+      plan: monthly,
+      catalog,
+      calculatorSlugs: ['affordability'],
+      includeOpeningCredit: true,
     });
     expect(params.mode).toBe('subscription');
-    expect(params.line_items).toEqual([{ price: 'price_test123', quantity: 1 }]);
+    expect(params.line_items).toEqual([
+      { price: 'price_base_month', quantity: 1 },
+      { price: 'price_credits', quantity: 1 },
+    ]);
     expect(params.success_url).toBe('https://dett.io/lo/edit?checkout=success&session_id={CHECKOUT_SESSION_ID}');
     expect(params.cancel_url).toBe('https://dett.io/lo/edit?checkout=cancel');
     expect(params.customer_email).toBe('lo@example.com');
     expect(params.customer).toBeUndefined();
-    expect(params.metadata).toEqual({ profile_id: profileId, owner_user_id: ownerId });
+    expect(params.metadata).toMatchObject({
+      profile_id: profileId,
+      owner_user_id: ownerId,
+      billing_period: 'monthly',
+      calculator_addon: 'none',
+      credit_pack: 'opening',
+    });
+    expect(params.subscription_data?.billing_mode).toBeUndefined();
     expect(JSON.stringify(params)).not.toContain('unit_amount');
     expect(JSON.stringify(params)).not.toMatch(/"price":\s*"\d/);
 
-    const existing = loCheckoutSessionParams({
+    const annual = resolveLoPlan({
+      billing: 'annual',
+      addon: 'all',
+      pickCount: 8,
+      removeBranding: true,
+      autoTopUp: true,
+    });
+    const mixed = loCheckoutSessionParams({
       profileId,
       ownerUserId: ownerId,
       email: 'lo@example.com',
       customerId: 'cus_test_123',
-      priceId: 'price_test123',
       origin: 'https://dett.io',
+      plan: annual,
+      catalog,
+      calculatorSlugs: ['affordability', 'refinance'],
+      includeOpeningCredit: true,
     });
-    expect(existing.customer).toBe('cus_test_123');
-    expect(existing.customer_email).toBeUndefined();
+    expect(mixed.customer).toBe('cus_test_123');
+    expect(mixed.customer_email).toBeUndefined();
+    expect(mixed.line_items).toEqual([
+      { price: 'price_base_year', quantity: 1 },
+      { price: 'price_all', quantity: 1 },
+      { price: 'price_brand', quantity: 1 },
+      { price: 'price_credits', quantity: 1 },
+    ]);
+    expect(mixed.subscription_data?.billing_mode).toEqual({ type: 'flexible' });
+  });
+
+  it('prorates an active subscription and does not add the credit pack again', () => {
+    const annual = resolveLoPlan({
+      billing: 'annual',
+      addon: 'each',
+      pickCount: 6,
+      removeBranding: false,
+      autoTopUp: false,
+    });
+    expect(annual.addon).toBe('each');
+    expect(annual.extraQuantity).toBe(2);
+    const params = loSubscriptionUpdateParams({
+      plan: annual,
+      catalog,
+      existingItems: [{ id: 'si_base', priceId: 'price_base_year', quantity: 1 }],
+      calculatorSlugs: ['affordability'],
+      profileId,
+      ownerUserId: ownerId,
+    });
+    expect(params.proration_behavior).toBe('create_prorations');
+    expect(params.items).toEqual([{ price: 'price_extra', quantity: 2 }]);
+    expect(JSON.stringify(params)).not.toContain('price_credits');
+    expect(JSON.stringify(params)).not.toContain('refund');
   });
 
   it('does not call Stripe when billing is not configured or the page is not verified', async () => {
     const createSession = vi.fn(async () => ({ url: 'https://checkout.stripe.com/c/pay/cs_test' }));
-    const missing = await startLoCheckout({
+    const base = {
       userId: ownerId,
       profile,
       customerId: null,
-      priceId: null,
+      subscriptionId: null,
       origin: 'https://dett.io',
+      plan: monthly,
+      calculatorSlugs: ['affordability'],
+      includeOpeningCredit: true,
       createSession,
-    });
+    };
+    const missing = await startLoCheckout({ ...base, catalog: null });
     expect(missing.status).toBe(503);
-    const amount = await startLoCheckout({
-      userId: ownerId,
-      profile,
-      customerId: null,
-      priceId: '49',
-      origin: 'https://dett.io',
-      createSession,
-    });
-    expect(amount.status).toBe(503);
+    const noPlan = await startLoCheckout({ ...base, catalog, plan: null });
+    expect(noPlan.status).toBe(503);
     const pending = await startLoCheckout({
-      userId: ownerId,
+      ...base,
+      catalog,
       profile: { ...profile, nmls_manually_verified: false },
-      customerId: null,
-      priceId: 'price_test123',
-      origin: 'https://dett.io',
-      createSession,
     });
     expect(pending.status).toBe(400);
-    const active = await startLoCheckout({
-      userId: ownerId,
-      profile: { ...profile, subscription_status: 'active' },
-      customerId: null,
-      priceId: 'price_test123',
-      origin: 'https://dett.io',
-      createSession,
+    const exempt = await startLoCheckout({
+      ...base,
+      catalog,
+      profile: { ...profile, billing_exempt: true },
     });
-    expect(active.status).toBe(200);
-    if (!active.body.ok) throw new Error('expected an active subscription');
-    expect(active.body).toEqual({ ok: true, alreadyActive: true });
+    expect(exempt.status).toBe(400);
+    const active = await startLoCheckout({
+      ...base,
+      catalog,
+      profile: { ...profile, subscription_status: 'active' },
+    });
+    expect(active.status).toBe(503);
     expect(createSession).not.toHaveBeenCalled();
   });
 
@@ -169,8 +235,12 @@ describe('Stripe checkout', () => {
       userId: ownerId,
       profile,
       customerId: null,
-      priceId: 'price_test123',
+      subscriptionId: null,
+      catalog,
       origin: 'https://dett.io',
+      plan: monthly,
+      calculatorSlugs: ['affordability'],
+      includeOpeningCredit: true,
       createSession,
     });
     expect(started).toEqual({
@@ -178,6 +248,58 @@ describe('Stripe checkout', () => {
       body: { ok: true, url: 'https://checkout.stripe.com/c/pay/cs_test' },
     });
     expect(createSession).toHaveBeenCalledOnce();
+  });
+
+  it('updates an active subscription instead of opening Checkout', async () => {
+    const createSession = vi.fn(async () => ({ url: 'https://checkout.stripe.com/c/pay/cs_test' }));
+    const updateSubscription = vi.fn(async () => undefined);
+    const started = await startLoCheckout({
+      userId: ownerId,
+      profile: { ...profile, subscription_status: 'active' },
+      customerId: 'cus_test_123',
+      subscriptionId: 'sub_test_123',
+      catalog,
+      origin: 'https://dett.io',
+      plan: monthly,
+      calculatorSlugs: ['affordability'],
+      includeOpeningCredit: false,
+      createSession,
+      updateSubscription,
+      loadSubscriptionItems: async () => [{ id: 'si_base', priceId: 'price_base_month', quantity: 1 }],
+    });
+    expect(started).toEqual({ status: 200, body: { ok: true, updated: true } });
+    expect(createSession).not.toHaveBeenCalled();
+    expect(updateSubscription).toHaveBeenCalledOnce();
+  });
+
+  it('migrates an annual subscription before adding a monthly add-on', async () => {
+    const annual = resolveLoPlan({
+      billing: 'annual',
+      addon: 'all',
+      pickCount: 8,
+      removeBranding: false,
+      autoTopUp: true,
+    });
+    const updateSubscription = vi.fn(async () => undefined);
+    const ensureFlexibleBilling = vi.fn(async () => undefined);
+    const started = await startLoCheckout({
+      userId: ownerId,
+      profile: { ...profile, subscription_status: 'active' },
+      customerId: 'cus_test_123',
+      subscriptionId: 'sub_test_123',
+      catalog,
+      origin: 'https://dett.io',
+      plan: annual,
+      calculatorSlugs: ['affordability'],
+      includeOpeningCredit: false,
+      createSession: async () => ({ url: 'https://checkout.stripe.com/c/pay/cs_test' }),
+      updateSubscription,
+      loadSubscriptionItems: async () => [{ id: 'si_base', priceId: 'price_base_year', quantity: 1 }],
+      ensureFlexibleBilling,
+    });
+    expect(started.status).toBe(200);
+    expect(ensureFlexibleBilling).toHaveBeenCalledWith('sub_test_123');
+    expect(updateSubscription).toHaveBeenCalledOnce();
   });
 });
 
@@ -454,6 +576,14 @@ describe('billing setup files', () => {
     expect(readme).toContain('customer.subscription.deleted');
     expect(schema).toContain('CREATE TABLE IF NOT EXISTS lo_billing');
     expect(paste).toContain('CREATE TABLE IF NOT EXISTS lo_billing');
+    expect(schema).toContain('CREATE TABLE IF NOT EXISTS lo_credit_ledger');
+    expect(paste).toContain('CREATE TABLE IF NOT EXISTS lo_credit_ledger');
+    expect(schema).toContain('CREATE TABLE IF NOT EXISTS lo_property_pages');
+    expect(paste).toContain('CREATE TABLE IF NOT EXISTS lo_property_pages');
+    expect(schema).toContain('hide_powered_by');
+    expect(paste).toContain('lo_debit_property_page');
+    expect(paste).toContain('lo_claim_top_up');
+    expect(readme).not.toContain('STRIPE_PRICE_ID');
     expect(schema).toContain('p.billing_exempt IS TRUE');
     expect(paste).toContain('p.billing_exempt IS TRUE');
     expect(schema).toContain("p.subscription_status = 'active'");

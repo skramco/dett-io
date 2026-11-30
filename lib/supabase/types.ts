@@ -141,6 +141,7 @@ export interface Database {
           published: boolean
           billing_exempt: boolean
           subscription_status: string | null
+          hide_powered_by: boolean
           owner_user_id: string | null
         }
         Insert: {
@@ -169,6 +170,7 @@ export interface Database {
           published?: boolean
           billing_exempt?: boolean
           subscription_status?: string | null
+          hide_powered_by?: boolean
           owner_user_id?: string | null
         }
         Update: {
@@ -197,6 +199,7 @@ export interface Database {
           published?: boolean
           billing_exempt?: boolean
           subscription_status?: string | null
+          hide_powered_by?: boolean
           owner_user_id?: string | null
         }
         Relationships: []
@@ -212,6 +215,15 @@ export interface Database {
           current_period_end: string | null
           cancel_at_period_end: boolean
           last_event_created: number
+          billing_period: 'monthly' | 'annual'
+          calculator_addon: 'none' | 'each' | 'all'
+          extra_calculator_qty: number
+          remove_branding: boolean
+          auto_top_up: boolean
+          stripe_payment_method_id: string | null
+          top_up_failed: boolean
+          top_up_started_at: string | null
+          pending_top_up_intent: string | null
           updated_at: string
         }
         Insert: {
@@ -224,6 +236,15 @@ export interface Database {
           current_period_end?: string | null
           cancel_at_period_end?: boolean
           last_event_created?: number
+          billing_period?: 'monthly' | 'annual'
+          calculator_addon?: 'none' | 'each' | 'all'
+          extra_calculator_qty?: number
+          remove_branding?: boolean
+          auto_top_up?: boolean
+          stripe_payment_method_id?: string | null
+          top_up_failed?: boolean
+          top_up_started_at?: string | null
+          pending_top_up_intent?: string | null
           updated_at?: string
         }
         Update: {
@@ -236,6 +257,15 @@ export interface Database {
           current_period_end?: string | null
           cancel_at_period_end?: boolean
           last_event_created?: number
+          billing_period?: 'monthly' | 'annual'
+          calculator_addon?: 'none' | 'each' | 'all'
+          extra_calculator_qty?: number
+          remove_branding?: boolean
+          auto_top_up?: boolean
+          stripe_payment_method_id?: string | null
+          top_up_failed?: boolean
+          top_up_started_at?: string | null
+          pending_top_up_intent?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -384,6 +414,60 @@ export interface Database {
         }
         Relationships: []
       }
+      lo_credit_ledger: {
+        Row: {
+          id: string
+          profile_id: string
+          amount_cents: number
+          reason: 'opening_pack' | 'top_up' | 'property_page'
+          stripe_ref: string | null
+          property_page_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          profile_id: string
+          amount_cents: number
+          reason: 'opening_pack' | 'top_up' | 'property_page'
+          stripe_ref?: string | null
+          property_page_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string
+          amount_cents?: number
+          reason?: 'opening_pack' | 'top_up' | 'property_page'
+          stripe_ref?: string | null
+          property_page_id?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      lo_property_pages: {
+        Row: {
+          id: string
+          profile_id: string
+          published_at: string
+          expires_at: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          profile_id: string
+          published_at?: string
+          expires_at: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string
+          published_at?: string
+          expires_at?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -394,6 +478,24 @@ export interface Database {
           target_month: string
         }
         Returns: number
+      }
+      lo_debit_property_page: {
+        Args: {
+          target_id: string
+        }
+        Returns: string
+      }
+      lo_claim_top_up: {
+        Args: {
+          target_id: string
+        }
+        Returns: boolean
+      }
+      lo_release_top_up: {
+        Args: {
+          target_id: string
+        }
+        Returns: undefined
       }
     }
     Enums: {

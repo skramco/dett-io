@@ -1,12 +1,15 @@
--- ENG-607 loan officer Stripe billing.
+-- ENG-607 loan officer Stripe billing, extended by ENG-612 v2 pricing.
 -- Paste this file into the Supabase SQL editor after lo-publish.sql.
 -- Safe to run more than once.
 --
 -- Adds billing_exempt and subscription_status on lo_profiles, and lo_billing
--- for the Stripe customer, subscription, status, and period. Card numbers are
--- not stored. Seeded casey-rivera and jordan-hale-draft stay exempt so the
--- public sample does not need a Stripe customer. jordan-hale-draft stays
--- hidden because it is still unverified and incomplete.
+-- for the Stripe customer, subscription, status, and period. ENG-612 adds the
+-- plan columns, hide_powered_by, the credit ledger, and property pages.
+-- Card numbers are not stored. Credits stay on the account if the
+-- subscription is canceled and are not refunded. Seeded casey-rivera and
+-- jordan-hale-draft stay exempt so the public sample does not need a Stripe
+-- customer. jordan-hale-draft stays hidden because it is still unverified
+-- and incomplete.
 --
 -- A signed-in owner cannot set billing_exempt or subscription_status, and
 -- cannot publish unless the subscription is active or the row is exempt.
@@ -17,6 +20,8 @@ ALTER TABLE public.lo_profiles
   ADD COLUMN IF NOT EXISTS billing_exempt BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE public.lo_profiles
   ADD COLUMN IF NOT EXISTS subscription_status TEXT;
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS hide_powered_by BOOLEAN NOT NULL DEFAULT FALSE;
 
 UPDATE public.lo_profiles
 SET billing_exempt = TRUE
@@ -44,6 +49,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS lo_billing_customer_id_key
 CREATE UNIQUE INDEX IF NOT EXISTS lo_billing_subscription_id_key
   ON lo_billing (stripe_subscription_id)
   WHERE stripe_subscription_id IS NOT NULL;
+
+ALTER TABLE public.lo_billing ADD COLUMN IF NOT EXISTS billing_period TEXT NOT NULL DEFAULT 'monthly';
+ALTER TABLE public.lo_billing ADD COLUMN IF NOT EXISTS calculator_addon TEXT NOT NULL DEFAULT 'none';
+ALTER TABLE public.lo_billing ADD COLUMN IF NOT EXISTS extra_calculator_qty INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE public.lo_billing ADD COLUMN IF NOT EXISTS remove_branding BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.lo_billing ADD COLUMN IF NOT EXISTS auto_top_up BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE public.lo_billing ADD COLUMN IF NOT EXISTS stripe_payment_method_id TEXT;
+ALTER TABLE public.lo_billing ADD COLUMN IF NOT EXISTS top_up_failed BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.lo_billing ADD COLUMN IF NOT EXISTS top_up_started_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE public.lo_billing ADD COLUMN IF NOT EXISTS pending_top_up_intent TEXT;
+
+ALTER TABLE public.lo_billing DROP CONSTRAINT IF EXISTS lo_billing_period_check;
+ALTER TABLE public.lo_billing
+  ADD CONSTRAINT lo_billing_period_check CHECK (billing_period IN ('monthly', 'annual'));
+ALTER TABLE public.lo_billing DROP CONSTRAINT IF EXISTS lo_billing_addon_check;
+ALTER TABLE public.lo_billing
+  ADD CONSTRAINT lo_billing_addon_check CHECK (calculator_addon IN ('none', 'each', 'all'));
+ALTER TABLE public.lo_billing DROP CONSTRAINT IF EXISTS lo_billing_extra_qty_check;
+ALTER TABLE public.lo_billing
+  ADD CONSTRAINT lo_billing_extra_qty_check CHECK (extra_calculator_qty >= 0 AND extra_calculator_qty <= 12);
 
 CREATE OR REPLACE FUNCTION lo_profile_is_publishable(target_id UUID)
 RETURNS BOOLEAN
@@ -85,12 +110,14 @@ AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
     UPDATE public.lo_profiles
-    SET subscription_status = NULL
+    SET subscription_status = NULL,
+        hide_powered_by = FALSE
     WHERE id = OLD.profile_id;
     RETURN OLD;
   END IF;
   UPDATE public.lo_profiles
-  SET subscription_status = NEW.status
+  SET subscription_status = NEW.status,
+      hide_powered_by = (NEW.status = 'active' AND NEW.remove_branding IS TRUE)
   WHERE id = NEW.profile_id;
   RETURN NEW;
 END;
@@ -110,11 +137,13 @@ BEGIN
       NEW.published := FALSE;
       NEW.billing_exempt := FALSE;
       NEW.subscription_status := NULL;
+      NEW.hide_powered_by := FALSE;
     ELSE
       NEW.owner_user_id := OLD.owner_user_id;
       NEW.nmls_manually_verified := OLD.nmls_manually_verified;
       NEW.billing_exempt := OLD.billing_exempt;
       NEW.subscription_status := OLD.subscription_status;
+      NEW.hide_powered_by := OLD.hide_powered_by;
       IF NEW.published IS TRUE AND OLD.published IS DISTINCT FROM TRUE THEN
         IF NOT lo_profile_fields_ready(
           NEW.nmls_manually_verified,
@@ -178,3 +207,134 @@ CREATE TRIGGER lo_billing_copy_status
   AFTER INSERT OR UPDATE OR DELETE ON lo_billing
   FOR EACH ROW
   EXECUTE FUNCTION lo_billing_copy_status();
+
+-- ENG-612 property-page credits.
+-- Positive rows add cents. The property-page row debits 25 cents.
+-- Rows are kept when a subscription is canceled. They are not refunded.
+-- Card numbers are not stored. stripe_ref is a Checkout Session id or
+-- PaymentIntent id and blocks a second grant for the same Stripe object.
+CREATE TABLE IF NOT EXISTS lo_property_pages (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  profile_id UUID NOT NULL REFERENCES lo_profiles(id) ON DELETE CASCADE,
+  published_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  CONSTRAINT lo_property_pages_lifetime CHECK (expires_at > published_at)
+);
+
+CREATE INDEX IF NOT EXISTS lo_property_pages_profile_idx
+  ON lo_property_pages (profile_id, expires_at);
+
+CREATE TABLE IF NOT EXISTS lo_credit_ledger (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  profile_id UUID NOT NULL REFERENCES lo_profiles(id) ON DELETE CASCADE,
+  amount_cents INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  stripe_ref TEXT,
+  property_page_id UUID REFERENCES lo_property_pages(id) ON DELETE SET NULL,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  CONSTRAINT lo_credit_ledger_amount_nonzero CHECK (amount_cents <> 0),
+  CONSTRAINT lo_credit_ledger_reason CHECK (reason IN ('opening_pack', 'top_up', 'property_page'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS lo_credit_ledger_stripe_ref_key
+  ON lo_credit_ledger (stripe_ref)
+  WHERE stripe_ref IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS lo_credit_ledger_profile_idx
+  ON lo_credit_ledger (profile_id);
+
+-- Serializes a property-page debit for one officer. Refuses when the
+-- balance cannot cover 25 cents. Does not charge a card.
+CREATE OR REPLACE FUNCTION lo_debit_property_page(target_id UUID)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  bal INTEGER;
+  page_id UUID;
+BEGIN
+  PERFORM 1 FROM public.lo_profiles WHERE id = target_id FOR UPDATE;
+  SELECT COALESCE(SUM(amount_cents), 0) INTO bal
+  FROM public.lo_credit_ledger
+  WHERE profile_id = target_id;
+  IF bal < 25 THEN
+    RAISE EXCEPTION 'insufficient credits' USING ERRCODE = 'P0001';
+  END IF;
+  page_id := uuid_generate_v4();
+  INSERT INTO public.lo_property_pages (id, profile_id, published_at, expires_at)
+  VALUES (page_id, target_id, NOW(), NOW() + INTERVAL '30 days');
+  INSERT INTO public.lo_credit_ledger (profile_id, amount_cents, reason, property_page_id)
+  VALUES (target_id, -25, 'property_page', page_id);
+  RETURN page_id;
+END;
+$$;
+
+-- One off-session top-up at a time. A lock older than 2 minutes can be taken.
+CREATE OR REPLACE FUNCTION lo_claim_top_up(target_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  claimed UUID;
+BEGIN
+  UPDATE public.lo_billing
+  SET top_up_started_at = NOW()
+  WHERE profile_id = target_id
+    AND (
+      top_up_started_at IS NULL
+      OR top_up_started_at < NOW() - INTERVAL '2 minutes'
+    )
+  RETURNING profile_id INTO claimed;
+  RETURN claimed IS NOT NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION lo_release_top_up(target_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  UPDATE public.lo_billing
+  SET top_up_started_at = NULL
+  WHERE profile_id = target_id;
+END;
+$$;
+
+ALTER TABLE lo_property_pages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lo_credit_ledger ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Owners select own property pages" ON lo_property_pages;
+CREATE POLICY "Owners select own property pages"
+  ON lo_property_pages
+  FOR SELECT
+  TO authenticated
+  USING (lo_profile_owned_by_current_user(profile_id));
+
+DROP POLICY IF EXISTS "Owners select own credit ledger" ON lo_credit_ledger;
+CREATE POLICY "Owners select own credit ledger"
+  ON lo_credit_ledger
+  FOR SELECT
+  TO authenticated
+  USING (lo_profile_owned_by_current_user(profile_id));
+
+REVOKE ALL ON TABLE lo_property_pages FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE lo_property_pages TO authenticated;
+GRANT ALL ON TABLE lo_property_pages TO service_role;
+
+REVOKE ALL ON TABLE lo_credit_ledger FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE lo_credit_ledger TO authenticated;
+GRANT ALL ON TABLE lo_credit_ledger TO service_role;
+
+REVOKE ALL ON FUNCTION lo_debit_property_page(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_debit_property_page(UUID) TO service_role;
+REVOKE ALL ON FUNCTION lo_claim_top_up(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_claim_top_up(UUID) TO service_role;
+REVOKE ALL ON FUNCTION lo_release_top_up(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_release_top_up(UUID) TO service_role;

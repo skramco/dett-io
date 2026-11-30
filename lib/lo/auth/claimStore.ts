@@ -1,7 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { LoPublishBlockedError, type ClaimStore } from '@/lib/lo/auth/claim';
 import { initialDraftPicks, toLoDraftProfile, type DraftPatch } from '@/lib/lo/auth/slugClaim';
+import { calculatorAllowance } from '@/lib/lo/entitlements';
 import { planCalculatorPickWrites } from '@/lib/lo/editor';
+import type { CalculatorAddon } from '@/lib/lo/editorPlan';
 import type { Database } from '@/lib/supabase/types';
 
 type Client = SupabaseClient<Database>;
@@ -95,6 +97,30 @@ export function createClaimStore(userClient: Client, serviceClient: Client): Cla
         calculator_slug: row.calculator_slug,
         sort_order: row.sort_order,
       }));
+    },
+    async calculatorAllowance(profileId) {
+      const { data: profile, error } = await userClient
+        .from('lo_profiles')
+        .select('billing_exempt, subscription_status')
+        .eq('id', profileId)
+        .maybeSingle();
+      if (error) throw new Error('profile lookup failed');
+      const billing = await userClient
+        .from('lo_billing')
+        .select('calculator_addon, extra_calculator_qty')
+        .eq('profile_id', profileId)
+        .maybeSingle();
+      if (billing.error) throw new Error('billing lookup failed');
+      const addon: CalculatorAddon =
+        billing.data?.calculator_addon === 'each' || billing.data?.calculator_addon === 'all'
+          ? billing.data.calculator_addon
+          : 'none';
+      return calculatorAllowance({
+        billingExempt: profile?.billing_exempt === true,
+        subscriptionActive: profile?.subscription_status === 'active',
+        addon,
+        extraQuantity: billing.data?.extra_calculator_qty ?? 0,
+      });
     },
     async replacePicks(profileId, picks) {
       const current = await this.loadPicks(profileId);

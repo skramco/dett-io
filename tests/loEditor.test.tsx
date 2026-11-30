@@ -30,7 +30,7 @@ import {
 import { licensingLineDraft } from '../lib/lo/licensingLine';
 import { nmlsConsumerAccessUrl } from '../lib/lo/display';
 import { sniffImageType } from '../lib/lo/assets';
-import { sampleDueToday, suggestCalculatorAddon } from '../lib/lo/editorPlan';
+import { planDueToday, suggestCalculatorAddon } from '../lib/lo/editorPlan';
 import { createDettTheme } from '../lib/theme/createDettTheme';
 import {
   isLoProfilePublishable,
@@ -97,6 +97,9 @@ function memoryStore(owned: LoDraftProfile | null, picks: LoCalculatorPick[] = [
     },
     async replacePicks(_id, next) {
       rows = [...next];
+    },
+    async calculatorAllowance() {
+      return { enforce: false, maxPicks: 16 };
     },
     async setPublished(_id, _userId, published) {
       if (!profile) return null;
@@ -523,7 +526,8 @@ describe('verify then publish', () => {
     expect(html).toContain('Payment details are entered on Stripe');
     expect(html).toContain('Checkout was canceled');
     expect(html).toContain('The only plan. No free tier.');
-    expect(html).toContain('SAMPLE · NOT FINAL');
+    expect(html).toContain('Dett.io is not a lender');
+    expect(html).not.toContain('SAMPLE');
     expect(html).not.toContain('$19');
     const visible = html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/\sclass="[^"]*"/gi, '').toLowerCase();
     expect(visible).not.toContain('card number');
@@ -677,14 +681,14 @@ describe('editor shell, preview tray, and sample plan', () => {
     expect(fallback).toContain('M3 11 12 4l9 7v9H3z');
   });
 
-  it('keeps sample plan math unpaid and accepts only real image bytes', () => {
-    expect(sampleDueToday({ billing: 'monthly', addon: 'none', pickCount: 4, removeBranding: false })).toEqual({
+  it('keeps locked plan math and accepts only real image bytes', () => {
+    expect(planDueToday({ billing: 'monthly', addon: 'none', pickCount: 4, removeBranding: false })).toEqual({
       subscription: 5,
       credits: 20,
       total: 25,
       addonsMonthly: 0,
     });
-    expect(sampleDueToday({ billing: 'annual', addon: 'all', pickCount: 8, removeBranding: true })).toMatchObject({
+    expect(planDueToday({ billing: 'annual', addon: 'all', pickCount: 8, removeBranding: true })).toMatchObject({
       subscription: 54 + 3 + 20,
       credits: 20,
       total: 54 + 3 + 20 + 20,

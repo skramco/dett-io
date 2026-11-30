@@ -22,29 +22,6 @@ export const editorColors = {
   badBg: '#FDECEA',
 };
 
-export function SampleTag({ children = 'SAMPLE · NOT FINAL' }: { children?: ReactNode }) {
-  return (
-    <Box
-      component="span"
-      sx={{
-        display: 'inline-block',
-        bgcolor: '#FFF1C2',
-        color: '#7A5A00',
-        fontSize: 10,
-        fontWeight: 700,
-        letterSpacing: '0.04em',
-        borderRadius: '4px',
-        px: '5px',
-        lineHeight: 1.4,
-        whiteSpace: 'nowrap',
-        verticalAlign: 'middle',
-      }}
-    >
-      {children}
-    </Box>
-  );
-}
-
 export function EditorCard({
   title,
   sub,

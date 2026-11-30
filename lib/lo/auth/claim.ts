@@ -1,5 +1,6 @@
 import { isLoSlug } from '@/lib/lo/display';
 import { draftSaveFromBody } from '@/lib/lo/editor';
+import type { CalculatorAllowance } from '@/lib/lo/entitlements';
 import {
   loProfilePublishChecklist,
   loSubscriptionAllowsPublish,
@@ -34,6 +35,8 @@ export interface ClaimStore {
   updateProfile(profileId: string, userId: string, patch: DraftPatch): Promise<LoDraftProfile | null>;
   loadPicks(profileId: string): Promise<LoCalculatorPick[]>;
   replacePicks(profileId: string, picks: readonly LoCalculatorPick[]): Promise<void>;
+  /** Active non-exempt subscriptions limit how many calculators can be saved. */
+  calculatorAllowance(profileId: string): Promise<CalculatorAllowance>;
   setPublished(profileId: string, userId: string, published: boolean): Promise<LoDraftProfile | null>;
 }
 
@@ -134,7 +137,19 @@ export async function saveLoDraft(userId: string, body: unknown, store: ClaimSto
   if (!profile) {
     return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before saving a draft.' } };
   }
-  if (parsed.picks) await store.replacePicks(profile.id, parsed.picks);
+  if (parsed.picks) {
+    const allowance = await store.calculatorAllowance(profile.id);
+    if (allowance.enforce && parsed.picks.length > allowance.maxPicks) {
+      return {
+        status: 400 as const,
+        body: {
+          ok: false as const,
+          error: 'More than 4 calculators needs an extras add-on. You can swap a pick, or update the plan. The first 4 stay, with Affordability first.',
+        },
+      };
+    }
+    await store.replacePicks(profile.id, parsed.picks);
+  }
   const picks = await store.loadPicks(profile.id);
   return { status: 200 as const, body: { ok: true as const, profile, picks } };
 }

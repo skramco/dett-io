@@ -97,7 +97,7 @@ Loan officers sign in at `/lo/start` with a 6-digit email code or Google. There 
 
 On a database that already has `lo_profiles`, paste `lib/supabase/lo-publish.sql` into the Supabase SQL editor. It is safe to run more than once. It adds `published` (default false). On its first run it marks rows that were already public as published, so seeded `casey-rivera` stays public. `jordan-hale-draft` stays hidden. If the ENG-605 owner policies are not there yet, paste `lib/supabase/lo-owner-auth.sql` after `lo-publish.sql`. To mark a loan officer verified after NMLS Consumer Access review, uncomment the `UPDATE` at the bottom of `lo-publish.sql`, set the slug, and run that statement on its own. The loan officer still has to click Publish.
 
-Then paste `lib/supabase/lo-billing.sql`. It is safe to run more than once. It adds the billing columns and `lo_billing`. It marks `casey-rivera` and `jordan-hale-draft` billing-exempt so those samples do not need a Stripe customer. `jordan-hale-draft` stays hidden. Re-running `lo-publish.sql` restores the older publish rule. Paste `lo-billing.sql` again after that.
+Then paste `lib/supabase/lo-billing.sql`. It is safe to run more than once. It adds the billing columns, `lo_billing`, the credit ledger, and property pages. It marks `casey-rivera` and `jordan-hale-draft` billing-exempt so those samples do not need a Stripe customer. `jordan-hale-draft` stays hidden. Re-running `lo-publish.sql` restores the older publish rule. Paste `lo-billing.sql` again after that.
 
 Netlify environment variables (never commit the values):
 
@@ -108,7 +108,12 @@ Netlify environment variables (never commit the values):
 - `STRIPE_SECRET_KEY` (server only)
 - `STRIPE_WEBHOOK_SECRET` (server only)
 - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
-- `STRIPE_PRICE_ID` (server only; the Stripe Price id, not an amount)
+- `STRIPE_PRICE_BASE_MONTHLY` (server only; Stripe Price id for the $5/mo base plan)
+- `STRIPE_PRICE_BASE_ANNUAL` (server only; Stripe Price id for the $54/yr base plan)
+- `STRIPE_PRICE_EXTRA_CALCULATOR` (server only; Stripe Price id, $1/mo, licensed per extra calculator)
+- `STRIPE_PRICE_ALL_EXTRAS` (server only; Stripe Price id for all 12 extra calculators at $3/mo)
+- `STRIPE_PRICE_REMOVE_BRANDING` (server only; Stripe Price id for Remove branding at $20/mo)
+- `STRIPE_PRICE_CREDIT_PACK` (server only; one-time Stripe Price id for the $20 opening credit pack)
 
 Supabase Auth settings (manual, not in code):
 
@@ -122,13 +127,25 @@ Supabase Auth settings (manual, not in code):
 
 ### Loan officer billing (Stripe)
 
-After NMLS review is verified, the editor can open Stripe Checkout for one subscription. The Price id comes from `STRIPE_PRICE_ID`, so the amount can change in the Stripe Dashboard without a code change. Card numbers are entered on Stripe Checkout. This app has no card fields. Checkout success and cancel both return to `/lo/edit`. Publish stays off until the subscription status is `active`. If the subscription lapses, the public page is not found until it is active again. The owner preview still works.
+After NMLS review is verified, the editor opens Stripe Checkout for the Dett.io LO page. There is no free tier. Card numbers are entered on Stripe Checkout. This app has no card fields. Checkout success and cancel both return to `/lo/edit`. Publish stays off until the subscription status is `active`. If the subscription lapses, the public page is not found until it is active again. The owner preview still works. Billing-exempt sample pages skip checkout, credits, and calculator limits.
+
+The base plan is $5/mo or $54/yr and includes 4 calculators. Extra calculators are $1/mo each, or $3/mo for all 12 extras. At 3 extras the plan uses the all-extras price. Swapping a calculator does not change the price. Remove branding is $20/mo and hides "Powered by Dett.io" only. The line "Dett.io is not a lender" stays. Annual checkout bills the base for the year and the add-ons for the first month. The first checkout also includes a required $20 credit pack (80 property pages at $0.25). Price ids come from the env vars above. Create each Price in the Stripe Dashboard at those amounts so checkout matches the ledger.
+
+After signup, plan changes update the Stripe subscription with standard proration (`create_prorations`). This app does not call the refunds API. Unused credits do not expire and stay on the account if the subscription is canceled. They are not refunded.
+
+Property pages last 30 days. When one expires, `/lo/{slug}/p/{pageId}` responds with a 302 redirect to `/lo/{slug}`. Publishing debits $0.25 from the credit ledger. Auto top-up is on by default: when the balance is below $15, the saved card is charged $20 off-session and a receipt is emailed through Resend. If that charge fails, the new page is not published. Pages already live stay up until they expire. The officer can turn auto top-up off.
 
 When the Stripe env vars are missing, checkout responds that billing is not available and does not crash. The public sample pages stay readable.
 
 Stripe Dashboard setup (do this in Stripe, then put only the ids and keys in Netlify):
 
-1. Create one Product and one recurring Price. Leave the amount and interval in Stripe. Copy the Price id (`price_...`) into the Netlify env var `STRIPE_PRICE_ID`.
+1. Create these Prices and copy each Price id (`price_...`) into the matching Netlify env var. Do not put the ids in the repo.
+   - `STRIPE_PRICE_BASE_MONTHLY`: $5.00 USD, monthly
+   - `STRIPE_PRICE_BASE_ANNUAL`: $54.00 USD, yearly
+   - `STRIPE_PRICE_EXTRA_CALCULATOR`: $1.00 USD, monthly, quantity is the extra calculator count
+   - `STRIPE_PRICE_ALL_EXTRAS`: $3.00 USD, monthly
+   - `STRIPE_PRICE_REMOVE_BRANDING`: $20.00 USD, monthly
+   - `STRIPE_PRICE_CREDIT_PACK`: $20.00 USD, one time
 2. Developers, API keys. Put the secret key in `STRIPE_SECRET_KEY` and the publishable key in `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`. The publishable key is not used to collect card data.
 3. Developers, Webhooks, Add endpoint.
    - Endpoint URL: `https://dett.io/api/stripe/webhook`
@@ -136,7 +153,7 @@ Stripe Dashboard setup (do this in Stripe, then put only the ids and keys in Net
    - Copy the signing secret into `STRIPE_WEBHOOK_SECRET`
 4. A preview deploy needs its own endpoint (`https://<deploy-name>.netlify.app/api/stripe/webhook`) and its own signing secret if you want webhooks there. Production uses the `https://dett.io` endpoint above.
 
-Canceling or marking a subscription past due in the Stripe Dashboard sends `customer.subscription.updated` or `customer.subscription.deleted`. That takes the public page down. A Customer Portal for self-serve cancel can be added later. Do not put key values in the repo or in chat.
+Auto top-up uses the card saved by Checkout. It does not need another webhook event. Canceling or marking a subscription past due in the Stripe Dashboard sends `customer.subscription.updated` or `customer.subscription.deleted`. That takes the public page down. A Customer Portal for self-serve cancel can be added later. Do not put key values in the repo or in chat.
 
 ### Email Setup (Resend)
 
@@ -227,7 +244,7 @@ Each calculator returns a `CalculatorResult` with:
    - `STRIPE_SECRET_KEY` (server only)
    - `STRIPE_WEBHOOK_SECRET` (server only)
    - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
-   - `STRIPE_PRICE_ID` (server only; Stripe Price id)
+   - `STRIPE_PRICE_BASE_MONTHLY`, `STRIPE_PRICE_BASE_ANNUAL`, `STRIPE_PRICE_EXTRA_CALCULATOR`, `STRIPE_PRICE_ALL_EXTRAS`, `STRIPE_PRICE_REMOVE_BRANDING`, `STRIPE_PRICE_CREDIT_PACK` (server only; Stripe Price ids)
 
 Google OAuth client secrets go in Supabase Auth settings, not in Netlify. Stripe key values stay in Netlify env vars. See "Loan officer sign-in" and "Loan officer billing (Stripe)" above.
 5. Deploy!
