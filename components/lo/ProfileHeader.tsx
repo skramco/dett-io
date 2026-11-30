@@ -1,75 +1,145 @@
 'use client';
 
-import { Avatar, Box, Container, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Typography } from '@mui/material';
 import { ContactActions } from '@/components/lo/ContactActions';
 import { CredentialChip } from '@/components/lo/CredentialChip';
 import type { PublicLoProfile } from '@/lib/lo/display';
 
+function HouseTile() {
+  return (
+    <Box
+      aria-hidden
+      sx={{
+        width: { xs: 20, sm: 26 },
+        height: { xs: 20, sm: 26 },
+        borderRadius: '8px',
+        bgcolor: 'brand.color',
+        color: 'brand.on',
+        display: 'grid',
+        placeItems: 'center',
+        flex: 'none',
+      }}
+    >
+      <Box component="svg" viewBox="0 0 24 24" width="62%" height="62%">
+        <path d="M3 11 12 4l9 7v9H3z" fill="currentColor" />
+        <path d="M9 20v-6h6v6" fill="none" />
+      </Box>
+    </Box>
+  );
+}
+
 export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
+  const states = profile.licensedStates.join(', ');
+  const role = profile.tagline ? `Loan Officer · ${profile.tagline}` : 'Loan Officer';
+
   return (
     <Box
       component="header"
       sx={(theme) => ({
-        backgroundColor: theme.palette.brand.tint,
-        pt: { xs: 3, md: 5 },
-        pb: { xs: 3, md: 4 },
+        background: `linear-gradient(180deg, ${theme.palette.brand.tint} 0%, #fff 100%)`,
+        borderBottom: '1px solid',
+        borderColor: 'divider',
       })}
     >
-      <Container maxWidth="lg">
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2, sm: 3 }} alignItems={{ sm: 'center' }}>
-          <Avatar
-            src={profile.photoUrl ?? undefined}
-            alt=""
-            sx={(theme) => ({
-              width: { xs: 76, sm: 96 },
-              height: { xs: 76, sm: 96 },
-              bgcolor: theme.palette.brand.tint2,
-              color: theme.palette.brand.text,
-              fontWeight: 700,
-              fontSize: 28,
-            })}
-          >
-            {profile.initials}
-          </Avatar>
-          <Box sx={{ minWidth: 0 }}>
-            {profile.companyLine ? (
-              <Typography variant="subtitle2" color="text.secondary">
+      <Box
+        sx={{
+          maxWidth: 1160,
+          mx: 'auto',
+          px: { xs: 2, md: 3 },
+          py: 4,
+          display: 'grid',
+          gridTemplateColumns: 'auto 1fr auto',
+          gridTemplateAreas: '"photo who actions" "photo creds actions"',
+          columnGap: '28px',
+          rowGap: 1.5,
+          alignItems: 'center',
+          '@media (max-width:900px)': {
+            gridTemplateColumns: 'auto 1fr',
+            gridTemplateAreas: '"photo who" "creds creds" "actions actions"',
+            rowGap: 2,
+          },
+          '@media (max-width:599.95px)': {
+            gridTemplateColumns: '76px 1fr',
+            columnGap: '14px',
+            py: '20px',
+            alignItems: 'start',
+          },
+        }}
+      >
+        <Avatar
+          src={profile.photoUrl ?? undefined}
+          alt=""
+          sx={(theme) => ({
+            gridArea: 'photo',
+            width: 120,
+            height: 120,
+            border: '4px solid #fff',
+            boxShadow: '0 8px 24px rgba(11,13,18,.08)',
+            bgcolor: theme.palette.brand.tint2,
+            color: theme.palette.brand.text,
+            fontWeight: 700,
+            fontSize: 32,
+            '@media (max-width:599.95px)': {
+              width: 76,
+              height: 76,
+              borderWidth: 3,
+              fontSize: 22,
+            },
+          })}
+        >
+          {profile.initials}
+        </Avatar>
+
+        <Box sx={{ gridArea: 'who', minWidth: 0 }}>
+          {profile.companyLine ? (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
+              <HouseTile />
+              <Typography sx={{ fontWeight: 700, fontSize: { xs: 12.5, sm: 14 }, color: 'text.primary' }}>
                 {profile.companyLine}
               </Typography>
-            ) : null}
-            <Typography
-              variant="h1"
-              component="h1"
-              sx={{ fontSize: { xs: 32, md: 44 }, mt: 0.5, lineHeight: 1.15 }}
-            >
-              {profile.fullName}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Loan officer
-            </Typography>
-            {profile.tagline ? (
-              <Typography variant="body1" sx={{ mt: 1.25, maxWidth: 640 }}>
-                {profile.tagline}
-              </Typography>
-            ) : null}
-          </Box>
-        </Stack>
+            </Box>
+          ) : null}
+          <Typography
+            variant="h1"
+            component="h1"
+            sx={{
+              fontSize: { xs: 24, sm: 34 },
+              lineHeight: 1.15,
+              letterSpacing: '-0.02em',
+              fontWeight: 800,
+              m: 0,
+            }}
+          >
+            {profile.fullName}
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5, mb: 0, fontSize: { xs: 13.5, sm: 15 } }}>
+            {role}
+          </Typography>
+        </Box>
 
-        <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} sx={{ mt: 2.5 }}>
-          {profile.nmlsId ? <CredentialChip label={`NMLS ID ${profile.nmlsId}`} href={profile.nmlsUrl} /> : null}
-          {profile.companyNmlsId ? <CredentialChip label={`Company NMLS ${profile.companyNmlsId}`} /> : null}
-          {profile.licensedStates.map((state) => (
-            <CredentialChip key={state} label={`Licensed ${state}`} />
-          ))}
-        </Stack>
+        <Box className="lo-creds" sx={{ gridArea: 'creds', display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          {profile.nmlsId ? <CredentialChip label="NMLS ID" value={profile.nmlsId} href={profile.nmlsUrl} /> : null}
+          {profile.companyNmlsId ? <CredentialChip label="Company NMLS" value={profile.companyNmlsId} /> : null}
+          {states ? <CredentialChip label="Licensed in" value={states} /> : null}
+        </Box>
 
-        <ContactActions
-          phoneHref={profile.phoneHref}
-          emailHref={profile.emailHref}
-          preapprovalUrl={profile.preapprovalUrl}
-          companyLegalName={profile.companyLegalName}
-        />
-      </Container>
+        <Box
+          sx={{
+            gridArea: 'actions',
+            justifySelf: 'end',
+            width: '100%',
+            maxWidth: 280,
+            '@media (max-width:900px)': { maxWidth: 'none', justifySelf: 'stretch' },
+          }}
+        >
+          <ContactActions
+            phoneHref={profile.phoneHref}
+            emailHref={profile.emailHref}
+            preapprovalUrl={profile.preapprovalUrl}
+            companyLegalName={profile.companyLegalName}
+          />
+        </Box>
+      </Box>
     </Box>
   );
 }

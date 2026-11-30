@@ -23,6 +23,7 @@ const FONT_STACKS: Record<string, string> = {
   system: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   serif: 'Georgia, "Times New Roman", Times, serif',
   mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+  inherit: 'inherit',
 };
 
 export type DettFontId = keyof typeof FONT_STACKS;

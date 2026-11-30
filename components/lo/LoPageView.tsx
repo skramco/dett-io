@@ -1,65 +1,102 @@
 'use client';
 
-import { Box, Container, Typography } from '@mui/material';
+import { Box, Button, ThemeProvider, Typography } from '@mui/material';
+import { CssBaseline } from '@mui/material';
+import { useMemo } from 'react';
+import { IosShare } from '@mui/icons-material';
 import { DraftPreviewBanner } from '@/components/lo/DraftPreviewBanner';
 import { LoCalculatorWorkspace } from '@/components/lo/LoCalculatorWorkspace';
+import { LoChrome } from '@/components/lo/LoChrome';
 import { LoComplianceFooter } from '@/components/lo/LoComplianceFooter';
 import { LoShellIllustrationLabel } from '@/components/lo/LoIllustrationLabel';
+import { LoTalkStrip } from '@/components/lo/LoTalkStrip';
 import { ProfileHeader } from '@/components/lo/ProfileHeader';
-import { EmbedThemeProvider } from '@/components/mui/EmbedThemeProvider';
+import { ShareSheet } from '@/components/lo/ShareSheet';
 import type { PublicLoProfile } from '@/lib/lo/display';
 import type { LoPickInput } from '@/lib/lo/calculatorNav';
-import { LoPageProvider } from '@/lib/lo/pageContext';
-import { DEFAULT_EMBED_APPEARANCE } from '@/lib/embed/options';
+import { LoPageProvider, useOpenLoShare } from '@/lib/lo/pageContext';
+import type { ShareInputs } from '@/lib/lo/share';
+import { createDettTheme } from '@/lib/theme/createDettTheme';
+
+const PAGE_BG = '#F6F7F9';
+
+function SaveResultsButton() {
+  const openShare = useOpenLoShare();
+  if (!openShare) return null;
+  return (
+    <Button
+      variant="outlined"
+      color="primary"
+      onClick={openShare}
+      startIcon={<IosShare />}
+      sx={{
+        height: 46,
+        borderRadius: '12px',
+        flex: 'none',
+        display: { xs: 'none', sm: 'inline-flex' },
+      }}
+    >
+      Save / share my results
+    </Button>
+  );
+}
 
 export function LoPageView({
   profile,
   picks,
+  slug,
   preview = false,
+  shared = null,
 }: {
   profile: PublicLoProfile;
   picks: readonly LoPickInput[];
+  slug: string;
   preview?: boolean;
+  shared?: { calculatorSlug: string; inputs: ShareInputs } | null;
 }) {
-  const appearance = {
-    ...DEFAULT_EMBED_APPEARANCE,
-    primary: profile.primaryColor,
-  };
+  const theme = useMemo(
+    () =>
+      createDettTheme({
+        primary: profile.primaryColor,
+        background: PAGE_BG,
+        font: 'inherit',
+        radius: 16,
+      }),
+    [profile.primaryColor],
+  );
 
   return (
-    <LoPageProvider profile={profile}>
-      <EmbedThemeProvider appearance={appearance}>
-        <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
+    <LoPageProvider profile={profile} slug={slug} sharedInputs={shared?.inputs ?? null}>
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', bgcolor: PAGE_BG, color: 'text.primary', pb: { xs: '84px', sm: 0 } }}>
           {preview ? <DraftPreviewBanner /> : null}
+          <LoChrome slug={slug} />
           <ProfileHeader profile={profile} />
 
           <Box component="main" sx={{ flex: 1 }}>
-            <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 } }}>
-              <Typography variant="h2" component="h2" sx={{ fontSize: { xs: 22, md: 28 }, mb: 1.5 }}>
-                Calculators
-              </Typography>
-              <LoShellIllustrationLabel profile={profile} />
-              <Box
-                sx={{
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: 2,
-                  px: { xs: 2, md: 3 },
-                  py: { xs: 2.5, md: 3 },
-                  bgcolor: 'background.paper',
-                }}
-              >
-                <Typography color="text.secondary">
-                  Estimates only. Not a loan offer, pre-approval, or commitment to lend.
-                </Typography>
+            <Box sx={{ maxWidth: 1160, mx: 'auto', px: { xs: 2, md: 3 }, pt: { xs: '22px', md: '36px' }, pb: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2, mb: 2 }}>
+                <Box>
+                  <Typography component="h2" sx={{ m: 0, fontSize: { xs: 20, md: 24 }, fontWeight: 700, letterSpacing: '-0.01em' }}>
+                    Plan your numbers
+                  </Typography>
+                  <Typography color="text.secondary" sx={{ mt: 0.5, mb: 0 }}>
+                    Start with what feels comfortable each month, then see what that means for price and payment.
+                  </Typography>
+                </Box>
+                <SaveResultsButton />
               </Box>
-              <LoCalculatorWorkspace picks={picks} />
-            </Container>
+              <LoShellIllustrationLabel profile={profile} />
+              <LoCalculatorWorkspace picks={picks} initialSlug={shared?.calculatorSlug ?? null} />
+              <LoTalkStrip profile={profile} />
+            </Box>
           </Box>
 
           <LoComplianceFooter profile={profile} />
+          <ShareSheet />
         </Box>
-      </EmbedThemeProvider>
+      </ThemeProvider>
     </LoPageProvider>
   );
 }

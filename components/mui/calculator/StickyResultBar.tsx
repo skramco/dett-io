@@ -3,6 +3,8 @@
 import { RefObject, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, Paper, Typography } from '@mui/material';
+import { IosShare } from '@mui/icons-material';
+import { useIsLoPage, useOpenLoShare } from '@/lib/lo/pageContext';
 import { alpha, getContrastRatio, type Theme } from '@mui/material/styles';
 import { KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material';
 import {
@@ -47,6 +49,8 @@ export interface StickyResultBarProps {
  */
 export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps) {
   const isClient = useIsClient();
+  const onLoPage = useIsLoPage();
+  const openShare = useOpenLoShare();
   const [headlineBelow, setHeadlineBelow] = useState(true);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [viewportOffset, setViewportOffset] = useState({ top: 0, bottom: 0 });
@@ -121,7 +125,7 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
   }, [isClient]);
 
   const placement = stickyBarPlacement(keyboardOpen);
-  const show = headlineBelow && !hideForField;
+  const show = (onLoPage || headlineBelow) && !hideForField;
 
   const handleClick = () => {
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -133,7 +137,104 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
 
   if (!isClient) return null;
 
-  const bar = (
+  const bar = onLoPage && openShare ? (
+    <Paper
+      component="div"
+      data-sticky-result-bar=""
+      elevation={8}
+      square
+      sx={(theme) => {
+        const ink = onPrimaryInk(theme);
+        const hairline = alpha(ink, 0.2);
+        return {
+          display: { xs: 'flex', sm: 'none' },
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          width: '100%',
+          zIndex: theme.zIndex.appBar,
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1.5,
+          px: 2,
+          border: 'none',
+          color: ink,
+          font: 'inherit',
+          background: theme.palette.primary.main,
+          transition: 'transform 0.2s ease, visibility 0.2s, top 0.2s ease, bottom 0.2s ease',
+          visibility: show ? 'visible' : 'hidden',
+          ...(placement === 'top'
+            ? {
+                top: viewportOffset.top,
+                bottom: 'auto',
+                pt: 'calc(10px + env(safe-area-inset-top, 0px))',
+                pb: 1.25,
+                borderBottom: '1px solid',
+                borderBottomColor: hairline,
+                transform: show ? 'translateY(0)' : 'translateY(-110%)',
+              }
+            : {
+                top: 'auto',
+                bottom: viewportOffset.bottom,
+                pt: 1.25,
+                pb: 'calc(10px + env(safe-area-inset-bottom, 0px))',
+                borderTop: '1px solid',
+                borderTopColor: hairline,
+                transform: show ? 'translateY(0)' : 'translateY(110%)',
+              }),
+        };
+      }}
+    >
+      <Box
+        component="button"
+        type="button"
+        onClick={handleClick}
+        aria-label={`${label}: ${value}. View full results`}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          border: 0,
+          background: 'transparent',
+          color: 'inherit',
+          textAlign: 'left',
+          font: 'inherit',
+          cursor: 'pointer',
+          p: 0,
+        }}
+      >
+        <Typography variant="caption" sx={{ display: 'block', fontWeight: 600, lineHeight: 1.2, opacity: 0.92 }}>
+          {label}
+        </Typography>
+        <Typography variant="h6" component="span" sx={{ fontWeight: 800, lineHeight: 1.1, fontSize: 22 }}>
+          {value}
+        </Typography>
+      </Box>
+      <Box
+        component="button"
+        type="button"
+        onClick={openShare}
+        sx={{
+          height: 42,
+          px: 1.75,
+          borderRadius: '10px',
+          border: '1.5px solid currentColor',
+          background: 'transparent',
+          color: 'inherit',
+          fontWeight: 700,
+          fontSize: 14,
+          font: 'inherit',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 0.75,
+          cursor: 'pointer',
+          flexShrink: 0,
+        }}
+      >
+        <IosShare sx={{ fontSize: 16 }} aria-hidden />
+        Save / share
+      </Box>
+    </Paper>
+  ) : (
     <Paper
       component="button"
       type="button"

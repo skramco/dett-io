@@ -1,8 +1,9 @@
 'use client';
 
-import { ReactNode, useRef } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import {
   Box,
+  Button,
   Paper,
   Typography,
   Divider,
@@ -11,8 +12,10 @@ import {
   Stack,
   Avatar,
   useTheme,
+  type ButtonProps,
 } from '@mui/material';
 import {
+  IosShare,
   TrendingUp,
   TrendingDown,
   Info,
@@ -20,6 +23,8 @@ import {
   Warning,
   Lightbulb,
 } from '@mui/icons-material';
+import { useIsLoPage, useOpenLoShare, useReportLoHeadline } from '@/lib/lo/pageContext';
+import { SHARE_ILLUSTRATION_LINE } from '@/lib/lo/share';
 import { StickyResultBar } from './StickyResultBar';
 
 // ============================================
@@ -33,11 +38,35 @@ interface HeroMetricProps {
   trendLabel?: string;
 }
 
+function LoShareResultButton(props: Pick<ButtonProps, 'sx'>) {
+  const openShare = useOpenLoShare();
+  if (!openShare) return null;
+  return (
+    <Button
+      variant="contained"
+      color="primary"
+      onClick={openShare}
+      startIcon={<IosShare />}
+      sx={{ mt: 1.5, height: 46, borderRadius: '12px', width: '100%', ...props.sx }}
+    >
+      Save / share my results
+    </Button>
+  );
+}
+
 export function HeroMetric({ label, value, sublabel, trend, trendLabel }: HeroMetricProps) {
   const heroRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
-  const primary = theme.palette.primary.main;
-  const dark = theme.palette.primary.dark;
+  const onLoPage = useIsLoPage();
+  const reportHeadline = useReportLoHeadline();
+  const primary = onLoPage ? theme.palette.brand.color : theme.palette.primary.main;
+  const dark = onLoPage ? theme.palette.brand.strong : theme.palette.primary.dark;
+  const onColor = onLoPage ? theme.palette.brand.on : '#ffffff';
+
+  useEffect(() => {
+    if (!onLoPage || !reportHeadline) return;
+    reportHeadline({ label, value, supporting: sublabel ?? '' });
+  }, [onLoPage, reportHeadline, label, value, sublabel]);
 
   return (
     <Box>
@@ -48,8 +77,8 @@ export function HeroMetric({ label, value, sublabel, trend, trendLabel }: HeroMe
         sx={{
           p: 4,
           background: `linear-gradient(135deg, ${primary} 0%, ${dark} 100%)`,
-          color: 'white',
-          borderRadius: 4,
+          color: onColor,
+          borderRadius: onLoPage ? '22px' : 4,
           position: 'relative',
           overflow: 'hidden',
           scrollMarginTop: { xs: 88, sm: 100 },
@@ -95,7 +124,7 @@ export function HeroMetric({ label, value, sublabel, trend, trendLabel }: HeroMe
           {value}
         </Typography>
         {sublabel && (
-          <Typography variant="body2" sx={{ color: '#EBF5FF' }}>
+          <Typography variant="body2" sx={{ color: onColor, opacity: 0.92 }}>
             {sublabel}
           </Typography>
         )}
@@ -115,6 +144,14 @@ export function HeroMetric({ label, value, sublabel, trend, trendLabel }: HeroMe
         />
       )}
       </Paper>
+      {onLoPage ? (
+        <Box sx={{ mt: 0.5 }}>
+          <LoShareResultButton />
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, lineHeight: 1.45 }}>
+            {SHARE_ILLUSTRATION_LINE}
+          </Typography>
+        </Box>
+      ) : null}
       <StickyResultBar label={label} value={value} watchRef={heroRef} />
     </Box>
   );
@@ -134,10 +171,18 @@ export function StickyResultAnchor({
   children: ReactNode;
 }) {
   const anchorRef = useRef<HTMLDivElement>(null);
+  const onLoPage = useIsLoPage();
+  const reportHeadline = useReportLoHeadline();
+
+  useEffect(() => {
+    if (!onLoPage || !reportHeadline) return;
+    reportHeadline({ label, value, supporting: '' });
+  }, [onLoPage, reportHeadline, label, value]);
 
   return (
     <Box id="calculator-results" ref={anchorRef} sx={{ scrollMarginTop: { xs: 88, sm: 100 } }}>
       {children}
+      {onLoPage ? <LoShareResultButton /> : null}
       <StickyResultBar label={label} value={value} watchRef={anchorRef} />
     </Box>
   );
