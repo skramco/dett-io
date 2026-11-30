@@ -106,7 +106,7 @@ export function LoSetup() {
         <EditorCard>
           <Box component="form" onSubmit={claim}>
             <FieldLabel htmlFor="lo-slug">Page address</FieldLabel>
-            <Box sx={{ display: 'flex', alignItems: 'center', border: '1px solid #CDD2DB', borderRadius: '12px', bgcolor: '#fff', overflow: 'hidden' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', border: '1px solid #CDD2DB', borderRadius: '6px', bgcolor: '#fff', overflow: 'hidden' }}>
               <Box component="span" sx={{ pl: '14px', color: editorColors.muted, whiteSpace: 'nowrap' }}>
                 dett.io/lo/
               </Box>

@@ -5,7 +5,7 @@ import { Box, Button, Typography } from '@mui/material';
 
 const buttonSx = {
   height: 46,
-  borderRadius: '12px',
+  borderRadius: '6px',
   fontWeight: 600,
   fontSize: 15,
   px: 2.25,

@@ -323,7 +323,7 @@ export default function RentVsBuyCalculator() {
                 title="Net Worth Over Time" 
                 subtitle="Comparing wealth accumulation: renting + investing vs buying"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <TimelineChart 
                     data={timelineData}
                     breakEvenMonth={crossoverYear !== 'Never' ? (crossoverYear as number) * 12 : undefined}
@@ -333,7 +333,7 @@ export default function RentVsBuyCalculator() {
                   
                   <Divider sx={{ my: 3 }} />
                   
-                  <Alert severity="info" sx={{ borderRadius: 2 }}>
+                  <Alert severity="info" sx={{ borderRadius: '4px'}}>
                     <Typography variant="body2">
                       <strong>What&apos;s included:</strong> Buy net worth is sale proceeds — home value minus loan balance minus {inputs.sellingCosts}% selling costs.
                       The rent scenario invests your {formatCurrency((result.details.cashToClose as number))} cash to close (down payment + closing costs) at {inputs.investmentReturn}%,
@@ -347,7 +347,7 @@ export default function RentVsBuyCalculator() {
                 title="Scenario range"
                 subtitle="Buy − rent net worth across sampled paths (positive means buying is ahead)"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <RangeTimelineChart
                     data={rangeChartData}
                     xKey="year"
@@ -406,10 +406,10 @@ export default function RentVsBuyCalculator() {
                 title="Monthly Cost Comparison" 
                 subtitle="What you pay each month in year 1"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={3}>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#EBF5FF', borderRadius: 2, textAlign: 'center', height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#EBF5FF', borderRadius: '4px', textAlign: 'center', height: '100%' }}>
                         <Apartment sx={{ fontSize: 40, color: '#196bc0', mb: 1 }} />
                         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                           RENTING
@@ -427,7 +427,7 @@ export default function RentVsBuyCalculator() {
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#F0FDF4', borderRadius: 2, textAlign: 'center', height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#F0FDF4', borderRadius: '4px', textAlign: 'center', height: '100%' }}>
                         <Home sx={{ fontSize: 40, color: '#22C55E', mb: 1 }} />
                         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                           BUYING
@@ -470,7 +470,7 @@ export default function RentVsBuyCalculator() {
                 title="Named paths" 
                 subtitle="Appreciation, rent inflation, and investment return move together — not appreciation alone"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Stack spacing={2}>
                     {([
                       {
@@ -507,7 +507,7 @@ export default function RentVsBuyCalculator() {
                         difference: result.details.pessimisticDifference as number,
                       },
                     ] as const).map((row) => (
-                      <Box key={row.key} sx={{ p: 3, bgcolor: row.bg, borderRadius: 2 }}>
+                      <Box key={row.key} sx={{ p: 3, bgcolor: row.bg, borderRadius: '4px'}}>
                         <Stack direction="row" justifyContent="space-between" alignItems="center" gap={2}>
                           <Box>
                             <Typography variant="subtitle2" sx={{ fontWeight: 600, color: row.color }}>
@@ -533,7 +533,7 @@ export default function RentVsBuyCalculator() {
                     ))}
                   </Stack>
 
-                  <Alert severity="info" sx={{ borderRadius: 2, mt: 2 }}>
+                  <Alert severity="info" sx={{ borderRadius: '4px', mt: 2 }}>
                     <Typography variant="body2">
                       <strong>Methodology:</strong> Monte Carlo draws {RENT_VS_BUY_SCENARIO_ASSUMPTIONS.samples} seeded scenarios
                       from truncated normals around your inputs
@@ -571,7 +571,7 @@ export default function RentVsBuyCalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: buyingWins 
                     ? 'linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%)'
                     : 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)',

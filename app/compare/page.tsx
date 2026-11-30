@@ -43,8 +43,8 @@ export default function ComparePage() {
             pt: { xs: 4, md: 6 },
             pb: { xs: 6, md: 8 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
             backgroundImage: 'radial-gradient(circle, #D1D5DB 1px, transparent 1px)',
             backgroundSize: '24px 24px',
             overflow: 'hidden',
@@ -71,7 +71,7 @@ export default function ComparePage() {
                   p: 2,
                   bgcolor: '#196bc0',
                   color: 'white',
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   display: { xs: 'none', sm: 'flex' },
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -114,7 +114,7 @@ export default function ComparePage() {
                     elevation={0}
                     sx={{
                       p: 3,
-                      borderRadius: 3,
+                      borderRadius: '10px',
                       border: '1px solid',
                       borderColor: 'divider',
                       height: '100%',

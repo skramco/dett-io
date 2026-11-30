@@ -51,7 +51,7 @@ export function ShouldIRefinance() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#F0FDF4',
           border: '1px solid #bbf7d0',
         }}
@@ -93,7 +93,7 @@ export function ShouldIRefinance() {
           fontFamily: 'monospace',
           bgcolor: 'grey.100',
           p: 2,
-          borderRadius: 2,
+          borderRadius: '4px',
           fontSize: '1rem',
         }}
       >
@@ -161,7 +161,7 @@ export function ShouldIRefinance() {
           </tr>
         </tbody>
       </Box>
-      <Alert severity="warning" sx={{ my: 3, borderRadius: 2 }}>
+      <Alert severity="warning" sx={{ my: 3, borderRadius: '4px'}}>
         <Typography variant="body2">
           In this example, monthly savings are only about {formatCurrency(rd.monthlySavings as number)}, so{' '}
           {formatCurrency(5_000)} of closing costs take roughly {rd.breakEvenMonths as number} months to recover. Dett
@@ -235,7 +235,7 @@ export function ShouldIRefinance() {
             sx={{
               border: '1px solid',
               borderColor: 'divider',
-              borderRadius: '12px !important',
+              borderRadius: '10px !important',
               '&:before': { display: 'none' },
             }}
           >

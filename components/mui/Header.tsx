@@ -141,7 +141,7 @@ export function Header() {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         PaperProps={{
-          sx: { width: 280, borderTopLeftRadius: 16, borderBottomLeftRadius: 16 },
+          sx: { width: 280, borderTopLeftRadius: '12px', borderBottomLeftRadius: '12px'},
         }}
       >
         <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -159,7 +159,7 @@ export function Header() {
               component={Link}
               href="/calculators"
               onClick={() => setDrawerOpen(false)}
-              sx={{ borderRadius: 2, mb: 0.5 }}
+              sx={{ borderRadius: '6px', mb: 0.5 }}
             >
               <ListItemIcon sx={{ minWidth: 40 }}>
                 <Calculate sx={{ color: 'primary.main' }} />
@@ -177,7 +177,7 @@ export function Header() {
               component={Link}
               href="/scenario"
               onClick={() => setDrawerOpen(false)}
-              sx={{ borderRadius: 2, mb: 0.5 }}
+              sx={{ borderRadius: '6px', mb: 0.5 }}
             >
               <ListItemIcon sx={{ minWidth: 40 }}>
                 <Tune sx={{ color: 'primary.main' }} />
@@ -195,7 +195,7 @@ export function Header() {
               component={Link}
               href="/guides"
               onClick={() => setDrawerOpen(false)}
-              sx={{ borderRadius: 2, mb: 0.5 }}
+              sx={{ borderRadius: '6px', mb: 0.5 }}
             >
               <ListItemIcon sx={{ minWidth: 40 }}>
                 <Article sx={{ color: 'primary.main' }} />
@@ -213,7 +213,7 @@ export function Header() {
               component={Link}
               href="/compare"
               onClick={() => setDrawerOpen(false)}
-              sx={{ borderRadius: 2, mb: 0.5 }}
+              sx={{ borderRadius: '6px', mb: 0.5 }}
             >
               <ListItemIcon sx={{ minWidth: 40 }}>
                 <CompareArrows sx={{ color: 'primary.main' }} />
@@ -231,7 +231,7 @@ export function Header() {
               component={Link}
               href="/learn"
               onClick={() => setDrawerOpen(false)}
-              sx={{ borderRadius: 2, mb: 0.5 }}
+              sx={{ borderRadius: '6px', mb: 0.5 }}
             >
               <ListItemIcon sx={{ minWidth: 40 }}>
                 <MenuBook sx={{ color: 'primary.main' }} />
@@ -249,7 +249,7 @@ export function Header() {
               component={Link}
               href="/embed"
               onClick={() => setDrawerOpen(false)}
-              sx={{ borderRadius: 2, mb: 0.5 }}
+              sx={{ borderRadius: '6px', mb: 0.5 }}
             >
               <ListItemIcon sx={{ minWidth: 40 }}>
                 <Code sx={{ color: 'primary.main' }} />

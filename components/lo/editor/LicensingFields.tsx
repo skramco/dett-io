@@ -161,11 +161,11 @@ export function LicensingFields({
       </Box>
       <Box sx={{ mt: 2.5 }}>
         <FieldLabel>Equal housing statement</FieldLabel>
-        <Box role="radiogroup" aria-label="Equal housing statement" sx={{ display: 'inline-flex', bgcolor: '#EEF0F4', borderRadius: '12px', p: '4px', gap: '4px', maxWidth: '100%', flexWrap: 'wrap' }}>
-          <FlowButton kind="text" size="sm" type="button" role="radio" aria-checked={form.equal_housing_variant === 'lender'} onClick={() => onEqualHousing('lender')} sx={{ bgcolor: form.equal_housing_variant === 'lender' ? '#fff' : 'transparent', color: form.equal_housing_variant === 'lender' ? editorColors.blue : editorColors.muted }}>
+        <Box role="radiogroup" aria-label="Equal housing statement" sx={{ display: 'inline-flex', bgcolor: '#EEF0F4', borderRadius: '6px', p: '4px', gap: '4px', maxWidth: '100%', flexWrap: 'wrap' }}>
+          <FlowButton kind="text" size="sm" type="button" role="radio" aria-checked={form.equal_housing_variant === 'lender'} onClick={() => onEqualHousing('lender')} sx={{ borderRadius: '4px', bgcolor: form.equal_housing_variant === 'lender' ? '#fff' : 'transparent', color: form.equal_housing_variant === 'lender' ? editorColors.blue : editorColors.muted }}>
             Equal Housing Lender
           </FlowButton>
-          <FlowButton kind="text" size="sm" type="button" role="radio" aria-checked={form.equal_housing_variant === 'opportunity'} onClick={() => onEqualHousing('opportunity')} sx={{ bgcolor: form.equal_housing_variant === 'opportunity' ? '#fff' : 'transparent', color: form.equal_housing_variant === 'opportunity' ? editorColors.blue : editorColors.muted }}>
+          <FlowButton kind="text" size="sm" type="button" role="radio" aria-checked={form.equal_housing_variant === 'opportunity'} onClick={() => onEqualHousing('opportunity')} sx={{ borderRadius: '4px', bgcolor: form.equal_housing_variant === 'opportunity' ? '#fff' : 'transparent', color: form.equal_housing_variant === 'opportunity' ? editorColors.blue : editorColors.muted }}>
             Equal Housing Opportunity
           </FlowButton>
         </Box>

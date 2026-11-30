@@ -71,7 +71,7 @@ export function HowMuchShouldIPutDown() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#F0FDF4',
           border: '1px solid #bbf7d0',
         }}
@@ -309,7 +309,7 @@ export function HowMuchShouldIPutDown() {
         feel tight after utilities, maintenance, and saving.
       </p>
 
-      <Alert severity="warning" sx={{ my: 3, borderRadius: 2 }}>
+      <Alert severity="warning" sx={{ my: 3, borderRadius: '4px'}}>
         Planning lines are for education. They are not a promise that a payment will fit your budget, and they are not a
         decision on a loan. Change the price, the rate you were quoted, taxes, insurance, income, and debts before you
         rely on this example.
@@ -361,7 +361,7 @@ export function HowMuchShouldIPutDown() {
             key={faq.question}
             disableGutters
             elevation={0}
-            sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, '&:before': { display: 'none' } }}
+            sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px', '&:before': { display: 'none' } }}
           >
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography fontWeight={600}>{faq.question}</Typography>

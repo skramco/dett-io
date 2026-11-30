@@ -225,14 +225,14 @@ export default function PayoffCalculator() {
                 title="Every Payoff Strategy Compared"
                 subtitle="Total interest and payoff time for each approach"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Stack spacing={2}>
                     {strategies.map((s) => (
                       <Box
                         key={s.strategy}
                         sx={{
                           p: 2.5,
-                          borderRadius: 2,
+                          borderRadius: '10px',
                           bgcolor: s.strategy === bestStrategy.strategy ? '#D1FAE5' : '#F9FAFB',
                           border: s.strategy === bestStrategy.strategy ? '2px solid #22C55E' : '1px solid #E5E7EB',
                         }}
@@ -279,10 +279,10 @@ export default function PayoffCalculator() {
                 title="The Truth About Biweekly Programs"
                 subtitle="You don't need to pay for this"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={2}>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#D1FAE5', borderRadius: 2, height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#D1FAE5', borderRadius: '4px', height: '100%' }}>
                         <CalendarMonth sx={{ fontSize: 32, color: '#22C55E', mb: 1 }} />
                         <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#065F46' }}>
                           True Biweekly (26/year)
@@ -296,7 +296,7 @@ export default function PayoffCalculator() {
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#EBF5FF', borderRadius: 2, height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#EBF5FF', borderRadius: '4px', height: '100%' }}>
                         <Savings sx={{ fontSize: 32, color: '#196bc0', mb: 1 }} />
                         <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#0F4F8F' }}>
                           Free DIY Alternative
@@ -311,13 +311,13 @@ export default function PayoffCalculator() {
                     </Grid>
                   </Grid>
 
-                  <Alert severity="warning" sx={{ borderRadius: 2, mt: 3 }}>
+                  <Alert severity="warning" sx={{ borderRadius: '4px', mt: 3 }}>
                     <Typography variant="body2">
                       &quot;Fake&quot; biweekly services charge ~{formatCurrency((result.details.biweeklyFee as number))}/year but only forward 24 half-payments — exactly the same as paying monthly. All fee, no benefit.
                     </Typography>
                   </Alert>
 
-                  <Alert severity="info" sx={{ borderRadius: 2, mt: 2 }}>
+                  <Alert severity="info" sx={{ borderRadius: '4px', mt: 2 }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>
                       Some servicers will not accept true biweekly or partial payments
                     </Typography>
@@ -336,14 +336,14 @@ export default function PayoffCalculator() {
                 title="Loan Balance Over Time"
                 subtitle="How quickly you build equity with your payoff plan"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <AmortizationChart data={amortizationData} height={280} />
 
                   <Divider sx={{ my: 3 }} />
 
                   <Grid container spacing={2}>
                     <Grid size={{ xs: 6 }}>
-                      <Box sx={{ p: 2, bgcolor: '#F9FAFB', borderRadius: 2, textAlign: 'center' }}>
+                      <Box sx={{ p: 2, bgcolor: '#F9FAFB', borderRadius: '4px', textAlign: 'center' }}>
                         <Typography variant="caption" color="text.secondary">Regular Payoff</Typography>
                         <Typography variant="h6" sx={{ fontWeight: 700 }}>
                           {Math.round((result.details.monthsRegular as number) / 12)} years
@@ -351,7 +351,7 @@ export default function PayoffCalculator() {
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 6 }}>
-                      <Box sx={{ p: 2, bgcolor: '#D1FAE5', borderRadius: 2, textAlign: 'center' }}>
+                      <Box sx={{ p: 2, bgcolor: '#D1FAE5', borderRadius: '4px', textAlign: 'center' }}>
                         <Typography variant="caption" color="text.secondary">With Your Plan</Typography>
                         <Typography variant="h6" sx={{ fontWeight: 700, color: '#065F46' }}>
                           {((result.details.monthsWithExtra as number) / 12).toFixed(1)} years
@@ -367,10 +367,10 @@ export default function PayoffCalculator() {
                 title="Prepay vs Invest"
                 subtitle={`Net worth at year ${result.details.horizonYears} under each strategy, with identical monthly spending`}
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={3}>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#D1FAE5', borderRadius: 2, height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#D1FAE5', borderRadius: '4px', height: '100%' }}>
                         <Savings sx={{ fontSize: 32, color: '#22C55E', mb: 1 }} />
                         <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#065F46' }}>
                           Prepay Mortgage
@@ -384,7 +384,7 @@ export default function PayoffCalculator() {
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#EBF5FF', borderRadius: 2, height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#EBF5FF', borderRadius: '4px', height: '100%' }}>
                         <TrendingUp sx={{ fontSize: 32, color: '#196bc0', mb: 1 }} />
                         <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#0F4F8F' }}>
                           Invest Instead
@@ -403,7 +403,7 @@ export default function PayoffCalculator() {
 
                   <Alert
                     severity={(result.details.netWorthDifference as number) > 0 ? 'info' : 'success'}
-                    sx={{ borderRadius: 2 }}
+                    sx={{ borderRadius: '4px'}}
                   >
                     <Typography variant="body2">
                       {(result.details.netWorthDifference as number) > 0
@@ -433,7 +433,7 @@ export default function PayoffCalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%)',
                   border: '1px solid',
                   borderColor: 'success.light',

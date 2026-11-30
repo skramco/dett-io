@@ -78,8 +78,8 @@ export default function Home() {
             pt: { xs: 8, md: 12 },
             pb: { xs: 10, md: 14 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
             ...dottedBackground,
             overflow: 'hidden',
           }}
@@ -197,7 +197,7 @@ export default function Home() {
                       maxWidth: 380,
                       p: 0,
                       boxShadow: '0 20px 60px rgba(0,0,0,0.12)',
-                      borderRadius: 4,
+                      borderRadius: '10px',
                       overflow: 'hidden',
                       transition: 'box-shadow 0.2s, transform 0.2s',
                       '&:hover': {
@@ -231,8 +231,8 @@ export default function Home() {
                               <Typography variant="caption" color="text.secondary">{item.label}</Typography>
                               <Typography variant="caption" sx={{ fontWeight: 700 }}>{item.value}</Typography>
                             </Stack>
-                            <Box sx={{ height: 4, bgcolor: 'grey.100', borderRadius: 2, overflow: 'hidden' }}>
-                              <Box sx={{ height: '100%', width: `${item.pct}%`, bgcolor: 'primary.main', borderRadius: 2, opacity: 0.15 + (item.pct / 100) * 0.85 }} />
+                            <Box sx={{ height: 4, bgcolor: 'grey.100', borderRadius: '9999px', overflow: 'hidden' }}>
+                              <Box sx={{ height: '100%', width: `${item.pct}%`, bgcolor: 'primary.main', borderRadius: '9999px', opacity: 0.15 + (item.pct / 100) * 0.85 }} />
                             </Box>
                           </Box>
                         ))}
@@ -248,7 +248,7 @@ export default function Home() {
                       right: -10,
                       px: 2,
                       py: 1.5,
-                      borderRadius: 3,
+                      borderRadius: '10px',
                       boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
                       animation: 'floatUp 4s ease-in-out infinite',
                       '@keyframes floatUp': {
@@ -271,7 +271,7 @@ export default function Home() {
                       left: -20,
                       px: 2,
                       py: 1.5,
-                      borderRadius: 3,
+                      borderRadius: '10px',
                       boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
                       animation: 'floatUp 4s ease-in-out infinite 1.5s',
                     }}
@@ -673,8 +673,8 @@ export default function Home() {
           sx={{ 
             py: { xs: 8, md: 12 }, 
             bgcolor: 'primary.main',
-            borderTopLeftRadius: { xs: 24, md: 40 },
-            borderTopRightRadius: { xs: 24, md: 40 },
+            borderTopLeftRadius: '12px',
+            borderTopRightRadius: '12px',
           }}
         >
           <Container maxWidth="md">

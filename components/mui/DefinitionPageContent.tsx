@@ -42,8 +42,8 @@ export function DefinitionPageContent({ definition }: { definition: Definition }
             pt: { xs: 6, md: 8 },
             pb: { xs: 6, md: 8 },
             bgcolor: 'grey.50',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
           }}
         >
           <Container maxWidth="md">
@@ -111,7 +111,7 @@ export function DefinitionPageContent({ definition }: { definition: Definition }
               sx={{
                 p: { xs: 3, md: 4 },
                 bgcolor: 'grey.50',
-                borderRadius: 3,
+                borderRadius: '10px',
                 border: '1px solid',
                 borderColor: 'divider',
               }}
@@ -142,7 +142,7 @@ export function DefinitionPageContent({ definition }: { definition: Definition }
                   sx={{
                     p: { xs: 3, md: 4 },
                     bgcolor: 'primary.50',
-                    borderRadius: 3,
+                    borderRadius: '10px',
                     border: '1px solid',
                     borderColor: 'primary.100',
                   }}
@@ -173,7 +173,7 @@ export function DefinitionPageContent({ definition }: { definition: Definition }
                       clickable
                       sx={{
                         fontWeight: 600,
-                        borderRadius: 2,
+                        borderRadius: '4px',
                         px: 1,
                         py: 2.5,
                         fontSize: '0.9rem',
@@ -205,7 +205,7 @@ export function DefinitionPageContent({ definition }: { definition: Definition }
                     sx={{
                       border: '1px solid',
                       borderColor: 'divider',
-                      borderRadius: '12px !important',
+                      borderRadius: '10px !important',
                       mb: 1.5,
                       '&:before': { display: 'none' },
                       overflow: 'hidden',
@@ -230,7 +230,7 @@ export function DefinitionPageContent({ definition }: { definition: Definition }
               sx={{
                 p: { xs: 3, md: 4 },
                 bgcolor: 'grey.900',
-                borderRadius: 4,
+                borderRadius: '10px',
                 textAlign: 'center',
               }}
             >

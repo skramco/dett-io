@@ -422,9 +422,9 @@ export default function LoanTimelineCalculator() {
                 title="All Options Compared"
                 subtitle={`Housing payment vs net cost over ${stayYears} years. Unaffordable terms are never labeled recommended.`}
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   {!hasIncome && (
-                    <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
+                    <Alert severity="info" sx={{ mb: 3, borderRadius: '4px'}}>
                       <Typography variant="body2">
                         Enter gross monthly income to see DTI and a recommendation. Until then we compare cost and payment only — no winner.
                       </Typography>
@@ -455,7 +455,7 @@ export default function LoanTimelineCalculator() {
                         key={opt.option}
                         sx={{
                           p: 3,
-                          borderRadius: 2,
+                          borderRadius: '10px',
                           bgcolor: bg,
                           border: isRecommended ? '2px solid' : '1px solid',
                           borderColor,
@@ -559,8 +559,8 @@ export default function LoanTimelineCalculator() {
                   title="15-year is cheaper — but may not fit"
                   subtitle="A 30-year with extra principal can approximate a 15-year payoff while keeping payment flexibility"
                 >
-                  <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider', bgcolor: '#FFFBEB' }}>
-                    <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
+                  <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider', bgcolor: '#FFFBEB' }}>
+                    <Alert severity="warning" sx={{ mb: 2, borderRadius: '4px'}}>
                       <Typography variant="body2">
                         The 15-year has the lowest net cost, but its payment may not fit typical guidelines at your income.
                         Paying about <strong>{formatCurrency(extraAlt.extraMonthly)}</strong>/month extra on the 30-year
@@ -594,7 +594,7 @@ export default function LoanTimelineCalculator() {
                 title="ARM Rate-Path Scenarios"
                 subtitle="Named index paths plus a Monte Carlo P10–P90 payment band — not a single expected line"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <RangeTimelineChart
                     data={rangeChartData}
                     xKey="year"
@@ -684,7 +684,7 @@ export default function LoanTimelineCalculator() {
 
                   <Grid container spacing={2} sx={{ mb: 2 }}>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: armAdjusts ? '#FEF3C7' : '#D1FAE5', borderRadius: 2, height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: armAdjusts ? '#FEF3C7' : '#D1FAE5', borderRadius: '4px', height: '100%' }}>
                         <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>Adjustment Risk</Typography>
                         <Typography variant="body2">
                           {armAdjusts
@@ -694,7 +694,7 @@ export default function LoanTimelineCalculator() {
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 6 }}>
-                      <Box sx={{ p: 3, bgcolor: '#FEE2E2', borderRadius: 2, height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#FEE2E2', borderRadius: '4px', height: '100%' }}>
                         <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>Worst Case</Typography>
                         <Typography variant="body2">
                           If rates spike, your {capStructure} caps (initial/periodic/lifetime) still let the payment reach {formatCurrency((result.details.armWorstCasePayment as number))}/month. That bound is cap-driven, not a random draw.
@@ -703,7 +703,7 @@ export default function LoanTimelineCalculator() {
                     </Grid>
                   </Grid>
 
-                  <Alert severity="info" sx={{ borderRadius: 2 }}>
+                  <Alert severity="info" sx={{ borderRadius: '4px'}}>
                     <Typography variant="body2">
                       <strong>Methodology:</strong> After year {inputs.armFixedPeriod}, the {productName} adjusts every {inputs.armAdjustmentFrequency} months
                       toward index + margin, limited by your {capStructure} caps.
@@ -719,11 +719,11 @@ export default function LoanTimelineCalculator() {
 
               {/* Points break-even */}
               <ResultsSection title="Do Points Pay Off?" subtitle="Break-even vs your timeline">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   {(result.details.pointsBreakEvenMonths as number) > 0 ? (
                     <Alert
                       severity={(result.details.pointsBreakEvenMonths as number) < stayYears * 12 ? 'success' : 'warning'}
-                      sx={{ borderRadius: 2 }}
+                      sx={{ borderRadius: '4px'}}
                     >
                       <Typography variant="body2">
                         Paying {formatCurrency((result.details.pointsCost as number))} for a {inputs.pointsRate}% rate saves
@@ -735,7 +735,7 @@ export default function LoanTimelineCalculator() {
                       </Typography>
                     </Alert>
                   ) : (
-                    <Alert severity="warning" sx={{ borderRadius: 2 }}>
+                    <Alert severity="warning" sx={{ borderRadius: '4px'}}>
                       <Typography variant="body2">Points at this rate produce no monthly savings — skip them.</Typography>
                     </Alert>
                   )}
@@ -760,7 +760,7 @@ export default function LoanTimelineCalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)',
                   border: '1px solid',
                   borderColor: 'primary.light',

@@ -104,7 +104,7 @@ export function LoCalculatorMenu({
         bgcolor: 'background.paper',
         border: '1px solid',
         borderColor: 'divider',
-        borderRadius: 2,
+        borderRadius: '8px',
         boxShadow: '0 12px 40px rgba(17, 24, 39, 0.14)',
         py: 0.5,
       }}

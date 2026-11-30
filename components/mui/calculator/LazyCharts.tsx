@@ -40,7 +40,7 @@ function ChartSkeleton({ height: defaultHeight = 280 }: { height?: number }) {
         justifyContent: 'center',
         px: 3,
         bgcolor: '#F8FAFC',
-        borderRadius: 2,
+        borderRadius: '10px',
         border: '1px solid #E5E7EB',
       }}
     >
@@ -55,7 +55,7 @@ function ChartSkeleton({ height: defaultHeight = 280 }: { height?: number }) {
       ) : (
         <>
           <Box sx={{ width: '60%', mb: 1 }}>
-            <LinearProgress sx={{ borderRadius: 1 }} />
+            <LinearProgress sx={{ borderRadius: '9999px'}} />
           </Box>
           <Typography variant="caption" color="text.secondary">
             Loading chart...

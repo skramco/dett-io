@@ -47,8 +47,8 @@ export default function GuidesPage() {
             pt: { xs: 6, md: 8 },
             pb: { xs: 8, md: 10 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
           }}
         >
           <Container maxWidth="lg">

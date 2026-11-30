@@ -116,8 +116,8 @@ export function LoCalculatorSheet({
           flexDirection: 'column',
           maxHeight: 'min(85vh, 720px)',
           bgcolor: 'background.paper',
-          borderTopLeftRadius: 16,
-          borderTopRightRadius: 16,
+          borderTopLeftRadius: '12px',
+          borderTopRightRadius: '12px',
           boxShadow: '0 -8px 30px rgba(17, 24, 39, 0.18)',
           outline: 'none',
         }}
@@ -152,7 +152,7 @@ export function LoCalculatorSheet({
               bgcolor: 'transparent',
               color: 'text.primary',
               cursor: 'pointer',
-              borderRadius: 2,
+              borderRadius: '6px',
               '&:focus-visible': { outline: '3px solid #111827', outlineOffset: -3 },
             }}
           >

@@ -177,7 +177,7 @@ export function ActionBar({
           gap: 1.5,
           py: 2,
           px: 3,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: 'grey.50',
           border: '1px solid',
           borderColor: 'divider',
@@ -190,7 +190,7 @@ export function ActionBar({
             startIcon={linkCopied ? <Check /> : <Share />}
             onClick={handleShareURL}
             sx={{
-              borderRadius: 2,
+              borderRadius: '6px',
               textTransform: 'none',
               fontWeight: 600,
               color: linkCopied ? 'success.main' : 'text.secondary',
@@ -213,7 +213,7 @@ export function ActionBar({
             startIcon={<Email />}
             onClick={() => setEmailDialogOpen(true)}
             sx={{
-              borderRadius: 2,
+              borderRadius: '6px',
               textTransform: 'none',
               fontWeight: 600,
               color: 'text.secondary',
@@ -237,7 +237,7 @@ export function ActionBar({
             onClick={handlePDFDownload}
             disabled={pdfGenerating}
             sx={{
-              borderRadius: 2,
+              borderRadius: '6px',
               textTransform: 'none',
               fontWeight: 600,
               color: 'text.secondary',
@@ -260,7 +260,7 @@ export function ActionBar({
         onClose={() => setShareDialogOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { borderRadius: 3 } }}
+        PaperProps={{ sx: { borderRadius: '12px'} }}
       >
         <DialogTitle sx={{ pb: 1 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
@@ -284,13 +284,13 @@ export function ActionBar({
               onFocus={(e) => (e.target as HTMLInputElement).select()}
               variant="outlined"
               size="small"
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontFamily: 'monospace', fontSize: '0.85rem' } }}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '6px', fontFamily: 'monospace', fontSize: '0.85rem' } }}
             />
             <Tooltip title={linkCopied ? 'Copied!' : 'Copy link'}>
               <IconButton
                 onClick={handleCopyLink}
                 color={linkCopied ? 'success' : 'default'}
-                sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}
+                sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '6px'}}
               >
                 {linkCopied ? <Check /> : <ContentCopy />}
               </IconButton>
@@ -302,7 +302,7 @@ export function ActionBar({
             variant="contained"
             onClick={handleCopyLink}
             startIcon={linkCopied ? <Check /> : <ContentCopy />}
-            sx={{ textTransform: 'none', borderRadius: 2, fontWeight: 600 }}
+            sx={{ textTransform: 'none', borderRadius: '6px', fontWeight: 600 }}
           >
             {linkCopied ? 'Copied!' : 'Copy Link'}
           </Button>
@@ -315,7 +315,7 @@ export function ActionBar({
         onClose={() => setEmailDialogOpen(false)}
         maxWidth="xs"
         fullWidth
-        PaperProps={{ sx: { borderRadius: 3 } }}
+        PaperProps={{ sx: { borderRadius: '12px'} }}
       >
         <DialogTitle sx={{ pb: 1 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
@@ -341,13 +341,13 @@ export function ActionBar({
             onKeyDown={(e) => e.key === 'Enter' && handleEmailSend()}
             placeholder="you@example.com"
             variant="outlined"
-            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+            sx={{ '& .MuiOutlinedInput-root': { borderRadius: '6px'} }}
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 3 }}>
           <Button
             onClick={() => setEmailDialogOpen(false)}
-            sx={{ textTransform: 'none', borderRadius: 2 }}
+            sx={{ textTransform: 'none', borderRadius: '6px'}}
           >
             Cancel
           </Button>
@@ -356,7 +356,7 @@ export function ActionBar({
             onClick={handleEmailSend}
             disabled={emailSending || !emailAddress}
             startIcon={emailSending ? <CircularProgress size={16} color="inherit" /> : <Email />}
-            sx={{ textTransform: 'none', borderRadius: 2, fontWeight: 600 }}
+            sx={{ textTransform: 'none', borderRadius: '6px', fontWeight: 600 }}
           >
             {emailSending ? 'Sending...' : 'Send Results'}
           </Button>
@@ -374,7 +374,7 @@ export function ActionBar({
           onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
           severity={snackbar.severity}
           variant="filled"
-          sx={{ borderRadius: 2 }}
+          sx={{ borderRadius: '4px'}}
         >
           {snackbar.message}
         </Alert>

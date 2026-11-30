@@ -114,7 +114,7 @@ export default function CalculatorLayout({ children, title, description, related
           gap: 0.5,
           px: 1.25,
           py: 0.5,
-          borderRadius: 5,
+          borderRadius: '4px',
           bgcolor: 'primary.main',
           color: 'primary.contrastText',
           textDecoration: 'none',
@@ -176,12 +176,12 @@ export default function CalculatorLayout({ children, title, description, related
               sx={{
                 ...calculatorBodySx(16),
                 '& .MuiPaper-root': {
-                  borderRadius: `${Math.max(8, appearance.radius)}px`,
+                  borderRadius: '10px',
                   boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
                   border: '1px solid',
                   borderColor: 'divider',
                 },
-                '& input, & select': { borderRadius: `${Math.max(4, appearance.radius - 8)}px` },
+                '& input, & select': { borderRadius: '6px'},
                 '& .calculator-inputs': {
                   maxHeight: 'none',
                   overflow: 'visible',
@@ -262,7 +262,7 @@ export default function CalculatorLayout({ children, title, description, related
 
     const disclaimer = (
       <Box sx={{ pb: { xs: 4, md: 6 } }}>
-        <Box sx={{ px: 2, py: 2, bgcolor: 'grey.50', borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+        <Box sx={{ px: 2, py: 2, bgcolor: 'grey.50', borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.8125rem', lineHeight: 1.7 }}>
             <strong>Important:</strong> This calculator provides estimates for educational purposes only. Results are not a loan offer, pre-qualification, pre-approval, or commitment to lend. Actual rates, terms, payments, and eligibility are determined by mortgage lenders based on your complete financial profile, credit history, property appraisal, and current market conditions. Dett.io is not a lender, broker, or financial advisor. Consult qualified professionals before making financial decisions. See our <a href="/terms" style={{ color: 'inherit' }}>Terms of Use</a> for full details.
           </Typography>
@@ -298,8 +298,8 @@ export default function CalculatorLayout({ children, title, description, related
             pt: { xs: 4, md: 6 },
             pb: { xs: 6, md: 8 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
             ...dottedBackground,
             overflow: 'hidden',
           }}
@@ -363,7 +363,7 @@ export default function CalculatorLayout({ children, title, description, related
                   p: 2,
                   bgcolor: '#196bc0',
                   color: 'white',
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   display: { xs: 'none', sm: 'flex' },
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -444,7 +444,7 @@ export default function CalculatorLayout({ children, title, description, related
                       px: 2,
                       py: 1.5,
                       maxWidth: 700,
-                      borderRadius: 2,
+                      borderRadius: '10px',
                       bgcolor: 'rgba(255, 255, 255, 0.8)',
                       border: '1px solid',
                       borderColor: 'divider',
@@ -525,7 +525,7 @@ export default function CalculatorLayout({ children, title, description, related
 
         {/* Calculator Disclaimer */}
         <Container maxWidth="lg" sx={{ pb: { xs: 4, md: 6 } }}>
-          <Box sx={{ px: 2, py: 2, bgcolor: 'grey.50', borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+          <Box sx={{ px: 2, py: 2, bgcolor: 'grey.50', borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.8125rem', lineHeight: 1.7 }}>
               <strong>Important:</strong> This calculator provides estimates for educational purposes only. Results are not a loan offer, pre-qualification, pre-approval, or commitment to lend. Actual rates, terms, payments, and eligibility are determined by mortgage lenders based on your complete financial profile, credit history, property appraisal, and current market conditions. Dett.io is not a lender, broker, or financial advisor. Consult qualified professionals before making financial decisions. See our <a href="/terms" style={{ color: 'inherit' }}>Terms of Use</a> for full details.
             </Typography>

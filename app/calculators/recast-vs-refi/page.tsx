@@ -79,10 +79,10 @@ export default function RecastVsRefiCalculator() {
                 <Grid size={{ xs: 6, sm: 3 }}><MetricCard label="Prepay Saves" value={`${Math.round((result.details.prepayMonthsSaved as number) / 12)} years`} color="warning" /></Grid>
               </Grid>
               <ResultsSection title="Options Compared" subtitle={`Three ways to use your lump sum, all measured over the same ${horizonYears}-year horizon`}>
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Stack spacing={2}>
                     {options.map((opt, i) => (
-                      <Box key={i} sx={{ p: 3, borderRadius: 2, bgcolor: opt.option === bestOption.option ? '#D1FAE5' : '#F9FAFB', border: opt.option === bestOption.option ? '2px solid #22C55E' : '1px solid #E5E7EB' }}>
+                      <Box key={i} sx={{ p: 3, borderRadius: '10px', bgcolor: opt.option === bestOption.option ? '#D1FAE5' : '#F9FAFB', border: opt.option === bestOption.option ? '2px solid #22C55E' : '1px solid #E5E7EB' }}>
                         <Grid container spacing={2} alignItems="center">
                           <Grid size={{ xs: 12 }}>
                             <Stack direction="row" alignItems="center" spacing={1}>
@@ -114,27 +114,27 @@ export default function RecastVsRefiCalculator() {
                 </Paper>
               </ResultsSection>
               <ResultsSection title={`Net Cost Over ${horizonYears} Years`} subtitle="Payments + fees + balance still owed − earnings on invested cash-flow savings. Lower is better.">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   {options.map((opt, i) => <HorizontalBar key={i} label={opt.option} value={opt.netCost} maxValue={Math.max(...options.map(o => o.netCost))} color={opt.option === bestOption.option ? CHART_COLORS.primary : CHART_COLORS.secondary} />)}
                 </Paper>
               </ResultsSection>
               <ResultsSection title="Quick Comparison" subtitle="Key differences at a glance">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={2}>
                     <Grid size={{ xs: 12, md: 4 }}>
-                      <Box sx={{ p: 3, bgcolor: '#D1FAE5', borderRadius: 2, height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#D1FAE5', borderRadius: '4px', height: '100%' }}>
                         <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#065F46', mb: 1 }}>Recast</Typography>
                         <Typography variant="body2" sx={{ color: '#065F46' }}>✓ Low fee ({formatCurrency(result.details.recastFee as number)})<br />✓ Keep current rate<br />✓ Lower payment<br />✓ Quick process</Typography>
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 4 }}>
-                      <Box sx={{ p: 3, bgcolor: '#EBF5FF', borderRadius: 2, height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#EBF5FF', borderRadius: '4px', height: '100%' }}>
                         <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F4F8F', mb: 1 }}>Refinance</Typography>
                         <Typography variant="body2" sx={{ color: '#0F4F8F' }}>✓ New rate ({inputs.newRate}%)<br />✓ Reset term<br />✓ Higher costs ({formatCurrency(inputs.closingCosts)})<br />✓ More paperwork</Typography>
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 4 }}>
-                      <Box sx={{ p: 3, bgcolor: '#FEF3C7', borderRadius: 2, height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#FEF3C7', borderRadius: '4px', height: '100%' }}>
                         <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#92400E', mb: 1 }}>Prepay Only</Typography>
                         <Typography variant="body2" sx={{ color: '#92400E' }}>✓ No fees<br />✓ Same payment<br />✓ Pay off {Math.round((result.details.prepayMonthsSaved as number) / 12)} years early<br />✓ No cash flow freed</Typography>
                       </Box>
@@ -149,7 +149,7 @@ export default function RecastVsRefiCalculator() {
                   </Stack>
                 </ResultsSection>
               )}
-              <Paper elevation={0} sx={{ p: 4, borderRadius: 3, background: 'linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%)' }}>
+              <Paper elevation={0} sx={{ p: 4, borderRadius: '10px', background: 'linear-gradient(135deg, #D1FAE5 0%, #A7F3D0 100%)' }}>
                 <Stack direction="row" spacing={2} alignItems="flex-start">
                   <CompareArrows sx={{ fontSize: 32, color: 'success.main' }} />
                   <Box>

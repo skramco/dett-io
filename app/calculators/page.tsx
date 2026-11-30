@@ -302,8 +302,8 @@ export default function CalculatorsPage() {
             pt: { xs: 6, md: 8 },
             pb: { xs: 8, md: 10 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
           }}
         >
           <Container maxWidth="lg">
@@ -486,8 +486,8 @@ export default function CalculatorsPage() {
           sx={{ 
             py: { xs: 8, md: 10 }, 
             bgcolor: 'primary.main',
-            borderTopLeftRadius: { xs: 24, md: 40 },
-            borderTopRightRadius: { xs: 24, md: 40 },
+            borderTopLeftRadius: '12px',
+            borderTopRightRadius: '12px',
           }}
         >
           <Container maxWidth="md">

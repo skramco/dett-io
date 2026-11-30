@@ -66,7 +66,7 @@ export function RentVsBuyGuide() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#EBF5FF',
           border: '1px solid #dbeafe',
         }}
@@ -136,7 +136,7 @@ export function RentVsBuyGuide() {
         maintenance; PMI drops when equity builds). In this scenario, crossover net worth is about{' '}
         <strong>year {String(vd.baseCrossover)}</strong> — buying overtakes renting then, holding the assumptions constant.
       </p>
-      <Alert severity="info" sx={{ my: 3, borderRadius: 2 }}>
+      <Alert severity="info" sx={{ my: 3, borderRadius: '4px'}}>
         <Typography variant="body2">
           {RVB.summary} Scenario bands (optimistic / pessimistic) matter as much as the base case — run your own rent,
           appreciation, and investment return in the calculator.
@@ -191,7 +191,7 @@ export function RentVsBuyGuide() {
             sx={{
               border: '1px solid',
               borderColor: 'divider',
-              borderRadius: '12px !important',
+              borderRadius: '10px !important',
               '&:before': { display: 'none' },
             }}
           >

@@ -244,7 +244,7 @@ export default function DownPaymentCalculator() {
                         elevation={0} 
                         sx={{ 
                           p: 3, 
-                          borderRadius: 3, 
+                          borderRadius: '10px', 
                           border: '2px solid',
                           borderColor: percent === 20 ? '#22C55E' : percent < 10 ? '#F59E0B' : '#E5E7EB',
                           bgcolor: percent === 20 ? '#F0FDF4' : percent < 10 ? '#FFFBEB' : '#FFFFFF',
@@ -317,7 +317,7 @@ export default function DownPaymentCalculator() {
                 title="Cash vs Annual Cost" 
                 subtitle="Upfront cash required vs first year housing costs"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <ComparisonBarChart 
                     data={comparisonData}
                     labels={{ current: 'Cash to Close', new: 'Annual Payment' }}
@@ -331,7 +331,7 @@ export default function DownPaymentCalculator() {
                 title="PMI Impact Analysis" 
                 subtitle="How PMI affects your total cost at each down payment level"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   {[3, 5, 10, 15].map((percent) => {
                     const option = getOption(percent);
                     if (!option) return null;
@@ -348,7 +348,7 @@ export default function DownPaymentCalculator() {
                     );
                   })}
                   
-                  <Box sx={{ mt: 2, p: 2, bgcolor: '#D1FAE5', borderRadius: 2 }}>
+                  <Box sx={{ mt: 2, p: 2, bgcolor: '#D1FAE5', borderRadius: '4px'}}>
                     <Stack direction="row" spacing={1} alignItems="center">
                       <CheckCircle sx={{ color: '#22C55E' }} />
                       <Typography variant="body2" sx={{ fontWeight: 600, color: '#065F46' }}>
@@ -359,7 +359,7 @@ export default function DownPaymentCalculator() {
 
                   <Divider sx={{ my: 3 }} />
 
-                  <Alert severity="info" sx={{ borderRadius: 2 }}>
+                  <Alert severity="info" sx={{ borderRadius: '4px'}}>
                     <Typography variant="body2">
                       <strong>PMI automatically drops</strong> when your loan balance reaches 78% of the original home value.
                       {(() => {
@@ -396,7 +396,7 @@ export default function DownPaymentCalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)',
                   border: '1px solid',
                   borderColor: 'primary.light',

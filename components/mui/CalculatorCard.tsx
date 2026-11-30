@@ -36,7 +36,7 @@ export function CalculatorCard({ title, children, icon, color = 'default' }: Cal
         height: '100%',
         border: '1px solid',
         borderColor: 'divider',
-        borderRadius: 3,
+        borderRadius: '10px',
         transition: 'all 0.2s',
         '&:hover': {
           boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
@@ -50,7 +50,7 @@ export function CalculatorCard({ title, children, icon, color = 'default' }: Cal
             sx={{
               width: 40,
               height: 40,
-              borderRadius: 2,
+              borderRadius: '50%',
               bgcolor: colors.bg,
               color: colors.color,
               display: 'flex',

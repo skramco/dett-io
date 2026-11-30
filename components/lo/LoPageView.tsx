@@ -31,7 +31,7 @@ function SaveResultsButton() {
       startIcon={<IosShare />}
       sx={{
         height: 46,
-        borderRadius: '12px',
+        borderRadius: '6px',
         flex: 'none',
         display: { xs: 'none', sm: 'inline-flex' },
       }}
@@ -63,7 +63,7 @@ export function LoPageView({
         primary: profile.primaryColor,
         background: PAGE_BG,
         font: 'inherit',
-        radius: 16,
+        radius: 6,
       }),
     [profile.primaryColor],
   );

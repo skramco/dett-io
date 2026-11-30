@@ -67,8 +67,8 @@ export function GuideLayout({ guide, children }: GuideLayoutProps) {
             pt: { xs: 4, md: 6 },
             pb: { xs: 6, md: 8 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
           }}
         >
           <Container maxWidth="md">
@@ -205,7 +205,7 @@ export function GuideLayout({ guide, children }: GuideLayoutProps) {
                       elevation={0}
                       sx={{
                         p: 2.5,
-                        borderRadius: 3,
+                        borderRadius: '10px',
                         border: '1px solid',
                         borderColor: 'divider',
                         cursor: 'pointer',

@@ -65,7 +65,7 @@ export function CalculatorSeoFooter({ calculatorSlug }: CalculatorSeoFooterProps
               sx={{
                 border: '1px solid',
                 borderColor: 'divider',
-                borderRadius: '12px !important',
+                borderRadius: '10px !important',
                 mb: 1,
                 '&:before': { display: 'none' },
               }}
@@ -91,7 +91,7 @@ export function CalculatorSeoFooter({ calculatorSlug }: CalculatorSeoFooterProps
           px: 2.5,
           py: 2,
           bgcolor: 'grey.50',
-          borderRadius: 2,
+          borderRadius: '10px',
           border: '1px solid',
           borderColor: 'divider',
         }}

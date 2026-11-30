@@ -214,7 +214,7 @@ export default function AmortizationCalculator() {
 
               {/* Interest Saved Banner */}
               {(result.details.interestSaved as number) > 0 && (
-                <Alert severity="success" sx={{ borderRadius: 2 }}>
+                <Alert severity="success" sx={{ borderRadius: '4px'}}>
                   <Typography variant="body2">
                     <strong>Extra payments save you {formatCurrency(result.details.interestSaved as number)} in interest</strong> and
                     pay off your mortgage {result.details.yearsSaved} years early!
@@ -227,7 +227,7 @@ export default function AmortizationCalculator() {
                 title="Principal vs Interest by Year"
                 subtitle="Watch the ratio shift as you build equity"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   {schedule && schedule.yearlySummary.slice(0, 10).map((year, i) => {
                     const total = year.totalPrincipal + year.totalInterest;
                     const principalPct = (year.totalPrincipal / total) * 100;
@@ -241,7 +241,7 @@ export default function AmortizationCalculator() {
                             {formatCurrency(year.endingBalance)} remaining
                           </Typography>
                         </Stack>
-                        <Box sx={{ display: 'flex', height: 20, borderRadius: 1, overflow: 'hidden' }}>
+                        <Box sx={{ display: 'flex', height: 20, borderRadius: '4px', overflow: 'hidden' }}>
                           <Box
                             sx={{
                               width: `${principalPct}%`,
@@ -281,7 +281,7 @@ export default function AmortizationCalculator() {
                 title="Full Amortization Schedule"
                 subtitle="Complete payment breakdown"
               >
-                <Paper elevation={0} sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
+                <Paper elevation={0} sx={{ borderRadius: '10px', border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
                   <Box
                     sx={{
                       p: 2,
@@ -315,7 +315,7 @@ export default function AmortizationCalculator() {
                         onClick={handleCsvDownload}
                         aria-label={`Download ${viewMode} amortization schedule as CSV`}
                         sx={{
-                          borderRadius: 2,
+                          borderRadius: '6px',
                           textTransform: 'none',
                           fontWeight: 600,
                         }}
@@ -391,7 +391,7 @@ export default function AmortizationCalculator() {
                 title="Lifetime Cost Summary"
                 subtitle="The total cost of your mortgage"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <HorizontalBar
                     label="Principal (what you borrowed)"
                     value={result.details.loanAmount as number}
@@ -407,7 +407,7 @@ export default function AmortizationCalculator() {
 
                   <Divider sx={{ my: 3 }} />
 
-                  <Box sx={{ p: 3, bgcolor: '#FEE2E2', borderRadius: 2, textAlign: 'center' }}>
+                  <Box sx={{ p: 3, bgcolor: '#FEE2E2', borderRadius: '4px', textAlign: 'center' }}>
                     <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                       TOTAL COST OF YOUR MORTGAGE
                     </Typography>
@@ -443,7 +443,7 @@ export default function AmortizationCalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)',
                   border: '1px solid',
                   borderColor: 'primary.light',

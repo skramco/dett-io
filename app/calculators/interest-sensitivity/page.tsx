@@ -212,7 +212,7 @@ export default function InterestSensitivityCalculator() {
                 title="Lock vs. Float"
                 subtitle="Should you lock this rate before closing?"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   {!lockFloat ? (
                     <Typography variant="body2" color="text.secondary">
                       Enter your expected closing date to see whether a standard 30–45 day lock covers you,
@@ -229,7 +229,7 @@ export default function InterestSensitivityCalculator() {
                               : 'info'
                         }
                         icon={lockFloat.recommendation === 'float' ? <LockOpen /> : <Lock />}
-                        sx={{ borderRadius: 2 }}
+                        sx={{ borderRadius: '4px'}}
                       >
                         <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>
                           {lockFloat.title}
@@ -288,7 +288,7 @@ export default function InterestSensitivityCalculator() {
                 title="Rate Scenarios" 
                 subtitle="How different rates affect your payment"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Stack spacing={2}>
                     {rateScenarios.map((scenario, index) => {
                       const isBase = matchesBaseRate(scenario.rate);
@@ -300,7 +300,7 @@ export default function InterestSensitivityCalculator() {
                           key={index}
                           sx={{ 
                             p: 2, 
-                            borderRadius: 2,
+                            borderRadius: '10px',
                             bgcolor: isBase ? '#EBF5FF' : isLower ? '#D1FAE5' : '#FEF3C7',
                             border: isBase ? '2px solid' : '1px solid',
                             borderColor: isBase ? '#196bc0' : 'transparent',
@@ -363,7 +363,7 @@ export default function InterestSensitivityCalculator() {
                 title="Payment Impact Visualization" 
                 subtitle="See how rate changes affect monthly payment"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   {rateScenarios.map((scenario, index) => {
                     const isBase = matchesBaseRate(scenario.rate);
                     const isLower = parseFloat(scenario.rate) < inputs.baseRate;
@@ -387,10 +387,10 @@ export default function InterestSensitivityCalculator() {
                 title="What This Means" 
                 subtitle="Practical implications for your mortgage"
               >
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={2}>
                     <Grid size={{ xs: 12, md: 4 }}>
-                      <Box sx={{ p: 3, bgcolor: '#D1FAE5', borderRadius: 2, textAlign: 'center', height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#D1FAE5', borderRadius: '4px', textAlign: 'center', height: '100%' }}>
                         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                           IF RATES DROP 0.5%
                         </Typography>
@@ -403,7 +403,7 @@ export default function InterestSensitivityCalculator() {
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 4 }}>
-                      <Box sx={{ p: 3, bgcolor: '#EBF5FF', borderRadius: 2, textAlign: 'center', height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#EBF5FF', borderRadius: '4px', textAlign: 'center', height: '100%' }}>
                         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                           CURRENT RATE
                         </Typography>
@@ -416,7 +416,7 @@ export default function InterestSensitivityCalculator() {
                       </Box>
                     </Grid>
                     <Grid size={{ xs: 12, md: 4 }}>
-                      <Box sx={{ p: 3, bgcolor: '#FEF3C7', borderRadius: 2, textAlign: 'center', height: '100%' }}>
+                      <Box sx={{ p: 3, bgcolor: '#FEF3C7', borderRadius: '4px', textAlign: 'center', height: '100%' }}>
                         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                           IF RATES RISE 0.5%
                         </Typography>
@@ -432,7 +432,7 @@ export default function InterestSensitivityCalculator() {
 
                   <Divider sx={{ my: 3 }} />
 
-                  <Alert severity="info" sx={{ borderRadius: 2 }}>
+                  <Alert severity="info" sx={{ borderRadius: '4px'}}>
                     <Typography variant="body2">
                       <strong>Buying points:</strong> If paying 1 point (1% of loan = {formatCurrency((inputs.loanAmount * 0.01))}) 
                       reduces your rate by 0.25%, you'd save {formatCurrency(result.details.quarterPctImpact as number)}/month. 
@@ -464,7 +464,7 @@ export default function InterestSensitivityCalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)',
                   border: '1px solid',
                   borderColor: 'primary.light',

@@ -235,7 +235,7 @@ export default function FHACalculator() {
 
               {/* FHA Guideline Check */}
               <ResultsSection title="FHA Guideline Check" subtitle="How your numbers compare to typical FHA guidelines">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Stack spacing={2}>
                     {[
                       {
@@ -264,7 +264,7 @@ export default function FHACalculator() {
                         meets: (result.details.withinFhaFloor as number) === 1,
                       },
                     ].map((check, i) => (
-                      <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1.5, borderRadius: 2, bgcolor: check.meets ? '#F0FDF4' : '#FFFBEB' }}>
+                      <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 1.5, borderRadius: '4px', bgcolor: check.meets ? '#F0FDF4' : '#FFFBEB' }}>
                         <Stack direction="row" spacing={1} alignItems="center">
                           {check.meets ? <CheckCircle sx={{ fontSize: 20, color: '#22C55E' }} /> : <ErrorOutline sx={{ fontSize: 20, color: '#F59E0B' }} />}
                           <Box>
@@ -286,7 +286,7 @@ export default function FHACalculator() {
 
               {/* Payment Breakdown */}
               <ResultsSection title="Payment Breakdown" subtitle="Where your monthly payment goes">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={4}>
                     <Grid size={{ xs: 12, md: 6 }}>
                       <DonutChart
@@ -304,9 +304,9 @@ export default function FHACalculator() {
 
               {/* FHA vs Conventional */}
               <ResultsSection title="FHA vs Conventional" subtitle="Which loan type costs less?">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   {(result.details.isJumbo as number) === 1 && (
-                    <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
+                    <Alert severity="warning" sx={{ mb: 2, borderRadius: '4px'}}>
                       <Typography variant="body2">
                         <strong>Jumbo territory:</strong> this loan amount is above the {result.details.loanLimitYear} conforming limit
                         ({formatCurrency(result.details.conformingLoanLimit as number)} in most counties), so the conventional option shown would be
@@ -316,7 +316,7 @@ export default function FHACalculator() {
                   )}
                   <Grid container spacing={3}>
                     <Grid size={{ xs: 6 }}>
-                      <Paper elevation={0} sx={{ p: 2.5, borderRadius: 2, bgcolor: '#FEF3C7', border: '1px solid #FDE68A', textAlign: 'center' }}>
+                      <Paper elevation={0} sx={{ p: 2.5, borderRadius: '10px', bgcolor: '#FEF3C7', border: '1px solid #FDE68A', textAlign: 'center' }}>
                         <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', color: '#92400E' }}>
                           FHA Loan
                         </Typography>
@@ -333,7 +333,7 @@ export default function FHACalculator() {
                       </Paper>
                     </Grid>
                     <Grid size={{ xs: 6 }}>
-                      <Paper elevation={0} sx={{ p: 2.5, borderRadius: 2, bgcolor: '#EBF5FF', border: '1px solid #93C5FD', textAlign: 'center' }}>
+                      <Paper elevation={0} sx={{ p: 2.5, borderRadius: '10px', bgcolor: '#EBF5FF', border: '1px solid #93C5FD', textAlign: 'center' }}>
                         <Typography variant="caption" sx={{ fontWeight: 700, textTransform: 'uppercase', color: '#1E40AF' }}>
                           Conventional (5% Down)
                         </Typography>
@@ -351,14 +351,14 @@ export default function FHACalculator() {
                     </Grid>
                   </Grid>
                   {(result.details.convTotalMonthly as number) < (result.details.totalMonthlyPayment as number) ? (
-                    <Alert severity="info" sx={{ mt: 2, borderRadius: 2 }}>
+                    <Alert severity="info" sx={{ mt: 2, borderRadius: '4px'}}>
                       <Typography variant="body2">
                         Conventional saves <strong>{formatCurrency((result.details.totalMonthlyPayment as number) - (result.details.convTotalMonthly as number))}/month</strong>,
                         but requires a higher credit score (typically 680+) and PMI drops off at 80% LTV.
                       </Typography>
                     </Alert>
                   ) : (
-                    <Alert severity="success" sx={{ mt: 2, borderRadius: 2 }}>
+                    <Alert severity="success" sx={{ mt: 2, borderRadius: '4px'}}>
                       <Typography variant="body2">
                         FHA is <strong>{formatCurrency((result.details.convTotalMonthly as number) - (result.details.totalMonthlyPayment as number))}/month cheaper</strong> in this scenario,
                         likely due to your credit score or down payment amount.
@@ -390,7 +390,7 @@ export default function FHACalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%)',
                   border: '1px solid',
                   borderColor: 'warning.light',

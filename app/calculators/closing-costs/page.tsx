@@ -285,7 +285,7 @@ export default function ClosingCostCalculator() {
 
               {/* Cost Breakdown Chart */}
               <ResultsSection title="Cost Breakdown" subtitle="Where your closing costs go">
-                <Paper elevation={0} sx={{ p: 3, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+                <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', border: '1px solid', borderColor: 'divider' }}>
                   <CategoryStackedBarChart
                     data={stackedBreakdown.data}
                     series={stackedBreakdown.series}
@@ -308,7 +308,7 @@ export default function ClosingCostCalculator() {
                     const categoryTotal = items.reduce((sum, i) => sum + i.amount, 0);
 
                     return (
-                      <Paper key={category} elevation={0} sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
+                      <Paper key={category} elevation={0} sx={{ borderRadius: '10px', border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
                         <Box sx={{ p: 2, bgcolor: 'grey.50', borderBottom: '1px solid', borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <Stack direction="row" spacing={1} alignItems="center">
                             <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: CATEGORY_COLORS[category] }} />
@@ -342,7 +342,7 @@ export default function ClosingCostCalculator() {
                   })}
 
                   {/* Total */}
-                  <Paper elevation={0} sx={{ p: 3, borderRadius: 3, bgcolor: '#EBF5FF', border: '1px solid', borderColor: 'primary.light' }}>
+                  <Paper elevation={0} sx={{ p: 3, borderRadius: '10px', bgcolor: '#EBF5FF', border: '1px solid', borderColor: 'primary.light' }}>
                     <Stack spacing={2}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Total Closing Costs</Typography>
@@ -375,7 +375,7 @@ export default function ClosingCostCalculator() {
 
                   {/* Paid outside closing */}
                   {(result.details.outsideClosingTotal as number) > 0 && (
-                    <Paper elevation={0} sx={{ borderRadius: 3, border: '1px dashed', borderColor: 'grey.400', overflow: 'hidden' }}>
+                    <Paper elevation={0} sx={{ borderRadius: '10px', border: '1px dashed', borderColor: 'grey.400', overflow: 'hidden' }}>
                       <Box sx={{ p: 2, bgcolor: 'grey.50', borderBottom: '1px solid', borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <Stack direction="row" spacing={1} alignItems="center">
                           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
@@ -433,7 +433,7 @@ export default function ClosingCostCalculator() {
                 elevation={0}
                 sx={{
                   p: 4,
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #EBF5FF 0%, #DBEAFE 100%)',
                   border: '1px solid',
                   borderColor: 'primary.light',

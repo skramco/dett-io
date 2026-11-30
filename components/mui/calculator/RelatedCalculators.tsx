@@ -33,7 +33,7 @@ export function RelatedCalculators({ calculators }: RelatedCalculatorsProps) {
                 sx={{
                   p: 3,
                   height: '100%',
-                  borderRadius: 3,
+                  borderRadius: '10px',
                   border: '1px solid',
                   borderColor: 'divider',
                   cursor: 'pointer',

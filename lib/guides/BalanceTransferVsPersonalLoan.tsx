@@ -96,7 +96,7 @@ export function BalanceTransferVsPersonalLoan() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#F0FDF4',
           border: '1px solid #bbf7d0',
         }}
@@ -143,7 +143,7 @@ export function BalanceTransferVsPersonalLoan() {
         {(dtiPersonalLoan.details.backEndDTI as number).toFixed(1)}% in this illustration because the fixed payment is
         lower than the old card minimums.
       </p>
-      <Alert severity="info" sx={{ my: 2, borderRadius: 2 }}>
+      <Alert severity="info" sx={{ my: 2, borderRadius: '4px'}}>
         A lower minimum is not automatically a better choice for your budget if you extend the payoff for years. Check
         that you can afford {formatCurrency(PL_EXAMPLE.payment)} every month including emergencies.
       </Alert>
@@ -239,7 +239,7 @@ export function BalanceTransferVsPersonalLoan() {
       <h2>FAQs</h2>
       <Stack spacing={1}>
         {faqs.map((faq) => (
-          <Accordion key={faq.question} disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, '&:before': { display: 'none' } }}>
+          <Accordion key={faq.question} disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '10px', '&:before': { display: 'none' } }}>
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography fontWeight={600}>{faq.question}</Typography>
             </AccordionSummary>

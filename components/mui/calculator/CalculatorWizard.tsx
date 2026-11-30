@@ -368,7 +368,7 @@ export function CalculatorWizard() {
                     elevation={0}
                     sx={{
                       p: 3,
-                      borderRadius: 3,
+                      borderRadius: '10px',
                       bgcolor: 'background.paper',
                       cursor: 'pointer',
                       transition: 'all 0.2s',
@@ -426,7 +426,7 @@ export function CalculatorWizard() {
                   onClick={() => handleOptionClick(option)}
                   sx={{
                     p: 2.5,
-                    borderRadius: 3,
+                    borderRadius: '10px',
                     bgcolor: 'background.paper',
                     border: '1px solid',
                     borderColor: 'divider',

@@ -49,7 +49,7 @@ function LoShareResultButton(props: Pick<ButtonProps, 'sx'>) {
       color="primary"
       onClick={openShare}
       startIcon={<IosShare />}
-      sx={{ mt: 1.5, height: 46, borderRadius: '12px', width: '100%', ...props.sx }}
+      sx={{ mt: 1.5, height: 46, borderRadius: '6px', width: '100%', ...props.sx }}
     >
       Save / share my results
     </Button>
@@ -80,7 +80,7 @@ export function HeroMetric({ label, value, sublabel, trend, trendLabel }: HeroMe
           p: 4,
           background: `linear-gradient(135deg, ${primary} 0%, ${dark} 100%)`,
           color: onColor,
-          borderRadius: onLoPage ? '22px' : 4,
+          borderRadius: '12px !important',
           position: 'relative',
           overflow: 'hidden',
           scrollMarginTop: { xs: 88, sm: 100 },
@@ -227,7 +227,7 @@ export function MetricCard({ label, value, sublabel, icon, color = 'neutral' }: 
       elevation={0}
       sx={{
         p: 3,
-        borderRadius: 3,
+        borderRadius: '10px',
         border: '1px solid',
         borderColor: 'result.border',
         bgcolor: 'result.surface',
@@ -285,11 +285,11 @@ export function BreakdownRow({ label, value, percentage, color = '#196bc0' }: Br
           value={percentage}
           sx={{
             height: 8,
-            borderRadius: 4,
+            borderRadius: '4px',
             bgcolor: 'grey.200',
             '& .MuiLinearProgress-bar': {
               bgcolor: color,
-              borderRadius: 4,
+              borderRadius: '4px',
             },
           }}
         />
@@ -321,7 +321,7 @@ export function InsightCallout({ type, title, children }: InsightCalloutProps) {
       elevation={0}
       sx={{
         p: 3,
-        borderRadius: 3,
+        borderRadius: '10px',
         bgcolor: c.bg,
         border: '1px solid',
         borderColor: c.border,
@@ -367,7 +367,7 @@ export function ComparisonCard({ title, left, right, winner }: ComparisonCardPro
     <Paper
       elevation={0}
       sx={{
-        borderRadius: 3,
+        borderRadius: '10px',
         border: '1px solid',
         borderColor: 'divider',
         overflow: 'hidden',
@@ -511,7 +511,7 @@ export function EmptyResultsState() {
       elevation={0}
       sx={{
         p: 6,
-        borderRadius: 4,
+        borderRadius: '10px',
         border: '2px dashed',
         borderColor: 'divider',
         textAlign: 'center',

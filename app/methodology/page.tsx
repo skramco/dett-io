@@ -116,8 +116,8 @@ export default function MethodologyPage() {
             pt: { xs: 6, md: 8 },
             pb: { xs: 6, md: 8 },
             bgcolor: 'grey.100',
-            borderBottomLeftRadius: { xs: 24, md: 40 },
-            borderBottomRightRadius: { xs: 24, md: 40 },
+            borderBottomLeftRadius: '12px',
+            borderBottomRightRadius: '12px',
           }}
         >
           <Container maxWidth="md">
@@ -161,7 +161,7 @@ export default function MethodologyPage() {
                 bgcolor: 'grey.50',
                 border: '1px solid',
                 borderColor: 'divider',
-                borderRadius: 2,
+                borderRadius: '10px',
                 p: 2,
                 mb: 2,
                 fontFamily: 'monospace',
@@ -189,7 +189,7 @@ export default function MethodologyPage() {
               Where a calculator relies on a rate table or guideline rather than your inputs, this
               is where the numbers come from:
             </p>
-            <TableContainer component={Paper} variant="outlined" sx={{ mb: 3, borderRadius: 2 }}>
+            <TableContainer component={Paper} variant="outlined" sx={{ mb: 3, borderRadius: '10px'}}>
               <Table size="small">
                 <TableHead>
                   <TableRow>

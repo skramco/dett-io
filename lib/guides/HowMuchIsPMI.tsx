@@ -51,7 +51,7 @@ export function HowMuchIsPMI() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#FFF7ED',
           border: '1px solid #fed7aa',
         }}
@@ -143,7 +143,7 @@ export function HowMuchIsPMI() {
           rules. Many borrowers refinance into a conventional loan once they have 20% equity.
         </li>
       </ul>
-      <Alert severity="info" sx={{ my: 3, borderRadius: 2 }}>
+      <Alert severity="info" sx={{ my: 3, borderRadius: '4px'}}>
         <Typography variant="body2">
           Compare programs in Dett&apos;s{' '}
           <Link href="/guides/fha-vs-conventional">FHA vs conventional guide</Link> or{' '}
@@ -215,7 +215,7 @@ export function HowMuchIsPMI() {
             sx={{
               border: '1px solid',
               borderColor: 'divider',
-              borderRadius: '12px !important',
+              borderRadius: '10px !important',
               '&:before': { display: 'none' },
             }}
           >

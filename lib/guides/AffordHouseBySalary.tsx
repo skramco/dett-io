@@ -146,7 +146,7 @@ export function AffordHouseBySalary() {
         sx={{
           p: { xs: 2.5, md: 3 },
           mb: 4,
-          borderRadius: 3,
+          borderRadius: '10px',
           bgcolor: '#EBF5FF',
           border: '1px solid #dbeafe',
         }}
@@ -185,7 +185,7 @@ export function AffordHouseBySalary() {
         anchor, not a promise of what a lender will offer.
       </p>
 
-      <Alert severity="info" sx={{ my: 2, borderRadius: 2 }}>
+      <Alert severity="info" sx={{ my: 2, borderRadius: '4px'}}>
         <Typography variant="body2">
           <strong>Example rate:</strong> {HUB_SHARED_ASSUMPTIONS.rateLabel}. Dett&apos;s calculators default to{' '}
           {formatRate(DEFAULT_RATES.thirtyYearFixed)} ({RATES_AS_OF_LABEL}) when you open them without a prefill — only
@@ -324,7 +324,7 @@ export function AffordHouseBySalary() {
           severity="warning"
           sx={{
             my: 3,
-            borderRadius: 2,
+            borderRadius: '4px',
             borderLeft: '4px solid',
             borderColor: '#C2410C',
             bgcolor: '#FFF7ED',
@@ -421,7 +421,7 @@ export function AffordHouseBySalary() {
         severity="warning"
         sx={{
           my: 3,
-          borderRadius: 2,
+          borderRadius: '4px',
           borderLeft: '4px solid',
           borderColor: '#C2410C',
           bgcolor: '#FFF7ED',
@@ -455,7 +455,7 @@ export function AffordHouseBySalary() {
             sx={{
               border: '1px solid',
               borderColor: 'divider',
-              borderRadius: '12px !important',
+              borderRadius: '10px !important',
               '&:before': { display: 'none' },
             }}
           >

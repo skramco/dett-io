@@ -85,11 +85,11 @@ export function PlanStep({
             One simple plan. Add only what you need.
           </Typography>
         </Box>
-        <Box role="group" aria-label="Billing period" sx={{ display: 'inline-flex', bgcolor: '#EEF0F4', borderRadius: '12px', p: '4px', gap: '4px' }}>
-          <FlowButton kind="text" size="sm" type="button" aria-pressed={!annual} onClick={() => onBilling('monthly')} sx={{ bgcolor: !annual ? '#fff' : 'transparent', color: !annual ? editorColors.blue : editorColors.muted }}>
+        <Box role="group" aria-label="Billing period" sx={{ display: 'inline-flex', bgcolor: '#EEF0F4', borderRadius: '6px', p: '4px', gap: '4px' }}>
+          <FlowButton kind="text" size="sm" type="button" aria-pressed={!annual} onClick={() => onBilling('monthly')} sx={{ borderRadius: '4px', bgcolor: !annual ? '#fff' : 'transparent', color: !annual ? editorColors.blue : editorColors.muted }}>
             Monthly
           </FlowButton>
-          <FlowButton kind="text" size="sm" type="button" aria-pressed={annual} onClick={() => onBilling('annual')} sx={{ bgcolor: annual ? '#fff' : 'transparent', color: annual ? editorColors.blue : editorColors.muted }}>
+          <FlowButton kind="text" size="sm" type="button" aria-pressed={annual} onClick={() => onBilling('annual')} sx={{ borderRadius: '4px', bgcolor: annual ? '#fff' : 'transparent', color: annual ? editorColors.blue : editorColors.muted }}>
             Annual · save 10%
           </FlowButton>
         </Box>
@@ -179,7 +179,7 @@ export function PlanStep({
                   Paid from credits. Each page lasts 30 days, then redirects to your main page, dett.io/lo/{slug}.
                 </Box>
               </Box>
-              <Box sx={{ bgcolor: '#EEF0F4', color: '#434A56', borderRadius: 999, px: 1.25, py: 0.25, fontSize: 12.5, fontWeight: 700, flex: 'none' }}>
+              <Box sx={{ bgcolor: '#EEF0F4', color: '#434A56', borderRadius: '4px', px: 1.25, py: 0.25, fontSize: 12.5, fontWeight: 700, flex: 'none' }}>
                 Uses credits
               </Box>
             </Box>
@@ -187,14 +187,14 @@ export function PlanStep({
 
           <EditorCard title="Credits" sub="A prepaid balance for property pages.">
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
-              <Box sx={{ bgcolor: editorColors.bg, borderRadius: '12px', p: '12px 14px' }}>
+              <Box sx={{ bgcolor: editorColors.bg, borderRadius: '10px', p: '12px 14px' }}>
                 <Box sx={{ fontSize: 12.5, color: editorColors.muted, fontWeight: 600 }}>Opening credit purchase</Box>
                 <Box sx={{ fontSize: 26, fontWeight: 800 }}>{planMoney(OPENING_CREDIT_DOLLARS)}</Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>
                   Required first buy at checkout. Covers {pagesCovered} property pages.
                 </Box>
               </Box>
-              <Box sx={{ bgcolor: editorColors.bg, borderRadius: '12px', p: '12px 14px' }}>
+              <Box sx={{ bgcolor: editorColors.bg, borderRadius: '10px', p: '12px 14px' }}>
                 <Box sx={{ fontSize: 12.5, color: editorColors.muted, fontWeight: 600 }}>Credit balance</Box>
                 <Box sx={{ fontSize: 26, fontWeight: 800 }}>{balance}</Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>
@@ -212,13 +212,13 @@ export function PlanStep({
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, mt: 1, opacity: autoTopUp ? 1 : 0.5 }}>
               <Box>
                 <FieldLabel htmlFor="at-threshold">When balance drops below</FieldLabel>
-                <Box component="select" id="at-threshold" disabled={!autoTopUp} sx={{ width: '100%', height: 46, borderRadius: '12px', border: '1px solid #CDD2DB', px: 1.5, bgcolor: '#fff' }}>
+                <Box component="select" id="at-threshold" disabled={!autoTopUp} sx={{ width: '100%', height: 46, borderRadius: '6px', border: '1px solid #CDD2DB', px: 1.5, bgcolor: '#fff' }}>
                   <option>${TOP_UP_AT_DOLLARS.toFixed(2)}</option>
                 </Box>
               </Box>
               <Box>
                 <FieldLabel htmlFor="at-amount">Add this amount</FieldLabel>
-                <Box component="select" id="at-amount" disabled={!autoTopUp} sx={{ width: '100%', height: 46, borderRadius: '12px', border: '1px solid #CDD2DB', px: 1.5, bgcolor: '#fff' }}>
+                <Box component="select" id="at-amount" disabled={!autoTopUp} sx={{ width: '100%', height: 46, borderRadius: '6px', border: '1px solid #CDD2DB', px: 1.5, bgcolor: '#fff' }}>
                   <option>${TOP_UP_AMOUNT_DOLLARS.toFixed(2)}</option>
                 </Box>
               </Box>
@@ -294,7 +294,7 @@ function AddonOption({
         textAlign: 'left',
         border: `1.5px solid ${checked ? editorColors.blue : editorColors.line}`,
         bgcolor: checked ? editorColors.blueTint : '#fff',
-        borderRadius: '12px',
+        borderRadius: '6px',
         p: '14px',
         mb: 1.25,
         cursor: 'pointer',
@@ -339,7 +339,7 @@ function Toggle({ checked, label, onClick }: { checked: boolean; label: string; 
         position: 'relative',
         width: 44,
         height: 26,
-        borderRadius: 999,
+        borderRadius: '9999px',
         border: 0,
         bgcolor: checked ? editorColors.blue : '#C4CAD4',
         cursor: 'pointer',

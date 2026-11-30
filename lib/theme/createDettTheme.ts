@@ -74,7 +74,7 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
   const defaultBg = isDark ? '#121212' : '#ffffff';
   const background = options.background ?? defaultBg;
   const paper = isDark ? mix(background, 'white', 0.06) : '#ffffff';
-  const radius = options.radius ?? 16;
+  const radius = options.radius ?? 6;
   const family = fontStack(options.font ?? 'geist');
   const recognizedPrimary = parseBrandHex(primary);
   const brand = brandColorTokens(recognizedPrimary ?? DETT_PRIMARY);
@@ -214,7 +214,7 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
       MuiButton: {
         styleOverrides: {
           root: {
-            borderRadius: Math.max(8, radius - 4),
+            borderRadius: '6px',
             padding: '12px 28px',
             fontSize: '0.9375rem',
             fontWeight: 600,
@@ -246,7 +246,7 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
       MuiCard: {
         styleOverrides: {
           root: {
-            borderRadius: Math.max(12, radius + 4),
+            borderRadius: '10px',
             boxShadow: 'none',
             border: '1px solid',
             borderColor: isDark ? 'rgba(255,255,255,0.12)' : '#E5E7EB',
@@ -261,7 +261,7 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
       MuiChip: {
         styleOverrides: {
           root: {
-            borderRadius: 50,
+            borderRadius: '4px',
             fontWeight: 500,
           },
           outlined: {
@@ -294,7 +294,57 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
       MuiPaper: {
         styleOverrides: {
           rounded: {
-            borderRadius: radius,
+            borderRadius: '10px',
+          },
+        },
+      },
+      MuiOutlinedInput: {
+        styleOverrides: {
+          root: {
+            borderRadius: '6px',
+          },
+        },
+      },
+      MuiTextField: {
+        styleOverrides: {
+          root: {
+            '& .MuiOutlinedInput-root': {
+              borderRadius: '6px',
+            },
+          },
+        },
+      },
+      MuiMenu: {
+        styleOverrides: {
+          paper: {
+            '&.MuiPaper-rounded': {
+              borderRadius: '8px',
+            },
+          },
+        },
+      },
+      MuiPopover: {
+        styleOverrides: {
+          paper: {
+            '&.MuiPaper-rounded': {
+              borderRadius: '8px',
+            },
+          },
+        },
+      },
+      MuiTooltip: {
+        styleOverrides: {
+          tooltip: {
+            borderRadius: '8px',
+          },
+        },
+      },
+      MuiDialog: {
+        styleOverrides: {
+          paper: {
+            '&.MuiPaper-rounded': {
+              borderRadius: '12px',
+            },
           },
         },
       },

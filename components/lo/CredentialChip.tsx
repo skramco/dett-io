@@ -19,7 +19,7 @@ export function CredentialChip({
     bgcolor: '#fff',
     border: '1px solid',
     borderColor: 'divider',
-    borderRadius: 999,
+    borderRadius: '4px',
     px: 1.25,
     py: 0.5,
     fontSize: 12.5,

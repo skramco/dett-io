@@ -41,7 +41,7 @@ export function ShowMeTheMath({ calculatorSlug, details }: ShowMeTheMathProps) {
     <Paper
       elevation={0}
       sx={{
-        borderRadius: 3,
+        borderRadius: '10px',
         border: '1px solid',
         borderColor: open ? 'primary.light' : 'divider',
         overflow: 'hidden',
@@ -118,7 +118,7 @@ function FormulaSection({ formulaSet }: { formulaSet: FormulaSet }) {
               display: 'flex',
               gap: 2,
               p: 1.5,
-              borderRadius: 2,
+              borderRadius: '4px',
               bgcolor: 'grey.50',
               alignItems: 'flex-start',
             }}

@@ -33,7 +33,7 @@ export function ChartLegend({ items }: ChartLegendProps) {
               sx={{
                 width: 14,
                 height: 14,
-                borderRadius: 0.5,
+                borderRadius: '50%',
                 bgcolor: item.color,
                 flexShrink: 0,
               }}
@@ -52,11 +52,11 @@ export function ChartLegend({ items }: ChartLegendProps) {
                 value={item.percentage}
                 sx={{
                   height: 6,
-                  borderRadius: 3,
+                  borderRadius: '9999px',
                   bgcolor: '#E5E7EB',
                   '& .MuiLinearProgress-bar': {
                     bgcolor: item.color,
-                    borderRadius: 3,
+                    borderRadius: '9999px',
                   },
                 }}
               />
@@ -98,7 +98,7 @@ export function HorizontalBar({
           {formatValue(value)}
         </Typography>
       </Stack>
-      <Box sx={{ position: 'relative', height: 12, bgcolor: '#E5E7EB', borderRadius: 1 }}>
+      <Box sx={{ position: 'relative', height: 12, bgcolor: '#E5E7EB', borderRadius: '4px'}}>
         <Box
           sx={{
             position: 'absolute',
@@ -107,7 +107,7 @@ export function HorizontalBar({
             height: '100%',
             width: `${Math.min(percentage, 100)}%`,
             bgcolor: color,
-            borderRadius: 1,
+            borderRadius: '4px',
             transition: 'width 0.3s ease',
           }}
         />
