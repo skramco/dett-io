@@ -50,8 +50,9 @@ describe('for loan officers landing page', () => {
     expect(page).toContain('Save and share for borrowers');
     expect(page).toContain('Opt-in lead delivery by email');
     expect(page).toContain('Embeddable "Powered by Dett.io"');
-    expect(page).toContain('Simple monthly plan');
-    expect(page).toContain('data-pricing-slot="ENG-612"');
+    expect(page).toContain('Pricing');
+    expect(page).toContain('Base plan');
+    expect(page).toContain('Create your page');
     expect(page).toContain('Pages publish only after NMLS verification.');
     expect(page).toContain('{LO_SUPPLIED_STATE_NOTE}');
     expect(page).toContain('{TECHNOLOGY_LINE}');
@@ -65,14 +66,25 @@ describe('for loan officers landing page', () => {
     expect(NOT_A_COMMITMENT_LINE).toContain('not a commitment to lend');
   });
 
-  it('shows no prices and makes no guarantees', () => {
-    expect(copy).not.toMatch(/\$\s*\d/);
-    expect(copy).not.toMatch(/\b\d+(?:\.\d+)?\s*(?:\/\s*(?:mo|month|yr|year)|per month|a month)\b/i);
+  it('shows locked plan prices and makes no guarantees', () => {
+    expect(page).toContain("from '@/lib/lo/editorPlan'");
+    expect(page).toContain('${BASE_MONTH_DOLLARS}/month');
+    expect(page).toContain('or ${BASE_YEAR_DOLLARS}/year');
+    expect(page).toContain('${EXTRA_EACH_DOLLARS}/month each');
+    expect(page).toContain('or ${EXTRA_ALL_DOLLARS}/month for all {EXTRA_CALCULATOR_CAP}');
+    expect(page).toContain('${REMOVE_BRAND_DOLLARS}/month');
+    expect(page).toContain('Property pages');
+    expect(page).toContain('Coming soon');
+    expect(page).not.toContain('Pricing will be posted');
+    expect(page).not.toContain('PAGE_COST');
+    expect(page).not.toContain('OPENING_CREDIT');
+    expect(page).not.toContain('TOP_UP');
+    expect(page).not.toContain('0.25');
+    expect(page).not.toMatch(/auto top-?up|top-?up/i);
+    expect(page).not.toMatch(/property pages[\s\S]{0,240}(?:\$|credit)/i);
     expect(copy).not.toMatch(
       /guarantee|guaranteed|you are approved|you qualify|pre-?qualif|will close|closing time|best rate|lowest rate|lock in a rate/i,
     );
     expect(copy).not.toMatch(/[—–]/);
-    expect(page).not.toContain('SAMPLE_BASE');
-    expect(page).not.toContain('editorPlan');
   });
 });
