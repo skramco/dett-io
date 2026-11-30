@@ -1,12 +1,13 @@
 'use client';
 
 import { Box } from '@mui/material';
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { LoActiveCalculator } from '@/components/lo/LoActiveCalculator';
 import { LoCalculatorNav } from '@/components/lo/LoCalculatorNav';
 import {
   buildLoCalculatorNav,
   hrefForActiveCalculator,
+  parseCalculatorHash,
   resolveActiveCalculator,
   syncedCalculatorLocation,
   toNavCalculators,
@@ -74,22 +75,39 @@ function hashFromLocation(locationKey: string): string {
  * ENG-599 did not ship a preview mode, so the setup hint is omitted.
  * Visitors never see reorder instructions.
  */
-export function LoCalculatorWorkspace({ picks }: { picks: readonly LoPickInput[] }) {
+export function LoCalculatorWorkspace({
+  picks,
+  initialSlug = null,
+}: {
+  picks: readonly LoPickInput[];
+  initialSlug?: string | null;
+}) {
   const calculators = useMemo(() => toNavCalculators(picks), [picks]);
   const slugs = useMemo(() => calculators.map((calculator) => calculator.slug), [calculators]);
   const locationKey = useSyncExternalStore(subscribeToLocation, getLocationSnapshot, () => SERVER_LOCATION);
   const resolved = locationKey !== SERVER_LOCATION;
+  const [preferInitial, setPreferInitial] = useState(Boolean(initialSlug));
+  const hash = resolved ? hashFromLocation(locationKey) : '';
+  const explicitSlug = parseCalculatorHash(hash);
+  const seededSlug =
+    !explicitSlug && preferInitial && initialSlug && slugs.includes(initialSlug) ? initialSlug : null;
   const activeSlug = resolved
-    ? resolveActiveCalculator(hashFromLocation(locationKey), slugs)
-    : (slugs[0] ?? AFFORDABILITY_CALCULATOR_SLUG);
+    ? resolveActiveCalculator(explicitSlug ? hash : seededSlug ? `#${seededSlug}` : '', slugs)
+    : (seededSlug ?? slugs[0] ?? AFFORDABILITY_CALCULATOR_SLUG);
   const model = useMemo(() => buildLoCalculatorNav(calculators, activeSlug), [calculators, activeSlug]);
   const focusSlug = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     if (!resolved) return;
+    const currentHash = parseCalculatorHash(window.location.hash);
+    if (!currentHash && preferInitial && initialSlug && slugs.includes(initialSlug)) {
+      const href = hrefForActiveCalculator(window.location.href, initialSlug);
+      if (href !== readLocation()) writeCalculatorUrl('replace', href);
+      return;
+    }
     const synced = syncedCalculatorLocation(window.location.href, slugs);
     if (synced.href !== readLocation()) writeCalculatorUrl('replace', synced.href);
-  }, [resolved, slugs, locationKey]);
+  }, [resolved, slugs, locationKey, preferInitial, initialSlug]);
 
   useEffect(() => {
     if (!focusSlug.current) return;
@@ -100,6 +118,7 @@ export function LoCalculatorWorkspace({ picks }: { picks: readonly LoPickInput[]
 
   const selectCalculator = (slug: string) => {
     if (!slugs.includes(slug)) return;
+    setPreferInitial(false);
     focusSlug.current = slug;
     const next = hrefForActiveCalculator(window.location.href, slug);
     if (next !== readLocation()) writeCalculatorUrl('push', next);

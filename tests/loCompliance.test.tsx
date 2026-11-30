@@ -253,11 +253,13 @@ describe('label placement on the loan officer page', () => {
   it('puts the shell label above the calculator slot and the footer on the page', () => {
     const view = read('components/lo/LoPageView.tsx');
     const labelAt = view.indexOf('<LoShellIllustrationLabel');
-    const slotAt = view.indexOf('Estimates only. Not a loan offer, pre-approval');
+    const workspaceAt = view.indexOf('<LoCalculatorWorkspace');
     const footerAt = view.indexOf('<LoComplianceFooter');
     expect(labelAt).toBeGreaterThan(-1);
-    expect(slotAt).toBeGreaterThan(labelAt);
-    expect(footerAt).toBeGreaterThan(slotAt);
+    expect(view).toContain('Plan your numbers');
+    expect(view).not.toContain('Estimates only. Not a loan offer, pre-approval');
+    expect(workspaceAt).toBeGreaterThan(labelAt);
+    expect(footerAt).toBeGreaterThan(workspaceAt);
 
     const frame = read('components/lo/LoCalculatorFrame.tsx');
     const frameLabel = frame.indexOf('<LoIllustrationLabel');

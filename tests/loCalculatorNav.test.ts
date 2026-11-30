@@ -376,12 +376,12 @@ describe('loan officer calculator nav wiring', () => {
     const page = read('app/lo/[slug]/page.tsx');
     const frame = read('components/lo/LoCalculatorFrame.tsx');
     const label = view.indexOf('<LoShellIllustrationLabel');
-    const slot = view.indexOf('Estimates only. Not a loan offer, pre-approval, or commitment to lend.');
     const workspace = view.indexOf('<LoCalculatorWorkspace');
     const footer = view.indexOf('<LoComplianceFooter');
     expect(label).toBeGreaterThan(-1);
-    expect(slot).toBeGreaterThan(label);
-    expect(workspace).toBeGreaterThan(slot);
+    expect(view).toContain('Plan your numbers');
+    expect(view).not.toContain('Estimates only. Not a loan offer, pre-approval, or commitment to lend.');
+    expect(workspace).toBeGreaterThan(label);
     expect(footer).toBeGreaterThan(workspace);
     expect(frame.indexOf('<LoIllustrationLabel')).toBeGreaterThan(-1);
     expect(frame.indexOf('{children}')).toBeGreaterThan(frame.indexOf('<LoIllustrationLabel'));

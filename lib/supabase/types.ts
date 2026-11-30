@@ -321,6 +321,63 @@ export interface Database {
         }
         Relationships: []
       }
+      lo_shared_results: {
+        Row: {
+          id: string
+          profile_id: string
+          calculator_slug: string
+          inputs: Json
+          created_at: string
+        }
+        Insert: {
+          id: string
+          profile_id: string
+          calculator_slug: string
+          inputs: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string
+          calculator_slug?: string
+          inputs?: Json
+          created_at?: string
+        }
+        Relationships: []
+      }
+      lo_result_leads: {
+        Row: {
+          id: string
+          profile_id: string
+          shared_result_id: string
+          visitor_name: string
+          visitor_email: string
+          visitor_phone: string | null
+          consent_text: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          profile_id: string
+          shared_result_id: string
+          visitor_name: string
+          visitor_email: string
+          visitor_phone?: string | null
+          consent_text: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string
+          shared_result_id?: string
+          visitor_name?: string
+          visitor_email?: string
+          visitor_phone?: string | null
+          consent_text?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
