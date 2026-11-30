@@ -1,15 +1,23 @@
 'use client';
 
 import { Box, Container, Typography } from '@mui/material';
+import { LoCalculatorWorkspace } from '@/components/lo/LoCalculatorWorkspace';
 import { LoComplianceFooter } from '@/components/lo/LoComplianceFooter';
 import { LoShellIllustrationLabel } from '@/components/lo/LoIllustrationLabel';
 import { ProfileHeader } from '@/components/lo/ProfileHeader';
 import { EmbedThemeProvider } from '@/components/mui/EmbedThemeProvider';
 import type { PublicLoProfile } from '@/lib/lo/display';
+import type { LoPickInput } from '@/lib/lo/calculatorNav';
 import { LoPageProvider } from '@/lib/lo/pageContext';
 import { DEFAULT_EMBED_APPEARANCE } from '@/lib/embed/options';
 
-export function LoPageView({ profile }: { profile: PublicLoProfile }) {
+export function LoPageView({
+  profile,
+  picks,
+}: {
+  profile: PublicLoProfile;
+  picks: readonly LoPickInput[];
+}) {
   const appearance = {
     ...DEFAULT_EMBED_APPEARANCE,
     primary: profile.primaryColor,
@@ -41,6 +49,7 @@ export function LoPageView({ profile }: { profile: PublicLoProfile }) {
                   Estimates only. Not a loan offer, pre-approval, or commitment to lend.
                 </Typography>
               </Box>
+              <LoCalculatorWorkspace picks={picks} />
             </Container>
           </Box>
 

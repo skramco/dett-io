@@ -5,26 +5,8 @@ import { EmbedProvider } from '@/lib/embedContext';
 import { appearanceFromSearch } from '@/lib/embed/options';
 import { useEmbedResize } from '@/lib/embed/useEmbedResize';
 import { trackEmbedLoad } from '@/lib/embed/trackEmbedLoad';
+import { calculatorPageImports } from './calculatorPageImports';
 import { EmbedThemeProvider } from './EmbedThemeProvider';
-
-const calculatorImports: Record<string, () => Promise<{ default: ComponentType }>> = {
-  'mortgage-cost': () => import('@/app/calculators/mortgage-cost/page'),
-  'affordability': () => import('@/app/calculators/affordability/page'),
-  'down-payment': () => import('@/app/calculators/down-payment/page'),
-  'rent-vs-buy': () => import('@/app/calculators/rent-vs-buy/page'),
-  'refinance': () => import('@/app/calculators/refinance/page'),
-  'cash-out-refi': () => import('@/app/calculators/cash-out-refi/page'),
-  'recast-vs-refi': () => import('@/app/calculators/recast-vs-refi/page'),
-  'loan-timeline': () => import('@/app/calculators/loan-timeline/page'),
-  'payoff': () => import('@/app/calculators/payoff/page'),
-  'interest-sensitivity': () => import('@/app/calculators/interest-sensitivity/page'),
-  'amortization': () => import('@/app/calculators/amortization/page'),
-  'dti': () => import('@/app/calculators/dti/page'),
-  'closing-costs': () => import('@/app/calculators/closing-costs/page'),
-  'pmi': () => import('@/app/calculators/pmi/page'),
-  'fha': () => import('@/app/calculators/fha/page'),
-  'va': () => import('@/app/calculators/va/page'),
-};
 
 function LoadingSpinner({ color }: { color: string }) {
   return (
@@ -49,7 +31,7 @@ export default function EmbedClientOnly({ slug }: { slug: string }) {
   }, [slug]);
 
   useEffect(() => {
-    const loader = calculatorImports[slug];
+    const loader = calculatorPageImports[slug];
     if (loader) {
       loader().then((mod) => setCalculator(() => mod.default));
     }
