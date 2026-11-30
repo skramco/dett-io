@@ -1,14 +1,17 @@
 'use client';
 
 import { createTheme, type Theme } from '@mui/material/styles';
+import { brandColorTokens, parseBrandHex, type BrandColorTokens } from '@/lib/theme/contrast';
 import { RESULT_TOKENS } from '@/lib/theme/resultTokens';
 
 declare module '@mui/material/styles' {
   interface Palette {
     result: typeof RESULT_TOKENS;
+    brand: BrandColorTokens;
   }
   interface PaletteOptions {
     result?: typeof RESULT_TOKENS;
+    brand?: BrandColorTokens;
   }
 }
 
@@ -72,6 +75,13 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
   const paper = isDark ? mix(background, 'white', 0.06) : '#ffffff';
   const radius = options.radius ?? 16;
   const family = fontStack(options.font ?? 'geist');
+  const recognizedPrimary = parseBrandHex(primary);
+  const brand = brandColorTokens(recognizedPrimary ?? DETT_PRIMARY);
+  const contrastText = recognizedPrimary ? brand.on : '#ffffff';
+  const lightSurfaceText =
+    !isDark && recognizedPrimary && brand.text.toLowerCase() !== brand.color.toLowerCase()
+      ? brand.text
+      : null;
   return createTheme({
     breakpoints: {
       values: {
@@ -88,7 +98,7 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
         light: mix(primary, 'white', 0.35),
         main: primary,
         dark: mix(primary, 'black', 0.25),
-        contrastText: '#ffffff',
+        contrastText,
       },
       secondary: {
         light: mix(accent, 'white', 0.35),
@@ -117,6 +127,7 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
         paper: paper,
       },
       result: RESULT_TOKENS,
+      brand,
     },
     typography: {
       fontFamily: family,
@@ -215,11 +226,16 @@ export function createDettTheme(options: DettThemeOptions = {}): Theme {
           },
           outlined: {
             borderWidth: 1.5,
+            ...(lightSurfaceText ? { color: lightSurfaceText, borderColor: lightSurfaceText } : {}),
             '&:hover': {
               borderWidth: 1.5,
               backgroundColor: `${primary}0A`,
+              ...(lightSurfaceText
+                ? { color: lightSurfaceText, borderColor: lightSurfaceText }
+                : {}),
             },
           },
+          ...(lightSurfaceText ? { text: { color: lightSurfaceText } } : {}),
           sizeLarge: {
             padding: '14px 32px',
             fontSize: '1rem',
