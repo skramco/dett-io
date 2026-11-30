@@ -129,7 +129,9 @@ describe('LO profile publish rule', () => {
 
 describe('LO profile schema and seed', () => {
   const schema = readFileSync(schemaPath, 'utf8');
-  const loSection = schema.slice(schema.indexOf('CREATE TABLE IF NOT EXISTS lo_profiles'));
+  const loStart = schema.indexOf('CREATE TABLE IF NOT EXISTS lo_profiles');
+  const eventsStart = schema.indexOf('CREATE TABLE IF NOT EXISTS calculator_events');
+  const loSection = schema.slice(loStart, eventsStart === -1 ? undefined : eventsStart);
   const seed = readFileSync(seedPath, 'utf8');
 
   it('defines both tables, the updated_at trigger, and select-only RLS', () => {

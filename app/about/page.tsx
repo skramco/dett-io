@@ -73,7 +73,7 @@ export default function AboutPage() {
             <ul>
               <li>We do not sell, rent, or share leads. There are no email gates or phone-number forms in front of any result.</li>
               <li>We do not accept payment from lenders to influence calculator results, defaults, or recommendations.</li>
-              <li>Calculator inputs are processed in your browser and are not stored on our servers unless you explicitly email yourself a copy of your results.</li>
+              <li>Calculator math runs in your browser. We keep anonymous usage data, such as which calculator was used and the numbers entered, rounded into ranges, so we can improve our tools. We don&apos;t ask for your name or email, and we don&apos;t store your IP address with this data. If you email yourself a copy of your results, we use that address only to send the email.</li>
               <li>Where we link to external products or partners, those links are clearly labeled and never change the math.</li>
             </ul>
 
