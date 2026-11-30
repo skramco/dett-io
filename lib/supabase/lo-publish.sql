@@ -8,7 +8,8 @@
 -- jordan-hale-draft stays hidden: it is unverified and incomplete.
 --
 -- Owners still cannot set nmls_manually_verified. After you review NMLS
--- Consumer Access, run the UPDATE at the bottom of this file with the slug.
+-- Consumer Access, uncomment the UPDATE at the bottom, set the slug, and run
+-- that statement on its own.
 
 CREATE OR REPLACE FUNCTION lo_profile_fields_ready(
   p_nmls_manually_verified BOOLEAN,
