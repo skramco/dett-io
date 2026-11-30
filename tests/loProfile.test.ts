@@ -7,6 +7,7 @@ import {
   EQUAL_HOUSING_VARIANTS,
   isCatalogCalculatorSlug,
   isLoProfilePublishable,
+  isLoProfileReadyToPublish,
   picksIncludeAffordabilityFirst,
   type LoCalculatorPick,
   type LoProfilePublishFields,
@@ -18,6 +19,7 @@ const seedPath = path.join(__dirname, '../lib/supabase/seed-lo-profiles.sql');
 function completeProfile(overrides: Partial<LoProfilePublishFields> = {}): LoProfilePublishFields {
   return {
     nmls_manually_verified: true,
+    published: true,
     full_name: 'Casey Rivera',
     individual_nmls_id: '0000001',
     company_legal_name: 'Fictional Harbor Mortgage LLC',
@@ -49,8 +51,13 @@ describe('LO profile publish rule', () => {
     expect(isLoProfilePublishable(completeProfile(), publicPicks)).toBe(true);
   });
 
-  it('hides unverified, blank, and incomplete disclosure rows', () => {
+  it('hides unverified, unpublished, blank, and incomplete disclosure rows', () => {
     expect(isLoProfilePublishable(completeProfile({ nmls_manually_verified: false }), publicPicks)).toBe(
+      false,
+    );
+    expect(isLoProfilePublishable(completeProfile({ published: false }), publicPicks)).toBe(false);
+    expect(isLoProfileReadyToPublish(completeProfile({ published: false }), publicPicks)).toBe(true);
+    expect(isLoProfileReadyToPublish(completeProfile({ nmls_manually_verified: false }), publicPicks)).toBe(
       false,
     );
     expect(isLoProfilePublishable(completeProfile({ full_name: '  ' }), publicPicks)).toBe(false);
@@ -146,15 +153,22 @@ describe('LO profile schema and seed', () => {
     expect(loSection).toContain('FOR SELECT');
     expect(loSection).toContain('FOR INSERT');
     expect(loSection).toContain('FOR UPDATE');
-    expect(loSection).not.toMatch(/FOR DELETE/);
+    expect(loSection).toContain('Owners delete own lo profile calculators');
+    expect(loSection).toContain('FOR DELETE');
+    expect(loSection).toContain('Affordability stays on the page');
+    expect(loSection).not.toMatch(/ON lo_profiles[\s\S]{0,120}FOR DELETE/);
     expect(loSection).toContain('TO anon');
     expect(loSection).toContain('GRANT SELECT ON TABLE lo_profiles TO anon;');
     expect(loSection).toContain('GRANT SELECT, INSERT, UPDATE ON TABLE lo_profiles TO authenticated;');
+    expect(loSection).toContain('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE lo_profile_calculators TO authenticated;');
     expect(loSection).not.toContain('GRANT SELECT ON TABLE lo_profiles TO anon, authenticated');
-    expect(loSection).not.toMatch(/GRANT DELETE/);
+    expect(loSection).not.toMatch(/GRANT DELETE ON TABLE lo_profiles/);
     expect(loSection).toContain('lo_profile_is_publishable');
     expect(loSection).toContain('NEW.nmls_manually_verified := FALSE');
     expect(loSection).toContain('NEW.nmls_manually_verified := OLD.nmls_manually_verified');
+    expect(loSection).toContain('NEW.published := FALSE');
+    expect(loSection).toContain('This page is not ready to publish');
+    expect(loSection).toContain('ADD COLUMN published BOOLEAN NOT NULL DEFAULT FALSE');
     expect(loSection).toContain('NEW.owner_user_id := auth.uid()');
     expect(loSection).toContain('CREATE TABLE IF NOT EXISTS lo_auth_email_sends');
     expect(loSection).toMatch(/step 2/i);
@@ -178,9 +192,10 @@ describe('LO profile schema and seed', () => {
     expect(slugs).toEqual([...EMBED_CALCULATOR_SLUGS]);
 
     const publishFn = loSection.slice(
-      loSection.indexOf('CREATE OR REPLACE FUNCTION lo_profile_is_publishable'),
+      loSection.indexOf('CREATE OR REPLACE FUNCTION lo_profile_fields_ready'),
       loSection.indexOf('ALTER TABLE lo_profiles ENABLE ROW LEVEL SECURITY'),
     );
+    expect(publishFn).toContain('p.published IS TRUE');
     expect(publishFn).toContain('nmls_manually_verified');
     expect(publishFn).toContain('full_name');
     expect(publishFn).toContain('individual_nmls_id');
@@ -202,6 +217,8 @@ describe('LO profile schema and seed', () => {
     expect(seed).toContain("'jordan-hale-draft'");
     expect(seed).toContain('TRUE');
     expect(seed).toContain('FALSE');
+    expect(seed).toMatch(/'opportunity',\s*TRUE,\s*TRUE/);
+    expect(seed).toMatch(/'lender',\s*FALSE,\s*FALSE/);
 
     const picks = [...seed.matchAll(/\('([^']+)', '([^']+)', (\d+)\)/g)].map((match) => ({
       slug: match[1],

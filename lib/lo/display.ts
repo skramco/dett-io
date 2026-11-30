@@ -22,6 +22,7 @@ function filled(value: string | null | undefined): value is string {
 
 export interface LoProfileHeaderSource {
   nmls_manually_verified: boolean;
+  published: boolean;
   full_name: string | null;
   photo_url: string | null;
   tagline: string | null;
@@ -66,6 +67,7 @@ export interface PublicLoProfile {
 }
 
 export function isRenderableLoProfile(profile: LoProfileHeaderSource): boolean {
+  if (profile.published !== true) return false;
   if (profile.nmls_manually_verified !== true) return false;
   if (!filled(profile.full_name)) return false;
   if (!filled(profile.individual_nmls_id)) return false;

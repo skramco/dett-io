@@ -40,6 +40,7 @@ function textOf(html: string): string {
 function profile(overrides: Partial<LoProfileHeaderSource> = {}): LoProfileHeaderSource {
   return {
     nmls_manually_verified: true,
+    published: true,
     full_name: 'Casey Rivera',
     photo_url: null,
     tagline: 'Sample loan officer page. Not a real originator.',

@@ -2,6 +2,9 @@
 -- Paste this file into the Supabase SQL editor after schema.sql (or on a
 -- database that already has lo_profiles). Safe to run more than once.
 -- It does not change lo_profile_is_publishable and does not edit seed rows.
+-- The published column and its backfill live in lib/supabase/lo-publish.sql.
+-- Run that file first on a database that does not have lo_profiles.published yet.
+-- Re-running this file keeps the publish lock and the calculator delete grant.
 --
 -- The email code itself stays in Supabase Auth. lo_auth_email_sends stores
 -- send times and failed-attempt counts only.
@@ -96,9 +99,26 @@ BEGIN
     IF TG_OP = 'INSERT' THEN
       NEW.owner_user_id := auth.uid();
       NEW.nmls_manually_verified := FALSE;
+      NEW.published := FALSE;
     ELSE
       NEW.owner_user_id := OLD.owner_user_id;
       NEW.nmls_manually_verified := OLD.nmls_manually_verified;
+      IF NEW.published IS TRUE AND OLD.published IS DISTINCT FROM TRUE THEN
+        IF NOT lo_profile_fields_ready(
+          NEW.nmls_manually_verified,
+          NEW.full_name,
+          NEW.individual_nmls_id,
+          NEW.company_legal_name,
+          NEW.company_nmls_id,
+          NEW.address,
+          NEW.phone,
+          NEW.licensed_states,
+          NEW.state_disclosures
+        ) OR NOT lo_profile_has_affordability_first(NEW.id) THEN
+          RAISE EXCEPTION 'This page is not ready to publish'
+            USING ERRCODE = '42501';
+        END IF;
+      END IF;
     END IF;
   END IF;
   RETURN NEW;
@@ -110,7 +130,7 @@ GRANT SELECT ON TABLE lo_profiles TO anon;
 GRANT SELECT, INSERT, UPDATE ON TABLE lo_profiles TO authenticated;
 REVOKE ALL ON TABLE lo_profile_calculators FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE lo_profile_calculators TO anon;
-GRANT SELECT, INSERT, UPDATE ON TABLE lo_profile_calculators TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE lo_profile_calculators TO authenticated;
 GRANT ALL ON TABLE lo_profiles TO service_role;
 GRANT ALL ON TABLE lo_profile_calculators TO service_role;
 

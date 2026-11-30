@@ -16,8 +16,9 @@ async function fetchLoProfileRow(slug: string) {
 
 /**
  * Load one profile with the anon Supabase client.
- * RLS (lo_profile_is_publishable) hides unknown, unverified, and incomplete
- * rows. The renderable check is a second gate so a leaked draft still 404s.
+ * RLS (lo_profile_is_publishable) hides unknown, unverified, incomplete,
+ * and unpublished rows. The renderable check is a second gate so a leaked
+ * draft still 404s.
  */
 export async function fetchPublishableLoProfile(
   slug: string,
