@@ -1,6 +1,7 @@
 'use client';
 
 import { ReactNode, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Box,
   Button,
@@ -25,6 +26,7 @@ import {
 } from '@mui/icons-material';
 import { useIsLoPage, useOpenLoShare, useReportLoHeadline } from '@/lib/lo/pageContext';
 import { SHARE_ILLUSTRATION_LINE } from '@/lib/lo/share';
+import { isLoKeyInsightsSection, useLoKeyInsightsPlacement } from './loKeyInsightsPlacement';
 import { StickyResultBar } from './StickyResultBar';
 
 // ============================================
@@ -437,9 +439,27 @@ interface ResultsSectionProps {
   children: ReactNode;
 }
 
-export function ResultsSection({ title, subtitle, children }: ResultsSectionProps) {
+function ResultsSectionBody({
+  title,
+  subtitle,
+  children,
+  marker,
+  hiddenFromMd = false,
+}: ResultsSectionProps & {
+  /** Present only on the loan officer copies, so public pages keep the original markup. */
+  marker?: 'flow' | 'column';
+  /** In-flow copy is hidden from the md breakpoint up. The column copy is shown there instead. */
+  hiddenFromMd?: boolean;
+}) {
   return (
-    <Box sx={{ mb: 4 }}>
+    <Box
+      {...(marker ? { 'data-lo-key-insights': marker } : {})}
+      sx={{
+        mb: 4,
+        ...(marker ? { minWidth: 0, maxWidth: '100%' } : {}),
+        ...(hiddenFromMd ? { display: { xs: 'block' as const, md: 'none' as const } } : {}),
+      }}
+    >
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>
         {title}
       </Typography>
@@ -450,6 +470,35 @@ export function ResultsSection({ title, subtitle, children }: ResultsSectionProp
       )}
       {children}
     </Box>
+  );
+}
+
+export function ResultsSection({ title, subtitle, children }: ResultsSectionProps) {
+  const placement = useLoKeyInsightsPlacement();
+  // Two copies, one per breakpoint. The hidden copy uses display:none so
+  // users and screen readers get the section once.
+  if (placement && isLoKeyInsightsSection(title)) {
+    return (
+      <>
+        <ResultsSectionBody title={title} subtitle={subtitle} marker="flow" hiddenFromMd>
+          {children}
+        </ResultsSectionBody>
+        {placement.slot
+          ? createPortal(
+              <ResultsSectionBody title={title} subtitle={subtitle} marker="column">
+                {children}
+              </ResultsSectionBody>,
+              placement.slot,
+            )
+          : null}
+      </>
+    );
+  }
+
+  return (
+    <ResultsSectionBody title={title} subtitle={subtitle}>
+      {children}
+    </ResultsSectionBody>
   );
 }
 

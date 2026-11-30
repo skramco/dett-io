@@ -264,6 +264,9 @@ describe('loan officer route boundaries', () => {
     expect(frame).not.toContain('RelatedCalculators');
     expect(frame).not.toContain('ClozableCTA');
     expect(frame).not.toContain('EmbedThisCalculator');
+    expect(loSection).toContain('relocateKeyInsights');
+    expect(embedSection).not.toContain('relocateKeyInsights');
+    expect(layout.slice(siteAt)).not.toContain('relocateKeyInsights');
   });
 
   it('does not promise rates, approvals, or closing times', () => {

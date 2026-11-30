@@ -263,9 +263,9 @@ describe('label placement on the loan officer page', () => {
 
     const frame = read('components/lo/LoCalculatorFrame.tsx');
     const frameLabel = frame.indexOf('<LoIllustrationLabel');
-    const childrenAt = frame.indexOf('{children}');
+    const calculatorAt = frame.indexOf('<Box data-pdf-capture');
     expect(frameLabel).toBeGreaterThan(-1);
-    expect(childrenAt).toBeGreaterThan(frameLabel);
+    expect(calculatorAt).toBeGreaterThan(frameLabel);
 
     const label = read('components/lo/LoIllustrationLabel.tsx');
     expect(label).toContain('variant="body1"');
