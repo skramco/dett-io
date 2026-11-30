@@ -24,6 +24,9 @@ import { ShowMeTheMath } from './calculator/ShowMeTheMath';
 import { CalculatorSeoFooter } from './calculator/CalculatorSeoFooter';
 import { EmbedThisCalculator } from './calculator/EmbedThisCalculator';
 import { useEmbedContext, useIsEmbed } from '@/lib/embedContext';
+import { LoCalculatorFrame } from '@/components/lo/LoCalculatorFrame';
+import { calculatorLayoutMode } from '@/lib/lo/layoutMode';
+import { useIsLoPage } from '@/lib/lo/pageContext';
 import { ScenarioBar } from './scenario/ScenarioBar';
 import { calculatorBodySx } from './calculator/calculatorBodySx';
 
@@ -64,6 +67,8 @@ const dottedBackground = {
 export default function CalculatorLayout({ children, title, description, relatedCalculators, actionBarData, calculatorSlug, assumptions }: CalculatorLayoutProps) {
   const hasTracked = useRef(false);
   const isEmbed = useIsEmbed();
+  const isLoPage = useIsLoPage();
+  const layoutMode = calculatorLayoutMode(isEmbed, isLoPage);
   const lastUpdated = calculatorSlug ? getCalculatorLastUpdated(calculatorSlug) : null;
   const { appearance, slug: embedSlug } = useEmbedContext();
   const poweredByHref = `https://dett.io/calculators/${calculatorSlug || embedSlug || ''}`;
@@ -79,7 +84,7 @@ export default function CalculatorLayout({ children, title, description, related
   }, [actionBarData?.summary, calculatorSlug, isEmbed]);
 
   // ── Embed mode: stripped-down layout with branding bar ──
-  if (isEmbed) {
+  if (layoutMode === 'embed') {
     const attribution = (
       <Box
         component="a"
@@ -217,6 +222,41 @@ export default function CalculatorLayout({ children, title, description, related
           </Stack>
         </Box>
       </Box>
+    );
+  }
+
+  // Loan officer page: calculator body only. Not embed mode, so no Powered-by chip.
+  if (layoutMode === 'lo') {
+    const assumptionsBlock =
+      assumptions && assumptions.length > 0 ? (
+        <Box sx={{ px: { xs: 2, md: 3 }, py: 1.25, bgcolor: 'grey.100', borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5, display: 'block' }}>
+            <strong>Assumptions:</strong> {assumptions.join(' · ')} · {RATE_APR_NOTE}
+          </Typography>
+        </Box>
+      ) : null;
+
+    const math =
+      calculatorSlug && actionBarData && actionBarData.details ? (
+        <Container maxWidth="lg" sx={{ pb: 2 }}>
+          <ShowMeTheMath calculatorSlug={calculatorSlug} details={actionBarData.details} />
+        </Container>
+      ) : null;
+
+    const disclaimer = (
+      <Container maxWidth="lg" sx={{ pb: { xs: 4, md: 6 } }}>
+        <Box sx={{ px: 2, py: 2, bgcolor: 'grey.50', borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.8125rem', lineHeight: 1.7 }}>
+            <strong>Important:</strong> This calculator provides estimates for educational purposes only. Results are not a loan offer, pre-qualification, pre-approval, or commitment to lend. Actual rates, terms, payments, and eligibility are determined by mortgage lenders based on your complete financial profile, credit history, property appraisal, and current market conditions. Dett.io is not a lender, broker, or financial advisor. Consult qualified professionals before making financial decisions. See our <a href="/terms" style={{ color: 'inherit' }}>Terms of Use</a> for full details.
+          </Typography>
+        </Box>
+      </Container>
+    );
+
+    return (
+      <LoCalculatorFrame assumptions={assumptionsBlock} math={math} disclaimer={disclaimer}>
+        {children}
+      </LoCalculatorFrame>
     );
   }
 
