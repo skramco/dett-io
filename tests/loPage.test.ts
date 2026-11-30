@@ -1,0 +1,240 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  companyDisplayName,
+  emailMailtoHref,
+  isLoSlug,
+  nameInitials,
+  nmlsConsumerAccessUrl,
+  phoneTelHref,
+  safeHttpUrl,
+  toPublicLoProfile,
+  type LoProfileHeaderSource,
+} from '../lib/lo/display';
+import { calculatorLayoutMode } from '../lib/lo/layoutMode';
+import { fetchPublishableLoProfile, type LoProfileRow } from '../lib/lo/loadProfile';
+
+const root = path.join(__dirname, '..');
+
+function read(relativePath: string): string {
+  return readFileSync(path.join(root, relativePath), 'utf8');
+}
+
+function profile(overrides: Partial<LoProfileHeaderSource> = {}): LoProfileHeaderSource {
+  return {
+    nmls_manually_verified: true,
+    full_name: 'Casey Rivera',
+    photo_url: null,
+    tagline: 'Sample loan officer page. Not a real originator.',
+    individual_nmls_id: '0000001',
+    company_legal_name: 'Fictional Harbor Mortgage LLC',
+    company_dba: 'Harbor Home Loans',
+    company_nmls_id: '0000002',
+    phone: '512-555-0199',
+    email: 'casey.rivera@example.com',
+    preapproval_url: 'https://example.com/preapproval/casey-rivera',
+    primary_color: '#196bc0',
+    licensed_states: ['TX', 'CO'],
+    address: '100 Sample Street, Suite 200, Austin, TX 78701',
+    state_disclosures: { TX: 'Sample Texas line.', CO: 'Sample Colorado line.' },
+    equal_housing_variant: 'opportunity',
+    ...overrides,
+  };
+}
+
+function row(overrides: Partial<LoProfileRow> = {}): LoProfileRow {
+  const source = profile();
+  return {
+    id: '11111111-1111-4111-8111-111111111111',
+    created_at: '2026-11-30T00:00:00.000Z',
+    updated_at: '2026-11-30T00:00:00.000Z',
+    slug: 'casey-rivera',
+    full_name: source.full_name,
+    photo_url: source.photo_url,
+    tagline: source.tagline,
+    individual_nmls_id: source.individual_nmls_id,
+    company_legal_name: source.company_legal_name,
+    company_dba: source.company_dba,
+    company_nmls_id: source.company_nmls_id,
+    address: '100 Sample Street, Suite 200, Austin, TX 78701',
+    phone: source.phone,
+    email: source.email,
+    preapproval_url: source.preapproval_url,
+    primary_color: source.primary_color,
+    licensed_states: [...(source.licensed_states ?? [])],
+    state_disclosures: { TX: 'Sample Texas line.', CO: 'Sample Colorado line.' },
+    equal_housing_variant: 'opportunity',
+    nmls_manually_verified: source.nmls_manually_verified,
+    owner_user_id: null,
+    ...overrides,
+  };
+}
+
+describe('loan officer page display', () => {
+  it('builds the public header from the seeded profile fields', () => {
+    const view = toPublicLoProfile(profile());
+    expect(view).toMatchObject({
+      fullName: 'Casey Rivera',
+      initials: 'CR',
+      photoUrl: null,
+      companyLine: 'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans',
+      companyLegalName: 'Fictional Harbor Mortgage LLC',
+      tagline: 'Sample loan officer page. Not a real originator.',
+      nmlsId: '0000001',
+      nmlsUrl: 'https://www.nmlsconsumeraccess.org/EntityDetails.aspx/INDIVIDUAL/0000001',
+      companyNmlsId: '0000002',
+      companyNmlsUrl: 'https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/0000002',
+      licensedStates: ['TX', 'CO'],
+      address: '100 Sample Street, Suite 200, Austin, TX 78701',
+      equalHousingVariant: 'opportunity',
+      stateDisclosureLines: [
+        { code: 'TX', text: 'Sample Texas line.' },
+        { code: 'CO', text: 'Sample Colorado line.' },
+      ],
+      phone: '512-555-0199',
+      phoneHref: 'tel:5125550199',
+      email: 'casey.rivera@example.com',
+      emailHref: 'mailto:casey.rivera@example.com',
+      preapprovalUrl: 'https://example.com/preapproval/casey-rivera',
+      primaryColor: '#196bc0',
+    });
+    expect(view?.licensedStates).not.toContain('CA');
+  });
+
+  it('omits a DBA, email, and pre-approval link when they are not set', () => {
+    const view = toPublicLoProfile(
+      profile({
+        company_dba: null,
+        email: null,
+        preapproval_url: null,
+        photo_url: null,
+        tagline: '  ',
+      }),
+    );
+    expect(view?.companyLine).toBe('Fictional Harbor Mortgage LLC');
+    expect(view?.emailHref).toBeNull();
+    expect(view?.preapprovalUrl).toBeNull();
+    expect(view?.tagline).toBeNull();
+    expect(view?.photoUrl).toBeNull();
+    expect(nameInitials('Casey')).toBe('CA');
+  });
+
+  it('keeps the NMLS id as entered and only allows http links', () => {
+    expect(nmlsConsumerAccessUrl('0000001')).toBe(
+      'https://www.nmlsconsumeraccess.org/EntityDetails.aspx/INDIVIDUAL/0000001',
+    );
+    expect(companyDisplayName('Fictional Cedar Lending LLC', null)).toBe('Fictional Cedar Lending LLC');
+    expect(phoneTelHref('512-555-0199')).toBe('tel:5125550199');
+    expect(emailMailtoHref('not an email')).toBeNull();
+    expect(safeHttpUrl('javascript:alert(1)')).toBeNull();
+    expect(safeHttpUrl('https://example.com/photo.jpg')).toBe('https://example.com/photo.jpg');
+    expect(isLoSlug('casey-rivera')).toBe(true);
+    expect(isLoSlug('jordan-hale-draft')).toBe(true);
+    expect(isLoSlug('../admin')).toBe(false);
+    expect(isLoSlug('Casey-Rivera')).toBe(false);
+  });
+
+  it('drops unverified, incomplete, and unknown slugs', async () => {
+    const fetchRow = vi.fn(async (slug: string) => ({ data: row({ slug }), error: null }));
+    await expect(fetchPublishableLoProfile('casey-rivera', fetchRow)).resolves.toMatchObject({
+      slug: 'casey-rivera',
+      individual_nmls_id: '0000001',
+    });
+
+    const hidden = vi.fn(async () => ({ data: null, error: null }));
+    await expect(fetchPublishableLoProfile('jordan-hale-draft', hidden)).resolves.toBeNull();
+
+    const unverified = vi.fn(async () => ({
+      data: row({ slug: 'jordan-hale-draft', nmls_manually_verified: false, phone: null }),
+      error: null,
+    }));
+    await expect(fetchPublishableLoProfile('jordan-hale-draft', unverified)).resolves.toBeNull();
+
+    const incomplete = vi.fn(async () => ({
+      data: row({ phone: null, licensed_states: ['TX', 'CA'] }),
+      error: null,
+    }));
+    await expect(fetchPublishableLoProfile('casey-rivera', incomplete)).resolves.toBeNull();
+
+    const skipped = vi.fn();
+    await expect(fetchPublishableLoProfile('Casey Rivera', skipped)).resolves.toBeNull();
+    expect(skipped).not.toHaveBeenCalled();
+
+    const failed = vi.fn(async () => ({ data: null, error: { message: 'unavailable' } }));
+    await expect(fetchPublishableLoProfile('casey-rivera', failed)).rejects.toThrow('unavailable');
+  });
+});
+
+describe('loan officer route boundaries', () => {
+  it('chooses embed mode before loan officer mode', () => {
+    expect(calculatorLayoutMode(true, true)).toBe('embed');
+    expect(calculatorLayoutMode(true, false)).toBe('embed');
+    expect(calculatorLayoutMode(false, true)).toBe('lo');
+    expect(calculatorLayoutMode(false, false)).toBe('site');
+  });
+
+  it('does not list /lo in the sitemap or add a public index', () => {
+    expect(read('app/sitemap.ts')).not.toMatch(/\/lo(?:\/|\*|'|"|`)/);
+    expect(existsSync(path.join(root, 'app/lo/page.tsx'))).toBe(false);
+  });
+
+  it('404s unknown profiles and marks the route noindex, nofollow', () => {
+    const page = read('app/lo/[slug]/page.tsx');
+    const layout = read('app/lo/[slug]/layout.tsx');
+    expect(page).toContain('notFound()');
+    expect(page).toContain('loadPublishableLoProfile');
+    expect(page).toContain('index: false');
+    expect(page).toContain('follow: false');
+    expect(layout).toContain('index: false');
+    expect(layout).toContain('follow: false');
+  });
+
+  it('renders loan officer calculators without site chrome or the embed chip', () => {
+    const layout = read('components/mui/CalculatorLayout.tsx');
+    const embedAt = layout.indexOf("if (layoutMode === 'embed')");
+    const loAt = layout.indexOf("if (layoutMode === 'lo')");
+    const siteAt = layout.indexOf('Standard (non-embed) layout');
+    expect(embedAt).toBeGreaterThan(-1);
+    expect(loAt).toBeGreaterThan(embedAt);
+    expect(siteAt).toBeGreaterThan(loAt);
+
+    const embedSection = layout.slice(embedAt, loAt);
+    const loSection = layout.slice(loAt, siteAt);
+    expect(embedSection).toContain('Powered by Dett.io');
+    expect(loSection).toContain('<LoCalculatorFrame');
+    expect(loSection).not.toContain('Powered by Dett.io');
+    expect(loSection).not.toContain('<Header');
+    expect(loSection).not.toContain('<Footer');
+    expect(loSection).not.toContain('RelatedCalculators');
+    expect(loSection).not.toContain('ClozableCTA');
+    expect(loSection).not.toContain('EmbedThisCalculator');
+
+    const frame = read('components/lo/LoCalculatorFrame.tsx');
+    expect(frame).not.toContain('Powered by');
+    expect(frame).not.toContain('RelatedCalculators');
+    expect(frame).not.toContain('ClozableCTA');
+    expect(frame).not.toContain('EmbedThisCalculator');
+  });
+
+  it('does not promise rates, approvals, or closing times', () => {
+    const copy = [
+      'components/lo/ProfileHeader.tsx',
+      'components/lo/ContactActions.tsx',
+      'components/lo/LoPageView.tsx',
+      'components/lo/LoComplianceFooter.tsx',
+      'components/lo/LoIllustrationLabel.tsx',
+      'components/lo/LoCalculatorFrame.tsx',
+      'lib/lo/compliance.ts',
+      'app/lo/[slug]/page.tsx',
+    ]
+      .map(read)
+      .join('\n')
+      .toLowerCase();
+    expect(copy).not.toContain('guaranteed');
+    expect(copy).not.toContain('you are approved');
+    expect(copy).not.toContain('will close');
+    expect(copy).not.toContain('—');
+    expect(copy).not.toContain('–');
+  });
+});

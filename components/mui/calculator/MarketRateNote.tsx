@@ -2,6 +2,7 @@
 
 import { Box, Typography } from '@mui/material';
 import { TrendingUp } from '@mui/icons-material';
+import { useIsLoPage } from '@/lib/lo/pageContext';
 import type { MarketRates } from '@/lib/rates/types';
 import { rateKeysForCalculator, servedRateAttribution } from '@/lib/rates/servedRateLabel';
 
@@ -18,11 +19,13 @@ export function MarketRateNote({
   rates: MarketRates | null;
   calculatorSlug: string;
 }) {
+  const onLoanOfficerPage = useIsLoPage();
   const attribution = servedRateAttribution({
     rates,
     rateKeys: rateKeysForCalculator(calculatorSlug),
   });
-  if (!attribution) return null;
+  // The Section 3 label already carries this source and week. A second short line would conflict.
+  if (onLoanOfficerPage || !attribution) return null;
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: -1.5 }}>

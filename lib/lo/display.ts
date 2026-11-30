@@ -1,0 +1,191 @@
+import type { EqualHousingVariant } from '@/lib/lo/profile';
+import type { Json } from '@/lib/supabase/types';
+import { BRAND_COLOR_FALLBACK, parseBrandHex } from '@/lib/theme/contrast';
+
+const LO_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const STATE_CODE = /^[A-Z]{2}$/;
+const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+export const NMLS_CONSUMER_ACCESS_INDIVIDUAL =
+  'https://www.nmlsconsumeraccess.org/EntityDetails.aspx/INDIVIDUAL/';
+
+export const NMLS_CONSUMER_ACCESS_COMPANY =
+  'https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/';
+
+export function isLoSlug(slug: string): boolean {
+  return LO_SLUG.test(slug);
+}
+
+function filled(value: string | null | undefined): value is string {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
+export interface LoProfileHeaderSource {
+  nmls_manually_verified: boolean;
+  full_name: string | null;
+  photo_url: string | null;
+  tagline: string | null;
+  individual_nmls_id: string | null;
+  company_legal_name: string | null;
+  company_dba: string | null;
+  company_nmls_id: string | null;
+  phone: string | null;
+  email: string | null;
+  preapproval_url: string | null;
+  primary_color: string | null;
+  licensed_states: readonly string[] | null;
+  address: string | null;
+  state_disclosures: Json;
+  equal_housing_variant: EqualHousingVariant;
+}
+
+export interface PublicLoProfile {
+  fullName: string;
+  photoUrl: string | null;
+  initials: string;
+  companyLine: string;
+  companyLegalName: string;
+  tagline: string | null;
+  /** Individual NMLS ID, trimmed but otherwise as stored (leading zeros kept). */
+  nmlsId: string;
+  nmlsUrl: string;
+  companyNmlsId: string | null;
+  companyNmlsUrl: string | null;
+  /** State codes stored on the profile, in stored order. No extras. */
+  licensedStates: string[];
+  /** Disclosure text for named licensed states only, in that same order. */
+  stateDisclosureLines: StateDisclosureLine[];
+  address: string;
+  equalHousingVariant: EqualHousingVariant;
+  phone: string | null;
+  phoneHref: string | null;
+  email: string | null;
+  emailHref: string | null;
+  preapprovalUrl: string | null;
+  primaryColor: string;
+}
+
+export function isRenderableLoProfile(profile: LoProfileHeaderSource): boolean {
+  if (profile.nmls_manually_verified !== true) return false;
+  if (!filled(profile.full_name)) return false;
+  if (!filled(profile.individual_nmls_id)) return false;
+  if (!filled(profile.company_legal_name)) return false;
+  if (!filled(profile.phone)) return false;
+  const states = profile.licensed_states ?? [];
+  if (states.length === 0) return false;
+  return states.every((code) => STATE_CODE.test(code));
+}
+
+export function companyDisplayName(legalName: string, dba: string | null | undefined): string {
+  const legal = legalName.trim();
+  const trade = dba?.trim();
+  if (!trade) return legal;
+  return `${legal}, DBA ${trade}`;
+}
+
+export function nameInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+/** Link to this id's NMLS Consumer Access record. The id is not reformatted. */
+export function nmlsConsumerAccessUrl(nmlsId: string): string {
+  return `${NMLS_CONSUMER_ACCESS_INDIVIDUAL}${encodeURIComponent(nmlsId.trim())}`;
+}
+
+/** Link to this company's NMLS Consumer Access record. The id is not reformatted. */
+export function nmlsCompanyConsumerAccessUrl(nmlsId: string): string {
+  return `${NMLS_CONSUMER_ACCESS_COMPANY}${encodeURIComponent(nmlsId.trim())}`;
+}
+
+export interface StateDisclosureLine {
+  code: string;
+  text: string;
+}
+
+/**
+ * Licensing lines for states the profile names, from stored disclosure text.
+ * Extra keys, blank lines, and non-strings are left out. Order follows the profile.
+ */
+export function stateDisclosureLines(
+  licensedStates: readonly string[] | null | undefined,
+  disclosures: Json | null | undefined,
+): StateDisclosureLine[] {
+  if (!licensedStates || typeof disclosures !== 'object' || disclosures === null || Array.isArray(disclosures)) {
+    return [];
+  }
+  const lines: StateDisclosureLine[] = [];
+  const seen = new Set<string>();
+  for (const code of licensedStates) {
+    if (!STATE_CODE.test(code) || seen.has(code)) continue;
+    seen.add(code);
+    const text = disclosures[code];
+    if (typeof text !== 'string') continue;
+    const trimmed = text.trim();
+    if (!trimmed) continue;
+    lines.push({ code, text: trimmed });
+  }
+  return lines;
+}
+
+export function phoneTelHref(phone: string | null | undefined): string | null {
+  if (!filled(phone)) return null;
+  const digits = phone.replace(/[^\d+]/g, '');
+  if (!digits) return null;
+  return `tel:${digits}`;
+}
+
+export function emailMailtoHref(email: string | null | undefined): string | null {
+  if (!filled(email)) return null;
+  const trimmed = email.trim();
+  if (!EMAIL.test(trimmed)) return null;
+  return `mailto:${trimmed}`;
+}
+
+/** http(s) URLs only, so a stored value cannot become a script URL. */
+export function safeHttpUrl(value: string | null | undefined): string | null {
+  if (!filled(value)) return null;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfile | null {
+  if (!isRenderableLoProfile(profile)) return null;
+  const fullName = profile.full_name!.trim();
+  const nmlsId = profile.individual_nmls_id!.trim();
+  const companyLegalName = profile.company_legal_name!.trim();
+  const phone = profile.phone!.trim();
+  const companyNmlsId = filled(profile.company_nmls_id) ? profile.company_nmls_id.trim() : null;
+  const tagline = filled(profile.tagline) ? profile.tagline.trim() : null;
+  const address = filled(profile.address) ? profile.address.trim() : '';
+
+  return {
+    fullName,
+    photoUrl: safeHttpUrl(profile.photo_url),
+    initials: nameInitials(fullName),
+    companyLine: companyDisplayName(companyLegalName, profile.company_dba),
+    companyLegalName,
+    tagline,
+    nmlsId,
+    nmlsUrl: nmlsConsumerAccessUrl(nmlsId),
+    companyNmlsId,
+    companyNmlsUrl: companyNmlsId ? nmlsCompanyConsumerAccessUrl(companyNmlsId) : null,
+    licensedStates: [...(profile.licensed_states ?? [])],
+    stateDisclosureLines: stateDisclosureLines(profile.licensed_states, profile.state_disclosures),
+    address,
+    equalHousingVariant: profile.equal_housing_variant === 'lender' ? 'lender' : 'opportunity',
+    phone,
+    phoneHref: phoneTelHref(phone),
+    email: filled(profile.email) ? profile.email.trim() : null,
+    emailHref: emailMailtoHref(profile.email),
+    preapprovalUrl: safeHttpUrl(profile.preapproval_url),
+    primaryColor: parseBrandHex(profile.primary_color) ?? BRAND_COLOR_FALLBACK,
+  };
+}
