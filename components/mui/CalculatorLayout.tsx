@@ -130,7 +130,16 @@ export default function CalculatorLayout({ children, title, description, related
     );
 
     return (
-      <Box sx={{ minHeight: '100%', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
+      <Box
+        data-embed-root=""
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          bgcolor: 'background.default',
+          height: 'auto',
+          minHeight: 0,
+        }}
+      >
         <Box
           sx={{
             px: { xs: 2, md: 3 },
@@ -169,8 +178,9 @@ export default function CalculatorLayout({ children, title, description, related
           </Box>
         )}
 
-        {/* Calculator content */}
-        <Box component="main" sx={{ flex: 1 }}>
+        {/* Calculator content. Do not grow: the iframe hugs this shell, so extra
+            flex space would be reported as content height. */}
+        <Box component="main">
           <Container maxWidth="lg" sx={{ py: { xs: 2, md: 3 } }}>
             <Box
               sx={{
