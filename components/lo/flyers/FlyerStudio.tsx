@@ -305,7 +305,7 @@ export function FlyerStudio({
     }
   }
 
-  const publishBlocked = !flyer || !canPublish || !live || (needsAttestation && !attested) || busy !== null;
+  const publishBlocked = !flyer || flyer.listPrice === null || !canPublish || !live || (needsAttestation && !attested) || busy !== null;
 
   return (
     <Box sx={{ maxWidth: 880, mx: 'auto', px: 2, py: { xs: 3, md: 5 } }}>
@@ -517,7 +517,7 @@ export function FlyerStudio({
               <FlowButton kind="text" type="button" onClick={() => setForm(null)}>
                 Cancel
               </FlowButton>
-              {!flyer ? <FieldHelp>Add a full address to publish.</FieldHelp> : null}
+              {!flyer ? <FieldHelp>Add a full address to publish.</FieldHelp> : flyer.listPrice === null ? <FieldHelp>Add the list price to publish.</FieldHelp> : null}
             </Box>
           </Box>
         ) : null}

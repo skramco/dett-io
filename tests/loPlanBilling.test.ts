@@ -128,7 +128,7 @@ describe('property page expiry', () => {
       const source = readFileSync(path.join(root, file), 'utf8');
       expect(source).toContain("model.kind === 'expired') redirect(propertyPageRedirectPath(slug))");
     }
-    const print = readFileSync(path.join(root, 'app/lo/[slug]/p/[pageId]/print/page.tsx'), 'utf8');
+    const print = readFileSync(path.join(root, 'components/lo/flyer/FlyerPrintSheet.tsx'), 'utf8');
     expect(print).toContain('TECHNOLOGY_LINE');
     expect(print).toContain('NOT_A_COMMITMENT_LINE');
     expect(TECHNOLOGY_LINE).toContain('not a lender');
