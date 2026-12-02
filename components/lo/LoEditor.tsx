@@ -7,6 +7,7 @@ import { LoCalculatorPicker } from '@/components/lo/LoCalculatorPicker';
 import { LicensingFields } from '@/components/lo/editor/LicensingFields';
 import { LoLivePreview } from '@/components/lo/editor/LoLivePreview';
 import { LoTopBar } from '@/components/lo/editor/LoTopBar';
+import { QrCodePanel } from '@/components/lo/QrCodePanel';
 import { PlanStep } from '@/components/lo/editor/PlanStep';
 import {
   EditorCard,
@@ -50,6 +51,7 @@ import {
   loSubscriptionAllowsPublish,
   type LoCalculatorPick,
 } from '@/lib/lo/profile';
+import { loPageUrl } from '@/lib/lo/publicUrls';
 import { leadConsentText, leadOptInLabel } from '@/lib/lo/share';
 import { US_LICENSE_STATE_CODES, US_LICENSE_STATES } from '@/lib/lo/states';
 import { BRAND_INK, BRAND_WHITE, MIN_TEXT_CONTRAST, brandColorTokens, parseBrandHex } from '@/lib/theme/contrast';
@@ -799,7 +801,7 @@ export function LoEditor({
                       type="button"
                       sx={{ mt: 1.5 }}
                       onClick={() => {
-                        const link = `https://dett.io/lo/${profile.slug}`;
+                        const link = loPageUrl(profile.slug);
                         if (navigator.clipboard) {
                           void navigator.clipboard.writeText(link).then(
                             () => setSaved('Link copied.'),
@@ -861,6 +863,16 @@ export function LoEditor({
                     This confirmation is required to publish. Changing the company legal name, DBA, company NMLS, or licensed states clears it and unpublishes the page until you confirm again.
                   </FieldHelp>
                   {licensingDrift || attestationCleared ? <Note tone="warn">{COMPANY_ATTESTATION_CLEARED_REASON}</Note> : null}
+                </EditorCard>
+                <EditorCard
+                  title="QR code"
+                  sub={
+                    profile.published && subscriptionActive && ready
+                      ? 'Put it on business cards, open house signs, and flyers. It opens your page.'
+                      : 'It opens your page. Scans show a not-found page until your page is live.'
+                  }
+                >
+                  <QrCodePanel url={loPageUrl(profile.slug)} fileBase={`dett-${profile.slug}`} />
                 </EditorCard>
               </Box>
             ) : null}
