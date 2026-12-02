@@ -12,6 +12,8 @@ export interface FlyerRealtor {
   email: string | null;
   license: string | null;
   photoUrl: string | null;
+  /** Short bio, plain text. */
+  bio: string | null;
 }
 
 export interface FlyerData {
@@ -34,6 +36,7 @@ export interface FlyerData {
 
 export const FLYER_MAX_PHOTOS = 12;
 export const FLYER_DEFAULT_DOWN_PAYMENT_PERCENT = 20;
+export const FLYER_REALTOR_BIO_MAX = 700;
 
 /** RESPA Section 8 co-marketing confirmation the officer checks before publishing. */
 export const FLYER_RESPA_ATTESTATION =
@@ -103,6 +106,7 @@ function sanitizeRealtor(value: unknown): FlyerRealtor | null {
     email: email && EMAIL.test(email) ? email : null,
     license: text(value.license, 40),
     photoUrl: safeImageUrl(value.photoUrl),
+    bio: text(value.bio, FLYER_REALTOR_BIO_MAX),
   };
 }
 
@@ -212,6 +216,36 @@ export interface FlyerSourceListing {
   officeName: string | null;
 }
 
+/** The listing agent's public profile (RealtyAPI / Realtor.com). */
+export interface FlyerSourceAgent {
+  name: string | null;
+  photoUrl: string | null;
+  bio: string | null;
+  brokerage: string | null;
+  phone: string | null;
+  email: string | null;
+  license: string | null;
+}
+
+/**
+ * Agent profile over listing contact: the profile's brokerage is the
+ * official name, and it adds the headshot, bio and license. Listing phone
+ * and email stay first because they are the ones on this listing.
+ */
+export function realtorFromSources(listing: FlyerSourceListing | null, agent: FlyerSourceAgent | null): FlyerRealtor | null {
+  const name = listing?.agentName ?? agent?.name ?? null;
+  if (!name) return null;
+  return {
+    name,
+    brokerage: agent?.brokerage ?? listing?.officeName ?? null,
+    phone: listing?.agentPhone ?? agent?.phone ?? null,
+    email: listing?.agentEmail ?? agent?.email ?? null,
+    license: agent?.license ?? null,
+    photoUrl: agent?.photoUrl ?? null,
+    bio: agent?.bio ?? null,
+  };
+}
+
 /**
  * Builds the editable draft the officer reviews before paying. Listing values
  * win over the property record; the listing agent prefills the Realtor block.
@@ -221,6 +255,7 @@ export function flyerDraftFromSources(input: {
   record: FlyerSourceRecord | null;
   listing: FlyerSourceListing | null;
   photos: readonly string[];
+  agent?: FlyerSourceAgent | null;
 }): FlyerData | null {
   const { record, listing } = input;
   return sanitizeFlyer({
@@ -237,15 +272,6 @@ export function flyerDraftFromSources(input: {
     headline: null,
     photos: [...input.photos],
     photoSource: input.photos.length > 0 ? 'listing' : null,
-    realtor: listing?.agentName
-      ? {
-          name: listing.agentName,
-          brokerage: listing.officeName,
-          phone: listing.agentPhone,
-          email: listing.agentEmail,
-          license: null,
-          photoUrl: null,
-        }
-      : null,
+    realtor: realtorFromSources(listing, input.agent ?? null),
   });
 }
