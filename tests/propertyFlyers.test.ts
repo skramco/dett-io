@@ -11,6 +11,7 @@ import {
   type FlyerData,
 } from '../lib/lo/flyer';
 import { FLYER_LOOKUPS_PER_DAY, lookupFlyerDraft, type FlyerLookupDeps } from '../lib/lo/flyerLookup';
+import { agentNameMatches, agentSearchLocation, fetchRealtyApiAgent } from '../lib/realtyapi/agents';
 import { extractRealtyApiPhotos } from '../lib/realtyapi/photos';
 import { buildSaleListingUrl, latestPropertyTax, parseRentCastRecord, parseRentCastSaleListing } from '../lib/rentcast/listing';
 
@@ -200,6 +201,7 @@ describe('lookupFlyerDraft', () => {
         officeName: 'Hill Realty',
       }),
       fetchPhotos: async () => ['https://img.example.com/1.jpg'],
+      fetchAgent: async () => null,
       ...overrides,
     });
   }
@@ -259,5 +261,64 @@ describe('lookupFlyerDraft', () => {
       photos: [],
     });
     expect(draft).toMatchObject({ hoaMonthly: 99, photos: [], photoSource: null, realtor: null });
+  });
+});
+
+describe('RealtyAPI agent profile', () => {
+  it('finds the matching agent, then prefers details for bio, brokerage and license', async () => {
+    const calls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      calls.push(url);
+      const body = url.includes('/agent/search')
+        ? {
+            searchResults: [
+              { fulfillment_id: '1', full_name: 'Sam Other', office: { name: 'X' } },
+              { fulfillment_id: '725142', full_name: 'Pat Q. Agent', photo: { href: 'http://ap.rdcpix.com/pat.jpg' }, office: { name: 'Hill Realty' }, phones: [{ number: '512-555-0100', type: 'Office' }, { number: '512-555-0199', type: 'Mobile' }] },
+            ],
+          }
+        : { data: { description: '<p>Twenty years in Austin.</p>', broker: { name: 'Hill Realty Group, LLC' }, licenses: [{ license_number: 'TX-0601234' }] } };
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const agent = await fetchRealtyApiAgent({ name: 'Pat Agent', location: '78701' }, 'key', fetchImpl);
+    expect(agent).toEqual({
+      fulfillmentId: '725142',
+      name: 'Pat Q. Agent',
+      photoUrl: 'https://ap.rdcpix.com/pat.jpg',
+      bio: 'Twenty years in Austin.',
+      brokerage: 'Hill Realty Group, LLC',
+      phone: '512-555-0199',
+      email: null,
+      license: 'TX-0601234',
+    });
+    expect(calls[0]).toContain('agentName=Pat+Agent');
+    expect(calls[0]).toContain('location=78701');
+    expect(calls[1]).toContain('fulfillmentId=725142');
+  });
+
+  it('returns null when no name matches and builds the location from the ZIP', async () => {
+    const fetchImpl = (async () => new Response(JSON.stringify([{ full_name: 'Someone Else' }]), { status: 200 })) as unknown as typeof fetch;
+    expect(await fetchRealtyApiAgent({ name: 'Pat Agent', location: '' }, 'key', fetchImpl)).toBeNull();
+    expect(agentNameMatches('Pat Agent', 'Patricia Agent')).toBe(false);
+    expect(agentSearchLocation('1 A St, Austin, TX, 78701')).toBe('78701');
+  });
+
+  it('puts the official brokerage, headshot and bio on the flyer draft', () => {
+    const draft = flyerDraftFromSources({
+      address: '1 A St, Austin, TX, 78701',
+      record: null,
+      listing: { listPrice: 1, hoaMonthly: null, agentName: 'Pat Agent', agentPhone: '5125550100', agentEmail: null, officeName: 'Hill Rlty' },
+      photos: [],
+      agent: { name: 'Pat Agent', photoUrl: 'https://img.example.com/pat.jpg', bio: 'Bio.', brokerage: 'Hill Realty Group', phone: '1', email: 'pat@example.com', license: 'TX1' },
+    });
+    expect(draft?.realtor).toEqual({
+      name: 'Pat Agent',
+      brokerage: 'Hill Realty Group',
+      phone: '5125550100',
+      email: 'pat@example.com',
+      license: 'TX1',
+      photoUrl: 'https://img.example.com/pat.jpg',
+      bio: 'Bio.',
+    });
   });
 });

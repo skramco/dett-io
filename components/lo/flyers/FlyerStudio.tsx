@@ -7,6 +7,7 @@ import { EditorCard, FieldHelp, FieldLabel, FlowButton, LoLegalLine, Note, edito
 import { PAGE_COST_CENTS, PAGE_COST_DOLLARS, PROPERTY_PAGE_LIFE_DAYS } from '@/lib/lo/editorPlan';
 import {
   FLYER_DEFAULT_DOWN_PAYMENT_PERCENT,
+  FLYER_REALTOR_BIO_MAX,
   FLYER_MAX_PHOTOS,
   FLYER_RESPA_ATTESTATION,
   sanitizeFlyer,
@@ -38,7 +39,7 @@ interface FormState {
   headline: string;
   photos: string[];
   listingPhotos: string[];
-  realtor: { name: string; brokerage: string; license: string; phone: string; email: string; photoUrl: string };
+  realtor: { name: string; brokerage: string; license: string; phone: string; email: string; photoUrl: string; bio: string };
 }
 
 const NUMBER_FIELDS: { key: NumberField; label: string; help?: string }[] = [
@@ -70,7 +71,7 @@ function emptyForm(address = ''): FormState {
     headline: '',
     photos: [],
     listingPhotos: [],
-    realtor: { name: '', brokerage: '', license: '', phone: '', email: '', photoUrl: '' },
+    realtor: { name: '', brokerage: '', license: '', phone: '', email: '', photoUrl: '', bio: '' },
   };
 }
 
@@ -91,6 +92,7 @@ function formFromDraft(draft: FlyerData): FormState {
       phone: draft.realtor.phone ?? '',
       email: draft.realtor.email ?? '',
       photoUrl: draft.realtor.photoUrl ?? '',
+      bio: draft.realtor.bio ?? '',
     };
   }
   return base;
@@ -140,7 +142,7 @@ export function FlyerStudio({
 }) {
   const [lookupAddress, setLookupAddress] = useState('');
   const [form, setForm] = useState<FormState | null>(null);
-  const [busy, setBusy] = useState<'lookup' | 'upload' | 'publish' | null>(null);
+  const [busy, setBusy] = useState<'lookup' | 'upload' | 'publish' | 'agent' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [attested, setAttested] = useState(false);
@@ -213,6 +215,50 @@ export function FlyerStudio({
       setForm((current) => (current ? { ...current, realtor: { ...current.realtor, photoUrl: url } } : current));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'That upload did not finish.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function findAgent() {
+    if (!form) return;
+    setBusy('agent');
+    setError(null);
+    try {
+      const response = await fetch('/api/lo/flyers/agent', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: form.realtor.name, address: form.address }),
+      });
+      const json = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        agent?: { photoUrl: string | null; bio: string | null; brokerage: string | null; phone: string | null; email: string | null; license: string | null };
+      } | null;
+      if (!response.ok || !json?.ok || !json.agent) {
+        setError(json?.error ?? 'No profile matched. Fill in the details by hand.');
+        return;
+      }
+      const agent = json.agent;
+      setForm((current) =>
+        current
+          ? {
+              ...current,
+              realtor: {
+                ...current.realtor,
+                brokerage: agent.brokerage ?? current.realtor.brokerage,
+                license: agent.license ?? current.realtor.license,
+                phone: current.realtor.phone || agent.phone || '',
+                email: current.realtor.email || agent.email || '',
+                photoUrl: agent.photoUrl ?? current.realtor.photoUrl,
+                bio: agent.bio ?? current.realtor.bio,
+              },
+            }
+          : current,
+      );
+      setNotice('Filled from the agent’s Realtor.com profile. Check it before you publish.');
+    } catch {
+      setError('No profile matched. Fill in the details by hand.');
     } finally {
       setBusy(null);
     }
@@ -397,6 +443,16 @@ export function FlyerStudio({
               Listing agent
             </Typography>
             <FieldHelp>Shown next to you on the flyer. Leave the name blank for a flyer with only your branding.</FieldHelp>
+            <FlowButton
+              kind="secondary"
+              size="sm"
+              type="button"
+              sx={{ mt: 1.5 }}
+              disabled={busy !== null || form.realtor.name.trim().length < 3}
+              onClick={() => void findAgent()}
+            >
+              {busy === 'agent' ? 'Searching…' : 'Fill from Realtor.com profile'}
+            </FlowButton>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mt: 1.5 }}>
               {(
                 [
@@ -432,6 +488,19 @@ export function FlyerStudio({
                   </FlowButton>
                 </Box>
               </Box>
+            </Box>
+
+            <Box sx={{ mt: 2 }}>
+              <FieldLabel htmlFor="realtor-bio">Agent bio (optional)</FieldLabel>
+              <Box
+                component="textarea"
+                id="realtor-bio"
+                rows={4}
+                maxLength={FLYER_REALTOR_BIO_MAX}
+                value={form.realtor.bio}
+                onChange={(event: ChangeEvent<HTMLTextAreaElement>) => update({ realtor: { ...form.realtor, bio: event.target.value } })}
+                sx={{ ...editorInputSx, height: 'auto', py: 1.25, resize: 'vertical' }}
+              />
             </Box>
 
             {needsAttestation ? (

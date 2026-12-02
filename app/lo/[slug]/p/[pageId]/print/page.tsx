@@ -40,6 +40,7 @@ const CSS = `
 .flyer-person img, .flyer-person .ph { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; background: #E5E7EB; }
 .flyer-role { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6B7280; }
 .flyer-name { font-weight: 700; font-size: 15px; }
+.flyer-bio { margin-top: 4px; font-size: 10.5px; color: #374151; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .flyer-fine { margin-top: 14px; font-size: 9px; color: #6B7280; }
 .flyer-print-button { display: block; margin: 16px auto; padding: 10px 18px; font: inherit; font-weight: 600; border-radius: 6px; border: 1px solid #D1D5DB; background: #fff; cursor: pointer; }
 @media print { .flyer-print-button { display: none; } body { background: #fff !important; } }
@@ -140,6 +141,7 @@ export default async function PrintableFlyerPage({ params }: PageParams) {
                 {flyer.realtor.license ? <div className="flyer-muted">License {flyer.realtor.license}</div> : null}
                 {flyer.realtor.phone ? <div>{flyer.realtor.phone}</div> : null}
                 {flyer.realtor.email ? <div>{flyer.realtor.email}</div> : null}
+                {flyer.realtor.bio ? <div className="flyer-bio">{flyer.realtor.bio}</div> : null}
               </div>
             </div>
           ) : null}

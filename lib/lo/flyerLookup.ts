@@ -1,5 +1,6 @@
 import 'server-only';
-import { flyerDraftFromSources, flyerToJson, sanitizeFlyer, type FlyerData } from '@/lib/lo/flyer';
+import { flyerDraftFromSources, flyerToJson, sanitizeFlyer, type FlyerData, type FlyerSourceAgent } from '@/lib/lo/flyer';
+import { agentSearchLocation, fetchRealtyApiAgent } from '@/lib/realtyapi/agents';
 import { fetchRealtyApiPhotos, readRealtyApiKey } from '@/lib/realtyapi/photos';
 import { normalizeAddress } from '@/lib/rentcast/address';
 import { buildPropertiesRequest, readRentCastApiKey } from '@/lib/rentcast/client';
@@ -35,6 +36,8 @@ export interface FlyerLookupDeps {
   fetchRecord: (query: string) => Promise<RentCastRecordDraft | null>;
   fetchListing: (query: string) => Promise<RentCastListingDraft | null>;
   fetchPhotos: (query: string) => Promise<string[]>;
+  /** Listing agent's public profile by name near the property. */
+  fetchAgent: (name: string, location: string) => Promise<FlyerSourceAgent | null>;
 }
 
 export async function lookupFlyerDraft(
@@ -56,7 +59,10 @@ export async function lookupFlyerDraft(
     deps.fetchListing(normalized.query).catch(() => null),
     deps.fetchPhotos(normalized.query).catch(() => [] as string[]),
   ]);
-  const draft = flyerDraftFromSources({ address: normalized.query, record, listing, photos });
+  const agent = listing?.agentName
+    ? await deps.fetchAgent(listing.agentName, agentSearchLocation(normalized.query)).catch(() => null)
+    : null;
+  const draft = flyerDraftFromSources({ address: normalized.query, record, listing, photos, agent });
   if (!draft) return { ok: false, error: FLYER_ADDRESS_ERROR, status: 400 };
 
   const found = record !== null || listing !== null || photos.length > 0;
@@ -130,5 +136,6 @@ function defaultFlyerLookupDeps(): FlyerLookupDeps {
       );
     },
     fetchPhotos: async (query) => (realtyKey ? fetchRealtyApiPhotos(query, realtyKey) : []),
+    fetchAgent: async (name, location) => (realtyKey ? fetchRealtyApiAgent({ name, location }, realtyKey) : null),
   };
 }

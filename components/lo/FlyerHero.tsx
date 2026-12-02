@@ -22,7 +22,9 @@ function PersonCard({
   lines,
   phone,
   email,
+  bio = null,
 }: {
+  bio?: string | null;
   role: string;
   name: string;
   photoUrl: string | null;
@@ -45,6 +47,9 @@ function PersonCard({
             {line}
           </Typography>
         ))}
+        {bio ? (
+          <Typography sx={{ fontSize: 13, mt: 0.5, lineHeight: 1.45 }}>{bio}</Typography>
+        ) : null}
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', fontSize: 13, mt: 0.25 }}>
           {phone ? (
             <Box component="a" href={`tel:${phone.replace(/[^0-9+]/g, '')}`} sx={{ color: 'primary.main' }}>
@@ -167,6 +172,7 @@ export function FlyerHero({
                   lines={realtorLines(flyer.realtor)}
                   phone={flyer.realtor.phone}
                   email={flyer.realtor.email}
+                  bio={flyer.realtor.bio}
                 />
               ) : null}
             </Box>
