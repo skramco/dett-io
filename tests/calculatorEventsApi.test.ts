@@ -230,7 +230,7 @@ describe('calculator event logging stays first-party', () => {
   const serviceRole = readFileSync(path.join(root, 'lib/supabase/serviceRole.ts'), 'utf8');
   const hook = readFileSync(path.join(root, 'lib/hooks/useCalculatorUsageLog.ts'), 'utf8');
   const layout = readFileSync(path.join(root, 'components/mui/CalculatorLayout.tsx'), 'utf8');
-  const emailForm = readFileSync(path.join(root, 'components/EmailResultsForm.tsx'), 'utf8');
+  const actionBar = readFileSync(path.join(root, 'components/mui/calculator/ActionBar.tsx'), 'utf8');
   const sendResults = readFileSync(path.join(root, 'app/api/send-results/route.ts'), 'utf8');
 
   it('does not read IP, cookies, the query string, or third-party analytics', () => {
@@ -246,7 +246,7 @@ describe('calculator event logging stays first-party', () => {
     expect(hook).not.toContain('lib/analytics');
     expect(layout).toContain('useCalculatorUsageLog');
     expect(layout).toContain("trackEvent(isEmbed ? 'embed_calculator_used' : 'calculator_used'");
-    expect(emailForm).not.toContain('calculator-events');
+    expect(actionBar).not.toContain('calculator-events');
     expect(sendResults).not.toContain('calculator_events');
     expect(sendResults).not.toContain('bucketCalculatorInputs');
     expect(hook).not.toContain('SUPABASE_SERVICE_ROLE_KEY');

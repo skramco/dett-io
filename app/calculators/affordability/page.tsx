@@ -46,7 +46,6 @@ import {
 import {
   HorizontalBar,
   LazyComparisonBarChart as ComparisonBarChart,
-  CHART_COLORS,
 } from '@/components/mui/calculator/LazyCharts';
 import { calculateAffordability } from '@/lib/calculators';
 import { applyLocationToAffordability } from '@/lib/locations';

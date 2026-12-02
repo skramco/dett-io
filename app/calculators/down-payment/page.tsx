@@ -45,7 +45,6 @@ import {
 import {
   HorizontalBar,
   LazyComparisonBarChart as ComparisonBarChart,
-  CHART_COLORS,
 } from '@/components/mui/calculator/LazyCharts';
 import { calculateDownPayment } from '@/lib/calculators';
 import type { DownPaymentInputs } from '@/lib/calculators/types';

@@ -25,7 +25,6 @@ import {
   Shield,
   CheckCircle,
   ErrorOutline,
-  CreditCard,
 } from '@mui/icons-material';
 import CalculatorLayout from '@/components/mui/CalculatorLayout';
 import {
