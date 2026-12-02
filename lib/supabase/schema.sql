@@ -785,7 +785,7 @@ CREATE TRIGGER lo_billing_copy_status
   EXECUTE FUNCTION lo_billing_copy_status();
 
 -- ENG-612 property-page credits.
--- Positive rows add cents. The property-page row debits 25 cents.
+-- Positive rows add cents. The property-page (flyer) row debits 200 cents.
 -- Rows are kept when a subscription is canceled. They are not refunded.
 -- Card numbers are not stored. stripe_ref is a Checkout Session id or
 -- PaymentIntent id and blocks a second grant for the same Stripe object.
@@ -794,8 +794,10 @@ CREATE TABLE IF NOT EXISTS lo_property_pages (
   profile_id UUID NOT NULL REFERENCES lo_profiles(id) ON DELETE CASCADE,
   published_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
   expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  flyer JSONB,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
-  CONSTRAINT lo_property_pages_lifetime CHECK (expires_at > published_at)
+  CONSTRAINT lo_property_pages_lifetime CHECK (expires_at > published_at),
+  CONSTRAINT lo_property_pages_flyer_object CHECK (flyer IS NULL OR jsonb_typeof(flyer) = 'object')
 );
 
 CREATE INDEX IF NOT EXISTS lo_property_pages_profile_idx
@@ -821,8 +823,8 @@ CREATE INDEX IF NOT EXISTS lo_credit_ledger_profile_idx
   ON lo_credit_ledger (profile_id);
 
 -- Serializes a property-page debit for one officer. Refuses when the
--- balance cannot cover 25 cents. Does not charge a card.
-CREATE OR REPLACE FUNCTION lo_debit_property_page(target_id UUID)
+-- balance cannot cover 200 cents. Does not charge a card.
+CREATE OR REPLACE FUNCTION lo_debit_property_page(target_id UUID, flyer_data JSONB DEFAULT NULL)
 RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -836,14 +838,14 @@ BEGIN
   SELECT COALESCE(SUM(amount_cents), 0) INTO bal
   FROM public.lo_credit_ledger
   WHERE profile_id = target_id;
-  IF bal < 25 THEN
+  IF bal < 200 THEN
     RAISE EXCEPTION 'insufficient credits' USING ERRCODE = 'P0001';
   END IF;
   page_id := uuid_generate_v4();
-  INSERT INTO public.lo_property_pages (id, profile_id, published_at, expires_at)
-  VALUES (page_id, target_id, NOW(), NOW() + INTERVAL '30 days');
+  INSERT INTO public.lo_property_pages (id, profile_id, published_at, expires_at, flyer)
+  VALUES (page_id, target_id, NOW(), NOW() + INTERVAL '45 days', flyer_data);
   INSERT INTO public.lo_credit_ledger (profile_id, amount_cents, reason, property_page_id)
-  VALUES (target_id, -25, 'property_page', page_id);
+  VALUES (target_id, -200, 'property_page', page_id);
   RETURN page_id;
 END;
 $$;
@@ -908,12 +910,31 @@ REVOKE ALL ON TABLE lo_credit_ledger FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE lo_credit_ledger TO authenticated;
 GRANT ALL ON TABLE lo_credit_ledger TO service_role;
 
-REVOKE ALL ON FUNCTION lo_debit_property_page(UUID) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION lo_debit_property_page(UUID) TO service_role;
+REVOKE ALL ON FUNCTION lo_debit_property_page(UUID, JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_debit_property_page(UUID, JSONB) TO service_role;
 REVOKE ALL ON FUNCTION lo_claim_top_up(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_claim_top_up(UUID) TO service_role;
 REVOKE ALL ON FUNCTION lo_release_top_up(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_release_top_up(UUID) TO service_role;
+
+-- Co-branded property flyer lookups. The same statements live in lib/supabase/lo-flyers.sql.
+CREATE TABLE IF NOT EXISTS lo_flyer_lookups (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  profile_id UUID NOT NULL REFERENCES lo_profiles(id) ON DELETE CASCADE,
+  address_key TEXT NOT NULL,
+  draft JSONB NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  CONSTRAINT lo_flyer_lookups_draft_object CHECK (jsonb_typeof(draft) = 'object')
+);
+
+CREATE INDEX IF NOT EXISTS lo_flyer_lookups_address_idx
+  ON lo_flyer_lookups (address_key, created_at DESC);
+CREATE INDEX IF NOT EXISTS lo_flyer_lookups_profile_idx
+  ON lo_flyer_lookups (profile_id, created_at DESC);
+
+ALTER TABLE lo_flyer_lookups ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE lo_flyer_lookups FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE lo_flyer_lookups TO service_role;
 
 -- Send times and failed-attempt counts for loan officer email codes.
 -- The code itself stays in Supabase Auth. This is not an OTP table.
@@ -1198,4 +1219,3 @@ SELECT cron.schedule(
   '0 7 * * *',
   $$DELETE FROM public.calculator_events WHERE event_date < (CURRENT_DATE - INTERVAL '24 months')$$
 );
-

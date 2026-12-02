@@ -874,6 +874,14 @@ export function LoEditor({
                 >
                   <QrCodePanel url={loPageUrl(profile.slug)} fileBase={`dett-${profile.slug}`} />
                 </EditorCard>
+                <EditorCard
+                  title="Property flyers"
+                  sub="Co-branded listing flyers with the agent. Each one opens your calculators prefilled with the home's numbers and has its own QR code."
+                >
+                  <FlowButton kind="secondary" size="sm" href="/lo/flyers">
+                    Make a flyer
+                  </FlowButton>
+                </EditorCard>
               </Box>
             ) : null}
 

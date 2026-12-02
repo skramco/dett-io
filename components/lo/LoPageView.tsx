@@ -2,7 +2,7 @@
 
 import { Box, Button, ThemeProvider, Typography } from '@mui/material';
 import { CssBaseline } from '@mui/material';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { IosShare } from '@mui/icons-material';
 import { DraftPreviewBanner } from '@/components/lo/DraftPreviewBanner';
 import { LoCalculatorWorkspace } from '@/components/lo/LoCalculatorWorkspace';
@@ -48,6 +48,7 @@ export function LoPageView({
   preview = false,
   shared = null,
   editorHint = false,
+  hero = null,
 }: {
   profile: PublicLoProfile;
   picks: readonly LoPickInput[];
@@ -56,6 +57,8 @@ export function LoPageView({
   shared?: { calculatorSlug: string; inputs: ShareInputs } | null;
   /** Loan officer editor preview only. Visitors on /lo/[slug] leave this off. */
   editorHint?: boolean;
+  /** Shown between the profile header and the calculators, e.g. a property flyer. */
+  hero?: ReactNode;
 }) {
   const theme = useMemo(
     () =>
@@ -76,6 +79,7 @@ export function LoPageView({
           {preview ? <DraftPreviewBanner /> : null}
           <LoChrome slug={slug} />
           <ProfileHeader profile={profile} />
+          {hero}
 
           <Box component="main" sx={{ flex: 1 }}>
             <Box sx={{ maxWidth: 1160, mx: 'auto', px: { xs: 2, md: 3 }, pt: { xs: '22px', md: '36px' }, pb: 3 }}>

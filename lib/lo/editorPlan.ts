@@ -14,17 +14,17 @@ export const BASE_YEAR_DOLLARS = 54;
 export const EXTRA_EACH_DOLLARS = 1;
 export const EXTRA_ALL_DOLLARS = 3;
 export const REMOVE_BRAND_DOLLARS = 20;
-export const PAGE_COST_DOLLARS = 0.25;
+export const PAGE_COST_DOLLARS = 2;
 export const OPENING_CREDIT_DOLLARS = 20;
 export const TOP_UP_AT_DOLLARS = 15;
 export const TOP_UP_AMOUNT_DOLLARS = 20;
 
 /** Ledger and PaymentIntent amounts. 100 cents = $1. */
-export const PAGE_COST_CENTS = 25;
+export const PAGE_COST_CENTS = 200;
 export const OPENING_CREDIT_CENTS = 2000;
 export const TOP_UP_THRESHOLD_CENTS = 1500;
 export const TOP_UP_AMOUNT_CENTS = 2000;
-export const PROPERTY_PAGE_LIFE_DAYS = 30;
+export const PROPERTY_PAGE_LIFE_DAYS = 45;
 
 export const BASE_PLAN_INCLUDED = [
   'One LO page at dett.io/lo/your-name',

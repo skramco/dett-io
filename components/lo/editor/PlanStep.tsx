@@ -11,6 +11,7 @@ import {
   EXTRA_EACH_DOLLARS,
   OPENING_CREDIT_DOLLARS,
   PAGE_COST_DOLLARS,
+  PROPERTY_PAGE_LIFE_DAYS,
   REMOVE_BRAND_DOLLARS,
   TOP_UP_AMOUNT_DOLLARS,
   TOP_UP_AT_DOLLARS,
@@ -174,9 +175,9 @@ export function PlanStep({
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.5, borderTop: `1px solid ${editorColors.line}`, alignItems: 'center' }}>
               <Box>
-                <b>Property pages</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${PAGE_COST_DOLLARS.toFixed(2)} each</Box>
+                <b>Property flyers</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${PAGE_COST_DOLLARS.toFixed(2)} each</Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
-                  Paid from credits. Each page lasts 30 days, then redirects to your main page, dett.io/lo/{slug}.
+                  Co-branded with a Realtor, with your calculators prefilled and a QR code. Paid from credits. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days, then redirects to your main page, dett.io/lo/{slug}.
                 </Box>
               </Box>
               <Box sx={{ bgcolor: '#EEF0F4', color: '#434A56', borderRadius: '4px', px: 1.25, py: 0.25, fontSize: 12.5, fontWeight: 700, flex: 'none' }}>
@@ -185,13 +186,13 @@ export function PlanStep({
             </Box>
           </EditorCard>
 
-          <EditorCard title="Credits" sub="A prepaid balance for property pages.">
+          <EditorCard title="Credits" sub="A prepaid balance for property flyers.">
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
               <Box sx={{ bgcolor: editorColors.bg, borderRadius: '10px', p: '12px 14px' }}>
                 <Box sx={{ fontSize: 12.5, color: editorColors.muted, fontWeight: 600 }}>Opening credit purchase</Box>
                 <Box sx={{ fontSize: 26, fontWeight: 800 }}>{planMoney(OPENING_CREDIT_DOLLARS)}</Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>
-                  Required first buy at checkout. Covers {pagesCovered} property pages.
+                  Required first buy at checkout. Covers {pagesCovered} property flyers.
                 </Box>
               </Box>
               <Box sx={{ bgcolor: editorColors.bg, borderRadius: '10px', p: '12px 14px' }}>
@@ -229,7 +230,7 @@ export function PlanStep({
               </Note>
             ) : (
               <Note tone="warn">
-                Auto top-up is off. When your balance can&apos;t cover a $0.25 property page, new pages won&apos;t publish until you add credits. Pages already live stay up until they expire.
+                Auto top-up is off. When your balance can&apos;t cover a ${PAGE_COST_DOLLARS.toFixed(2)} property flyer, new flyers won&apos;t publish until you add credits. Pages already live stay up until they expire.
               </Note>
             )}
           </EditorCard>

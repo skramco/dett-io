@@ -456,6 +456,7 @@ export interface Database {
           profile_id: string
           published_at: string
           expires_at: string
+          flyer: Json | null
           created_at: string
         }
         Insert: {
@@ -463,6 +464,7 @@ export interface Database {
           profile_id: string
           published_at?: string
           expires_at: string
+          flyer?: Json | null
           created_at?: string
         }
         Update: {
@@ -470,6 +472,31 @@ export interface Database {
           profile_id?: string
           published_at?: string
           expires_at?: string
+          flyer?: Json | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      lo_flyer_lookups: {
+        Row: {
+          id: string
+          profile_id: string
+          address_key: string
+          draft: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          profile_id: string
+          address_key: string
+          draft: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string
+          address_key?: string
+          draft?: Json
           created_at?: string
         }
         Relationships: []
@@ -488,6 +515,7 @@ export interface Database {
       lo_debit_property_page: {
         Args: {
           target_id: string
+          flyer_data?: Json | null
         }
         Returns: string
       }

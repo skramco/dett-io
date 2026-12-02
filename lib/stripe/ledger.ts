@@ -5,7 +5,7 @@ import type { ResolvedLoPlan } from '@/lib/lo/editorPlan';
 import { editorPicksFromList, planCalculatorPickWrites } from '@/lib/lo/editor';
 import { propertyPageExpiresAt } from '@/lib/lo/propertyPages';
 import type { LoCalculatorPick } from '@/lib/lo/profile';
-import type { Database } from '@/lib/supabase/types';
+import type { Database, Json } from '@/lib/supabase/types';
 
 type Client = SupabaseClient<Database>;
 
@@ -77,13 +77,18 @@ export async function markTopUpFailed(service: Client, profileId: string): Promi
   if (error) throw new Error('top-up save failed');
 }
 
-export async function debitPropertyPage(service: Client, profileId: string): Promise<string> {
-  const { data, error } = await service.rpc('lo_debit_property_page', { target_id: profileId });
+export async function debitPropertyPage(service: Client, profileId: string, flyer: Json | null = null): Promise<string> {
+  const { data, error } = await service.rpc('lo_debit_property_page', { target_id: profileId, flyer_data: flyer });
   if (error || !data) throw new Error(error?.message ?? 'property page debit failed');
   return data;
 }
 
-export async function insertExemptPropertyPage(service: Client, profileId: string, now: Date): Promise<string> {
+export async function insertExemptPropertyPage(
+  service: Client,
+  profileId: string,
+  now: Date,
+  flyer: Json | null = null,
+): Promise<string> {
   const publishedAt = now.toISOString();
   const { data, error } = await service
     .from('lo_property_pages')
@@ -91,6 +96,7 @@ export async function insertExemptPropertyPage(service: Client, profileId: strin
       profile_id: profileId,
       published_at: publishedAt,
       expires_at: propertyPageExpiresAt(now).toISOString(),
+      flyer,
     })
     .select('id')
     .single();

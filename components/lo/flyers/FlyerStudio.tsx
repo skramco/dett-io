@@ -1,0 +1,498 @@
+'use client';
+
+import { Box, Typography } from '@mui/material';
+import { useRef, useState, type ChangeEvent } from 'react';
+import { QrCodePanel } from '@/components/lo/QrCodePanel';
+import { EditorCard, FieldHelp, FieldLabel, FlowButton, LoLegalLine, Note, editorColors, editorInputSx } from '@/components/lo/editor/ui';
+import { PAGE_COST_CENTS, PAGE_COST_DOLLARS, PROPERTY_PAGE_LIFE_DAYS } from '@/lib/lo/editorPlan';
+import {
+  FLYER_DEFAULT_DOWN_PAYMENT_PERCENT,
+  FLYER_MAX_PHOTOS,
+  FLYER_RESPA_ATTESTATION,
+  sanitizeFlyer,
+  type FlyerData,
+} from '@/lib/lo/flyer';
+import { loPropertyPageUrl } from '@/lib/lo/publicUrls';
+
+export interface FlyerListItem {
+  id: string;
+  address: string;
+  publishedAt: string;
+  expiresAt: string;
+}
+
+type NumberField =
+  | 'listPrice'
+  | 'annualPropertyTax'
+  | 'hoaMonthly'
+  | 'insuranceAnnual'
+  | 'downPaymentPercent'
+  | 'bedrooms'
+  | 'bathrooms'
+  | 'squareFootage'
+  | 'yearBuilt';
+
+interface FormState {
+  address: string;
+  numbers: Record<NumberField, string>;
+  headline: string;
+  photos: string[];
+  listingPhotos: string[];
+  realtor: { name: string; brokerage: string; license: string; phone: string; email: string; photoUrl: string };
+}
+
+const NUMBER_FIELDS: { key: NumberField; label: string; help?: string }[] = [
+  { key: 'listPrice', label: 'List price ($)' },
+  { key: 'annualPropertyTax', label: 'Property tax ($ / year)' },
+  { key: 'hoaMonthly', label: 'HOA ($ / month)' },
+  { key: 'insuranceAnnual', label: 'Homeowners insurance ($ / year)', help: 'Your estimate. Not in listing data.' },
+  { key: 'downPaymentPercent', label: 'Down payment (%)', help: 'Used to prefill your calculators.' },
+  { key: 'bedrooms', label: 'Beds' },
+  { key: 'bathrooms', label: 'Baths' },
+  { key: 'squareFootage', label: 'Square feet' },
+  { key: 'yearBuilt', label: 'Year built' },
+];
+
+function emptyForm(address = ''): FormState {
+  return {
+    address,
+    numbers: {
+      listPrice: '',
+      annualPropertyTax: '',
+      hoaMonthly: '',
+      insuranceAnnual: '',
+      downPaymentPercent: String(FLYER_DEFAULT_DOWN_PAYMENT_PERCENT),
+      bedrooms: '',
+      bathrooms: '',
+      squareFootage: '',
+      yearBuilt: '',
+    },
+    headline: '',
+    photos: [],
+    listingPhotos: [],
+    realtor: { name: '', brokerage: '', license: '', phone: '', email: '', photoUrl: '' },
+  };
+}
+
+function formFromDraft(draft: FlyerData): FormState {
+  const base = emptyForm(draft.address);
+  for (const field of NUMBER_FIELDS) {
+    const value = draft[field.key];
+    if (value !== null) base.numbers[field.key] = String(value);
+  }
+  base.headline = draft.headline ?? '';
+  base.photos = [...draft.photos];
+  base.listingPhotos = draft.photoSource === 'listing' ? [...draft.photos] : [];
+  if (draft.realtor) {
+    base.realtor = {
+      name: draft.realtor.name,
+      brokerage: draft.realtor.brokerage ?? '',
+      license: draft.realtor.license ?? '',
+      phone: draft.realtor.phone ?? '',
+      email: draft.realtor.email ?? '',
+      photoUrl: draft.realtor.photoUrl ?? '',
+    };
+  }
+  return base;
+}
+
+function flyerFromForm(form: FormState): FlyerData | null {
+  const fromListing = form.photos.some((photo) => form.listingPhotos.includes(photo));
+  return sanitizeFlyer({
+    address: form.address,
+    ...form.numbers,
+    headline: form.headline,
+    photos: form.photos,
+    photoSource: fromListing ? 'listing' : 'upload',
+    realtor: form.realtor.name.trim() ? form.realtor : null,
+  });
+}
+
+function formatDate(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(parsed);
+}
+
+async function uploadImage(file: File): Promise<string> {
+  const body = new FormData();
+  body.set('file', file);
+  const response = await fetch('/api/lo/flyers/photos', { method: 'POST', body });
+  const json = (await response.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+  if (!response.ok || !json?.ok || !json.url) throw new Error(json?.error ?? 'That upload did not finish.');
+  return json.url;
+}
+
+export function FlyerStudio({
+  slug,
+  live,
+  canPublish,
+  exempt,
+  creditCents,
+  initialFlyers,
+}: {
+  slug: string;
+  live: boolean;
+  canPublish: boolean;
+  exempt: boolean;
+  creditCents: number;
+  initialFlyers: FlyerListItem[];
+}) {
+  const [lookupAddress, setLookupAddress] = useState('');
+  const [form, setForm] = useState<FormState | null>(null);
+  const [busy, setBusy] = useState<'lookup' | 'upload' | 'publish' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [attested, setAttested] = useState(false);
+  const [flyers, setFlyers] = useState(initialFlyers);
+  const [balance, setBalance] = useState(creditCents);
+  const [openQr, setOpenQr] = useState<string | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const realtorInput = useRef<HTMLInputElement>(null);
+
+  const now = Date.now();
+  const flyer = form ? flyerFromForm(form) : null;
+  const needsAttestation = Boolean(form?.realtor.name.trim());
+
+  async function lookUp() {
+    setError(null);
+    setNotice(null);
+    setBusy('lookup');
+    try {
+      const response = await fetch('/api/lo/flyers/lookup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ address: lookupAddress }),
+      });
+      const json = (await response.json().catch(() => null)) as { ok?: boolean; draft?: FlyerData; error?: string } | null;
+      if (!response.ok || !json?.ok || !json.draft) {
+        setError(json?.error ?? 'That lookup did not finish. Try again, or enter the details by hand.');
+        return;
+      }
+      setForm(formFromDraft(json.draft));
+      setAttested(false);
+      const found = json.draft.listPrice !== null || json.draft.photos.length > 0;
+      setNotice(found ? 'Check every value before you publish. Listing data can be out of date.' : 'We found no listing for that address. Enter the details by hand.');
+    } catch {
+      setError('That lookup did not finish. Try again, or enter the details by hand.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function update(patch: Partial<FormState>) {
+    setForm((current) => (current ? { ...current, ...patch } : current));
+  }
+
+  async function addPhotos(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (!form || files.length === 0) return;
+    setBusy('upload');
+    setError(null);
+    try {
+      const room = FLYER_MAX_PHOTOS - form.photos.length;
+      const urls: string[] = [];
+      for (const file of files.slice(0, Math.max(0, room))) urls.push(await uploadImage(file));
+      setForm((current) => (current ? { ...current, photos: [...current.photos, ...urls].slice(0, FLYER_MAX_PHOTOS) } : current));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'That upload did not finish.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function setRealtorPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!form || !file) return;
+    setBusy('upload');
+    setError(null);
+    try {
+      const url = await uploadImage(file);
+      setForm((current) => (current ? { ...current, realtor: { ...current.realtor, photoUrl: url } } : current));
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'That upload did not finish.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function movePhoto(index: number, toFront: boolean) {
+    if (!form) return;
+    const photos = [...form.photos];
+    const [photo] = photos.splice(index, 1);
+    if (toFront) photos.unshift(photo);
+    update({ photos });
+  }
+
+  async function publish() {
+    if (!flyer) return;
+    setBusy('publish');
+    setError(null);
+    try {
+      const response = await fetch('/api/lo/property-pages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ flyer, respaAttested: attested }),
+      });
+      const json = (await response.json().catch(() => null)) as { ok?: boolean; pageId?: string; error?: string } | null;
+      if (!response.ok || !json?.ok || !json.pageId) {
+        setError(json?.error ?? 'That flyer did not publish. Try again shortly.');
+        return;
+      }
+      const published = new Date();
+      const expires = new Date(published.getTime() + PROPERTY_PAGE_LIFE_DAYS * 24 * 60 * 60 * 1000);
+      setFlyers((current) => [
+        { id: json.pageId!, address: flyer.address, publishedAt: published.toISOString(), expiresAt: expires.toISOString() },
+        ...current,
+      ]);
+      if (!exempt) setBalance((current) => current - PAGE_COST_CENTS);
+      setOpenQr(json.pageId);
+      setForm(null);
+      setLookupAddress('');
+      setNotice('Flyer published. Its QR code and printable version are below.');
+    } catch {
+      setError('That flyer did not publish. Try again shortly.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const publishBlocked = !flyer || !canPublish || !live || (needsAttestation && !attested) || busy !== null;
+
+  return (
+    <Box sx={{ maxWidth: 880, mx: 'auto', px: 2, py: { xs: 3, md: 5 } }}>
+      <Box component="a" href="/lo/edit" sx={{ color: editorColors.blue, fontSize: 14, fontWeight: 600 }}>
+        Back to your page
+      </Box>
+      <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 800, letterSpacing: '-0.02em', mt: 1.5 }}>
+        Property flyers
+      </Typography>
+      <Typography sx={{ color: editorColors.muted, mt: 0.5, mb: 3 }}>
+        Co-branded with the listing agent. Each flyer gets its own link and QR code, and opens your calculators prefilled with this
+        home&apos;s numbers. ${PAGE_COST_DOLLARS.toFixed(2)} each, live {PROPERTY_PAGE_LIFE_DAYS} days, then the link goes to your page.
+        {exempt ? null : ` Credit balance: $${(balance / 100).toFixed(2)}.`}
+      </Typography>
+
+      {!live ? <Note tone="warn">Publish your loan officer page first. Flyers live under it.</Note> : null}
+      {live && !canPublish ? <Note tone="warn">Flyers publish after your subscription is active.</Note> : null}
+      {notice ? <Note tone="ok">{notice}</Note> : null}
+      {error ? (
+        <Box role="alert">
+          <Note tone="warn">{error}</Note>
+        </Box>
+      ) : null}
+
+      <EditorCard title="New flyer" sub="Look up the listing, check the details, add the agent, and publish." sx={{ mt: 2.5 }}>
+        <FieldLabel htmlFor="flyer-lookup">Property address</FieldLabel>
+        <Box
+          component="form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void lookUp();
+          }}
+          sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}
+        >
+          <Box
+            component="input"
+            id="flyer-lookup"
+            value={lookupAddress}
+            placeholder="123 Main St, Austin, TX 78701"
+            onChange={(event: ChangeEvent<HTMLInputElement>) => setLookupAddress(event.target.value)}
+            sx={{ ...editorInputSx, flex: '1 1 280px', width: 'auto' }}
+          />
+          <FlowButton type="submit" disabled={busy !== null || lookupAddress.trim().length < 8}>
+            {busy === 'lookup' ? 'Looking up…' : 'Look up'}
+          </FlowButton>
+          <FlowButton
+            kind="text"
+            type="button"
+            onClick={() => {
+              setForm(emptyForm(lookupAddress));
+              setNotice(null);
+            }}
+          >
+            Enter by hand
+          </FlowButton>
+        </Box>
+        <FieldHelp>Lookups are free. You pay only when you publish.</FieldHelp>
+
+        {form ? (
+          <Box sx={{ mt: 3 }}>
+            <FieldLabel htmlFor="flyer-address">Address shown on the flyer</FieldLabel>
+            <Box component="input" id="flyer-address" value={form.address} onChange={(event: ChangeEvent<HTMLInputElement>) => update({ address: event.target.value })} sx={editorInputSx} />
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 2, mt: 2 }}>
+              {NUMBER_FIELDS.map((field) => (
+                <Box key={field.key}>
+                  <FieldLabel htmlFor={`flyer-${field.key}`}>{field.label}</FieldLabel>
+                  <Box
+                    component="input"
+                    id={`flyer-${field.key}`}
+                    inputMode="decimal"
+                    value={form.numbers[field.key]}
+                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                      update({ numbers: { ...form.numbers, [field.key]: event.target.value } })
+                    }
+                    sx={editorInputSx}
+                  />
+                  {field.help ? <FieldHelp>{field.help}</FieldHelp> : null}
+                </Box>
+              ))}
+            </Box>
+
+            <Box sx={{ mt: 2 }}>
+              <FieldLabel htmlFor="flyer-headline">Headline (optional)</FieldLabel>
+              <Box
+                component="input"
+                id="flyer-headline"
+                maxLength={120}
+                value={form.headline}
+                placeholder="Updated kitchen, walk to the park"
+                onChange={(event: ChangeEvent<HTMLInputElement>) => update({ headline: event.target.value })}
+                sx={editorInputSx}
+              />
+            </Box>
+
+            <Typography component="h3" sx={{ fontWeight: 700, fontSize: 16, mt: 3 }}>
+              Photos
+            </Typography>
+            <FieldHelp>
+              The first photo is the main one. Listing photos come from the listing service; remove any you don&apos;t want, or upload the
+              agent&apos;s own.
+            </FieldHelp>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1.5 }}>
+              {form.photos.map((photo, index) => (
+                <Box key={photo} sx={{ position: 'relative', width: 120 }}>
+                  <Box component="img" src={photo} alt={`Photo ${index + 1}`} sx={{ width: 120, height: 90, objectFit: 'cover', borderRadius: '6px', display: 'block' }} />
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
+                    {index > 0 ? (
+                      <FlowButton kind="text" size="sm" type="button" onClick={() => movePhoto(index, true)} sx={{ px: 0.5, minWidth: 0 }}>
+                        Make main
+                      </FlowButton>
+                    ) : (
+                      <Box sx={{ fontSize: 12, color: editorColors.muted, pt: 0.75 }}>Main</Box>
+                    )}
+                    <FlowButton kind="text" size="sm" type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => movePhoto(index, false)} sx={{ px: 0.5, minWidth: 0 }}>
+                      Remove
+                    </FlowButton>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+            <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(event) => void addPhotos(event)} />
+            <FlowButton
+              kind="secondary"
+              size="sm"
+              type="button"
+              sx={{ mt: 1.5 }}
+              disabled={busy !== null || form.photos.length >= FLYER_MAX_PHOTOS}
+              onClick={() => photoInput.current?.click()}
+            >
+              {busy === 'upload' ? 'Uploading…' : 'Upload photos'}
+            </FlowButton>
+
+            <Typography component="h3" sx={{ fontWeight: 700, fontSize: 16, mt: 3 }}>
+              Listing agent
+            </Typography>
+            <FieldHelp>Shown next to you on the flyer. Leave the name blank for a flyer with only your branding.</FieldHelp>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mt: 1.5 }}>
+              {(
+                [
+                  ['name', 'Name'],
+                  ['brokerage', 'Brokerage'],
+                  ['license', 'License number'],
+                  ['phone', 'Phone'],
+                  ['email', 'Email'],
+                ] as const
+              ).map(([key, label]) => (
+                <Box key={key}>
+                  <FieldLabel htmlFor={`realtor-${key}`}>{label}</FieldLabel>
+                  <Box
+                    component="input"
+                    id={`realtor-${key}`}
+                    value={form.realtor[key]}
+                    onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                      update({ realtor: { ...form.realtor, [key]: event.target.value } })
+                    }
+                    sx={editorInputSx}
+                  />
+                </Box>
+              ))}
+              <Box>
+                <FieldLabel>Agent photo</FieldLabel>
+                <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                  {form.realtor.photoUrl ? (
+                    <Box component="img" src={form.realtor.photoUrl} alt="" sx={{ width: 46, height: 46, borderRadius: '50%', objectFit: 'cover' }} />
+                  ) : null}
+                  <input ref={realtorInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => void setRealtorPhoto(event)} />
+                  <FlowButton kind="secondary" size="sm" type="button" disabled={busy !== null} onClick={() => realtorInput.current?.click()}>
+                    {form.realtor.photoUrl ? 'Replace' : 'Upload'}
+                  </FlowButton>
+                </Box>
+              </Box>
+            </Box>
+
+            {needsAttestation ? (
+              <Box component="label" sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start', mt: 3, fontSize: 14 }}>
+                <input type="checkbox" checked={attested} onChange={(event) => setAttested(event.target.checked)} style={{ marginTop: 3 }} />
+                <span>{FLYER_RESPA_ATTESTATION}</span>
+              </Box>
+            ) : null}
+
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', mt: 3 }}>
+              <FlowButton type="button" disabled={publishBlocked} onClick={() => void publish()}>
+                {busy === 'publish' ? 'Publishing…' : exempt ? 'Publish flyer' : `Publish for $${PAGE_COST_DOLLARS.toFixed(2)}`}
+              </FlowButton>
+              <FlowButton kind="text" type="button" onClick={() => setForm(null)}>
+                Cancel
+              </FlowButton>
+              {!flyer ? <FieldHelp>Add a full address to publish.</FieldHelp> : null}
+            </Box>
+          </Box>
+        ) : null}
+      </EditorCard>
+
+      <EditorCard title="Your flyers" sub={flyers.length ? undefined : 'Flyers you publish show up here with their QR codes.'}>
+        {flyers.map((item) => {
+          const expired = Date.parse(item.expiresAt) <= now;
+          const url = loPropertyPageUrl(slug, item.id);
+          return (
+            <Box key={item.id} sx={{ py: 1.75, borderTop: `1px solid ${editorColors.line}`, '&:first-of-type': { borderTop: 0, pt: 0 } }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography sx={{ fontWeight: 700 }}>{item.address}</Typography>
+                  <Typography sx={{ fontSize: 13, color: expired ? editorColors.bad : editorColors.muted }}>
+                    {expired
+                      ? `Expired ${formatDate(item.expiresAt)}. The link now opens your page.`
+                      : `Live through ${formatDate(item.expiresAt)}`}
+                  </Typography>
+                </Box>
+                {expired ? null : (
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    <FlowButton kind="secondary" size="sm" href={`/lo/${slug}/p/${item.id}`} target="_blank" rel="noopener">
+                      Open
+                    </FlowButton>
+                    <FlowButton kind="secondary" size="sm" href={`/lo/${slug}/p/${item.id}/print`} target="_blank" rel="noopener">
+                      Print
+                    </FlowButton>
+                    <FlowButton kind="text" size="sm" type="button" onClick={() => setOpenQr(openQr === item.id ? null : item.id)}>
+                      {openQr === item.id ? 'Hide QR' : 'QR code'}
+                    </FlowButton>
+                  </Box>
+                )}
+              </Box>
+              {openQr === item.id && !expired ? (
+                <Box sx={{ mt: 1.5 }}>
+                  <QrCodePanel url={url} fileBase={`dett-${slug}-flyer-${item.id.slice(0, 8)}`} caption={url} />
+                </Box>
+              ) : null}
+            </Box>
+          );
+        })}
+      </EditorCard>
+      <LoLegalLine />
+    </Box>
+  );
+}
