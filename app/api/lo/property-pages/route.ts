@@ -39,6 +39,9 @@ export async function POST(request: Request) {
   if (!flyer) {
     return NextResponse.json({ ok: false, error: 'Add the property address before publishing.' }, { status: 400 });
   }
+  if (flyer.listPrice === null) {
+    return NextResponse.json({ ok: false, error: 'Add the list price. The flyer calculators start from it.' }, { status: 400 });
+  }
   if (flyer.realtor && record.respaAttested !== true) {
     return NextResponse.json(
       { ok: false, error: 'Confirm the co-marketing statement to publish a co-branded flyer.' },

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { FlyerHero } from '@/components/lo/FlyerHero';
 import { LoPageView } from '@/components/lo/LoPageView';
+import { FlyerLivePage } from '@/components/lo/flyer/FlyerLivePage';
 import { flyerCalculatorInputs } from '@/lib/lo/flyer';
 import { flyerThroughDate, loadFlyerPage } from '@/lib/lo/loadFlyerPage';
 import { propertyPageRedirectPath } from '@/lib/lo/propertyPages';
@@ -24,9 +25,9 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
 }
 
 /**
- * A co-branded property flyer. The listing sits above the officer's own
- * calculators, which open prefilled with the listing numbers. After 45 days
- * the link redirects to the officer page.
+ * A co-branded property flyer in the officer's brand color and logo. The
+ * buyer runs their own numbers on the listing price, then prints or emails
+ * them. After 45 days the link redirects to the officer page.
  */
 export default async function PropertyFlyerPage({ params }: PageParams) {
   const { slug, pageId } = await params;
@@ -35,6 +36,20 @@ export default async function PropertyFlyerPage({ params }: PageParams) {
   if (model.kind === 'not-found') notFound();
 
   const flyer = model.flyer;
+  if (flyer && flyer.listPrice !== null && flyer.listPrice > 0) {
+    return (
+      <FlyerLivePage
+        flyer={flyer}
+        price={flyer.listPrice}
+        profile={model.profile}
+        picks={model.picks}
+        slug={slug}
+        pageId={model.pageId}
+      />
+    );
+  }
+
+  // Flyers published before list prices were required keep the older layout.
   return (
     <LoPageView
       profile={model.profile}
