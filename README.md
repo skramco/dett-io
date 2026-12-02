@@ -16,7 +16,7 @@ Sister site to [Clozable](https://clozable.com). Both are [Knowe LLC](https://kn
 ## 🚀 Tech Stack
 
 - **Frontend**: Next.js 16 (App Router), React 19, TypeScript
-- **Styling**: Tailwind CSS 4
+- **Styling**: MUI (Material UI) with Emotion
 - **Charts**: Recharts
 - **Icons**: Lucide React
 - **Backend**: Supabase (Postgres + Auth)

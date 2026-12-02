@@ -65,7 +65,6 @@ export function calculateDTI(inputs: DTIInputs): CalculatorResult {
   const backEndRating = getDTIRating(backEndDisplay);
 
   // Max mortgage payment at different DTI thresholds
-  const maxAt28 = monthlyGrossIncome * 0.28 - nonHousingDebts;
   const maxAt36 = monthlyGrossIncome * 0.36 - nonHousingDebts;
   const maxAt43 = monthlyGrossIncome * 0.43 - nonHousingDebts;
   const maxAt50 = monthlyGrossIncome * 0.50 - nonHousingDebts;

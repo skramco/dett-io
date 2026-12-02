@@ -17,16 +17,12 @@ import {
   Typography,
   Stack,
   Divider,
-  Chip,
   Alert,
 } from '@mui/material';
 import {
   Home,
   AccountBalance,
-  TrendingUp,
   Savings,
-  Warning,
-  Info,
   Place,
 } from '@mui/icons-material';
 import CalculatorLayout from '@/components/mui/CalculatorLayout';
@@ -36,12 +32,10 @@ import {
   PercentageInput,
   SelectInput,
   SliderInput,
-  InputHint,
 } from '@/components/mui/calculator/InputPanel';
 import {
   HeroMetric,
   MetricCard,
-  BreakdownRow,
   InsightCallout,
   ResultsSection,
   EmptyResultsState,
@@ -49,7 +43,6 @@ import {
 import {
   LazyDonutChart as DonutChart,
   LazyAmortizationChart as AmortizationChart,
-  LazyComparisonBarChart as ComparisonBarChart,
   ChartLegend,
   HorizontalBar,
   CHART_COLORS,
@@ -91,7 +84,6 @@ export default function MortgageCostCalculator() {
     const data = [];
     const monthlyRate = inputs.interestRate / 100 / 12;
     const numberOfPayments = inputs.loanTerm * 12;
-    let balance = loanAmount;
     const monthlyPI = result.details.principalAndInterest as number;
     
     for (let year = 0; year <= inputs.loanTerm; year += 5) {
@@ -143,15 +135,6 @@ export default function MortgageCostCalculator() {
       percentage: ((item.value as number) / total) * 100,
     }));
   }, [result]);
-
-  // Principal vs Interest over loan lifetime
-  const principalVsInterestData = useMemo(() => {
-    if (!result) return [];
-    return [
-      { name: 'Principal', current: loanAmount, new: 0 },
-      { name: 'Interest', current: result.details.totalInterest as number, new: 0 },
-    ];
-  }, [result, loanAmount]);
 
   // Annual cost breakdown
   const annualCostData = useMemo(() => {

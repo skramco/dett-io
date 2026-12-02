@@ -16,17 +16,13 @@ import {
   Paper,
   Typography,
   Stack,
-  Divider,
   Alert,
   LinearProgress,
 } from '@mui/material';
 import {
   Shield,
   AccountBalance,
-  TrendingDown,
-  AttachMoney,
   CheckCircle,
-  Warning,
 } from '@mui/icons-material';
 import CalculatorLayout from '@/components/mui/CalculatorLayout';
 import {
@@ -34,7 +30,6 @@ import {
   CurrencyInput,
   PercentageInput,
   SelectInput,
-  NumberInput,
   SliderInput,
 } from '@/components/mui/calculator/InputPanel';
 import {
@@ -46,7 +41,6 @@ import {
   EmptyResultsState,
 } from '@/components/mui/calculator/ResultsPanel';
 import {
-  HorizontalBar,
   CHART_COLORS,
 } from '@/components/mui/calculator/LazyCharts';
 import { calculatePMI } from '@/lib/calculators';

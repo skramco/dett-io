@@ -12,16 +12,11 @@ import {
   Paper,
   Typography,
   Stack,
-  Divider,
-  Alert,
   LinearProgress,
 } from '@mui/material';
 import {
   AccountBalance,
-  DirectionsCar,
-  School,
   CreditCard,
-  ChildCare,
   Home,
   CheckCircle,
   Warning,

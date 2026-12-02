@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
-import { getComparison, getAllComparisonSlugs, comparisons } from '@/lib/comparisons/comparisonData';
+import { getComparison, getAllComparisonSlugs } from '@/lib/comparisons/comparisonData';
 import ComparisonLayout from '@/components/mui/ComparisonLayout';
 
 interface PageProps {
