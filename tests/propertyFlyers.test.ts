@@ -1,0 +1,263 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { PAGE_COST_CENTS, PROPERTY_PAGE_LIFE_DAYS } from '../lib/lo/editorPlan';
+import {
+  FLYER_MAX_PHOTOS,
+  flyerCalculatorInputs,
+  flyerDraftFromSources,
+  flyerFactLine,
+  sanitizeFlyer,
+  type FlyerData,
+} from '../lib/lo/flyer';
+import { FLYER_LOOKUPS_PER_DAY, lookupFlyerDraft, type FlyerLookupDeps } from '../lib/lo/flyerLookup';
+import { extractRealtyApiPhotos } from '../lib/realtyapi/photos';
+import { buildSaleListingUrl, latestPropertyTax, parseRentCastRecord, parseRentCastSaleListing } from '../lib/rentcast/listing';
+
+const root = path.join(__dirname, '..');
+
+function flyer(overrides: Partial<FlyerData> = {}): FlyerData {
+  const base = sanitizeFlyer({ address: '123 Main St, Austin, TX, 78701' });
+  if (!base) throw new Error('fixture');
+  return { ...base, ...overrides };
+}
+
+describe('flyer pricing and life', () => {
+  it('costs $2 and lives 45 days in code and SQL', () => {
+    expect(PAGE_COST_CENTS).toBe(200);
+    expect(PROPERTY_PAGE_LIFE_DAYS).toBe(45);
+    for (const file of ['lib/supabase/lo-flyers.sql', 'lib/supabase/lo-billing.sql', 'lib/supabase/schema.sql']) {
+      const sql = readFileSync(path.join(root, file), 'utf8');
+      expect(sql).toContain("INTERVAL '45 days', flyer_data");
+      expect(sql).toContain('IF bal < 200 THEN');
+      expect(sql).toContain("VALUES (target_id, -200, 'property_page', page_id)");
+      expect(sql).not.toContain("INTERVAL '30 days');\n  INSERT INTO public.lo_credit_ledger");
+    }
+    const migration = readFileSync(path.join(root, 'lib/supabase/lo-flyers.sql'), 'utf8');
+    expect(migration).toContain('DROP FUNCTION IF EXISTS lo_debit_property_page(UUID);');
+    expect(migration).toContain('REVOKE ALL ON TABLE lo_flyer_lookups FROM PUBLIC, anon, authenticated');
+  });
+});
+
+describe('sanitizeFlyer', () => {
+  it('needs an address and drops unsafe values', () => {
+    expect(sanitizeFlyer({ address: '' })).toBeNull();
+    expect(sanitizeFlyer(null)).toBeNull();
+    const clean = sanitizeFlyer({
+      address: '  9 Elm Rd, Austin, TX 78701 ',
+      listPrice: '$450,000',
+      annualPropertyTax: -5,
+      hoaMonthly: '125',
+      downPaymentPercent: 150,
+      photos: ['https://img.example.com/a.jpg', 'javascript:alert(1)', 'http://x.com/b.jpg', 'https://img.example.com/a.jpg'],
+      photoSource: 'listing',
+      realtor: { name: 'Pat Agent', email: 'not-an-email', phone: '512-555-0100', photoUrl: 'data:image/png;base64,AA' },
+    });
+    expect(clean).toMatchObject({
+      address: '9 Elm Rd, Austin, TX 78701',
+      listPrice: 450000,
+      annualPropertyTax: null,
+      hoaMonthly: 125,
+      downPaymentPercent: null,
+      photos: ['https://img.example.com/a.jpg'],
+      photoSource: 'listing',
+      realtor: { name: 'Pat Agent', email: null, phone: '512-555-0100', photoUrl: null },
+    });
+  });
+
+  it('caps photos and clears the source when there are none', () => {
+    const many = Array.from({ length: 20 }, (_, index) => `https://img.example.com/${index}.jpg`);
+    expect(sanitizeFlyer({ address: '1 A St, B, TX 78701', photos: many })?.photos).toHaveLength(FLYER_MAX_PHOTOS);
+    expect(sanitizeFlyer({ address: '1 A St, B, TX 78701', photoSource: 'listing' })?.photoSource).toBeNull();
+    expect(sanitizeFlyer({ address: '1 A St, B, TX 78701', realtor: { name: '  ' } })?.realtor).toBeNull();
+  });
+});
+
+describe('flyerCalculatorInputs', () => {
+  it('maps listing numbers onto calculator keys in their units', () => {
+    const inputs = flyerCalculatorInputs(
+      flyer({ listPrice: 500000, annualPropertyTax: 6000, hoaMonthly: 85.5, insuranceAnnual: 2100, downPaymentPercent: 10 }),
+    );
+    expect(inputs).toEqual({
+      homePrice: 500000,
+      homeValue: 500000,
+      downPaymentPercent: 10,
+      downPayment: 50000,
+      loanAmount: 450000,
+      propertyTax: 6000,
+      propertyTaxAnnual: 6000,
+      propertyTaxRate: 1.2,
+      homeInsurance: 2100,
+      homeInsuranceAnnual: 2100,
+      hoaFees: 85.5,
+    });
+  });
+
+  it('defaults to 20% down and leaves out what is unknown', () => {
+    expect(flyerCalculatorInputs(flyer({ listPrice: 400000 }))).toEqual({
+      homePrice: 400000,
+      homeValue: 400000,
+      downPaymentPercent: 20,
+      downPayment: 80000,
+      loanAmount: 320000,
+    });
+    expect(flyerCalculatorInputs(flyer())).toEqual({});
+  });
+
+  it('uses keys the LO calculators actually read', () => {
+    const keys = Object.keys(
+      flyerCalculatorInputs(flyer({ listPrice: 1, annualPropertyTax: 1, hoaMonthly: 1, insuranceAnnual: 1 })),
+    );
+    const sources = ['affordability', 'down-payment', 'dti', 'fha', 'va', 'loan-timeline', 'pmi', 'rent-vs-buy', 'cash-out-refi']
+      .map((slug) => readFileSync(path.join(root, `app/calculators/${slug}/page.tsx`), 'utf8'))
+      .join('\n');
+    for (const key of keys) expect(sources).toMatch(new RegExp(`\\b${key}:`));
+  });
+
+  it('prints a short fact line', () => {
+    expect(flyerFactLine(flyer({ bedrooms: 3, bathrooms: 2.5, squareFootage: 1820, yearBuilt: 1998 }))).toEqual([
+      '3 bd',
+      '2.5 ba',
+      '1,820 sq ft',
+      'Built 1998',
+    ]);
+    expect(flyerFactLine(flyer({ bedrooms: 0 }))).toEqual(['Studio']);
+  });
+});
+
+describe('RentCast flyer parsers', () => {
+  it('reads the latest property tax year', () => {
+    expect(latestPropertyTax({ '2022': { year: 2022, total: 5000 }, '2023': { year: 2023, total: 5400.456 } })).toBe(5400.46);
+    expect(latestPropertyTax(null)).toBeNull();
+  });
+
+  it('parses a property record and an active sale listing', () => {
+    expect(
+      parseRentCastRecord([{ bedrooms: 3, bathrooms: 2, squareFootage: 1500, yearBuilt: 2001, hoa: { fee: 50 }, propertyTaxes: { '2024': { year: 2024, total: 4800 } } }]),
+    ).toEqual({ bedrooms: 3, bathrooms: 2, squareFootage: 1500, yearBuilt: 2001, hoaMonthly: 50, annualPropertyTax: 4800 });
+    expect(parseRentCastRecord([])).toBeNull();
+
+    const listing = parseRentCastSaleListing([
+      { status: 'Inactive', price: 1 },
+      { status: 'Active', price: 425000, hoa: { fee: 120 }, listingAgent: { name: 'Pat Agent', phone: '5125550100', email: 'pat@example.com' }, listingOffice: { name: 'Hill Realty' } },
+    ]);
+    expect(listing).toEqual({
+      listPrice: 425000,
+      hoaMonthly: 120,
+      status: 'Active',
+      agentName: 'Pat Agent',
+      agentPhone: '5125550100',
+      agentEmail: 'pat@example.com',
+      officeName: 'Hill Realty',
+    });
+    expect(buildSaleListingUrl('1 A St, Austin, TX, 78701')).toBe(
+      'https://api.rentcast.io/v1/listings/sale?address=1+A+St%2C+Austin%2C+TX%2C+78701&limit=5',
+    );
+  });
+});
+
+describe('RealtyAPI photo extraction', () => {
+  it('collects listing photos and skips agent and office images', () => {
+    const body = {
+      data: {
+        primary_photo: { href: 'http://ap.rdcpix.com/abc-m123456s.jpg' },
+        photos: [{ href: 'https://ap.rdcpix.com/def-m222s.jpg' }, { href: 'https://ap.rdcpix.com/abc-m123456s.jpg' }],
+        advertisers: [{ photo: { href: 'https://ap.rdcpix.com/agent-m9s.jpg' } }],
+        branding: [{ photo: 'https://ap.rdcpix.com/logo.jpg' }],
+        href: 'https://www.realtor.com/realestateandhomes-detail/1-A-St',
+      },
+    };
+    expect(extractRealtyApiPhotos(body)).toEqual([
+      'https://ap.rdcpix.com/abc-m123456od-w1024_h768.jpg',
+      'https://ap.rdcpix.com/def-m222od-w1024_h768.jpg',
+    ]);
+    expect(extractRealtyApiPhotos({ photos: Array.from({ length: 30 }, (_, i) => `https://x.com/photos/${i}.jpg`) })).toHaveLength(12);
+    expect(extractRealtyApiPhotos(null)).toEqual([]);
+  });
+});
+
+describe('lookupFlyerDraft', () => {
+  function deps(overrides: Partial<FlyerLookupDeps> = {}): FlyerLookupDeps & { saved: number; fetched: number } {
+    const state = { saved: 0, fetched: 0 };
+    return Object.assign(state, {
+      now: () => new Date('2026-12-02T00:00:00.000Z'),
+      readCached: async () => null,
+      countRecent: async () => 0,
+      save: async () => {
+        state.saved += 1;
+      },
+      fetchRecord: async () => {
+        state.fetched += 1;
+        return { bedrooms: 3, bathrooms: 2, squareFootage: 1500, yearBuilt: 2001, hoaMonthly: null, annualPropertyTax: 4800 };
+      },
+      fetchListing: async () => ({
+        listPrice: 425000,
+        hoaMonthly: 40,
+        status: 'Active',
+        agentName: 'Pat Agent',
+        agentPhone: null,
+        agentEmail: null,
+        officeName: 'Hill Realty',
+      }),
+      fetchPhotos: async () => ['https://img.example.com/1.jpg'],
+      ...overrides,
+    });
+  }
+
+  it('rejects an address it cannot normalize', async () => {
+    const result = await lookupFlyerDraft({ profileId: 'p', address: 'nowhere' }, deps());
+    expect(result).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it('builds a draft with the listing agent and saves it', async () => {
+    const d = deps();
+    const result = await lookupFlyerDraft({ profileId: 'p', address: '1 A St, Austin, TX 78701' }, d);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.draft).toMatchObject({
+      listPrice: 425000,
+      annualPropertyTax: 4800,
+      hoaMonthly: 40,
+      downPaymentPercent: 20,
+      photos: ['https://img.example.com/1.jpg'],
+      photoSource: 'listing',
+      realtor: { name: 'Pat Agent', brokerage: 'Hill Realty' },
+    });
+    expect(d.saved).toBe(1);
+  });
+
+  it('serves the cache without spending a request and enforces the daily cap', async () => {
+    const cached = flyer({ listPrice: 1 });
+    const hit = deps({ readCached: async () => cached, countRecent: async () => 999 });
+    expect(await lookupFlyerDraft({ profileId: 'p', address: '1 A St, Austin, TX 78701' }, hit)).toEqual({
+      ok: true,
+      draft: cached,
+      cached: true,
+    });
+    expect(hit.fetched).toBe(0);
+
+    const capped = deps({ countRecent: async () => FLYER_LOOKUPS_PER_DAY });
+    expect(await lookupFlyerDraft({ profileId: 'p', address: '1 A St, Austin, TX 78701' }, capped)).toMatchObject({
+      ok: false,
+      status: 429,
+    });
+    expect(capped.fetched).toBe(0);
+  });
+
+  it('does not cache an empty result', async () => {
+    const d = deps({ fetchRecord: async () => null, fetchListing: async () => null, fetchPhotos: async () => [] });
+    const result = await lookupFlyerDraft({ profileId: 'p', address: '1 A St, Austin, TX 78701' }, d);
+    expect(result.ok).toBe(true);
+    expect(d.saved).toBe(0);
+  });
+
+  it('prefers listing HOA over the record and leaves photos empty when none come back', () => {
+    const draft = flyerDraftFromSources({
+      address: '1 A St, Austin, TX, 78701',
+      record: { bedrooms: null, bathrooms: null, squareFootage: null, yearBuilt: null, hoaMonthly: 99, annualPropertyTax: null },
+      listing: null,
+      photos: [],
+    });
+    expect(draft).toMatchObject({ hoaMonthly: 99, photos: [], photoSource: null, realtor: null });
+  });
+});

@@ -5,7 +5,7 @@ import { TECHNOLOGY_LINE } from '../lib/lo/compliance';
 import { creditNeedsFollowUpTopUp, creditPublishDecision } from '../lib/lo/credits';
 import { resolveLoPlan } from '../lib/lo/editorPlan';
 import { picksForResolvedPlan, showPoweredBy, trimCalculatorPicks } from '../lib/lo/entitlements';
-import { propertyPageAccess, propertyPageMarkup, PROPERTY_PAGE_REDIRECT_STATUS } from '../lib/lo/propertyPages';
+import { propertyPageAccess, propertyPageExpiresAt, propertyPageRedirectPath } from '../lib/lo/propertyPages';
 import { publishPropertyPage } from '../lib/lo/publishPropertyPage';
 import type { LoCalculatorPick } from '../lib/lo/profile';
 
@@ -47,9 +47,9 @@ describe('property-page credits', () => {
   it('tops up below $15, debits when covered, and blocks a failed charge', () => {
     expect(creditPublishDecision({ balanceCents: 1499, autoTopUp: true })).toBe('top_up');
     expect(creditPublishDecision({ balanceCents: 1500, autoTopUp: true })).toBe('debit');
-    expect(creditPublishDecision({ balanceCents: 24, autoTopUp: false })).toBe('insufficient');
-    expect(creditPublishDecision({ balanceCents: 25, autoTopUp: false })).toBe('debit');
-    expect(creditNeedsFollowUpTopUp(1475, true)).toBe(true);
+    expect(creditPublishDecision({ balanceCents: 199, autoTopUp: false })).toBe('insufficient');
+    expect(creditPublishDecision({ balanceCents: 200, autoTopUp: false })).toBe('debit');
+    expect(creditNeedsFollowUpTopUp(1300, true)).toBe(true);
     expect(creditNeedsFollowUpTopUp(1500, true)).toBe(false);
   });
 
@@ -118,25 +118,20 @@ describe('property-page credits', () => {
 });
 
 describe('property page expiry', () => {
-  it('uses a 302 to the officer page and keeps the not-a-lender line', () => {
+  it('lives 45 days, then redirects to the officer page, and keeps the not-a-lender line', () => {
     const now = new Date('2026-11-30T00:00:00.000Z');
+    expect(propertyPageExpiresAt(now).toISOString()).toBe('2027-01-14T00:00:00.000Z');
     expect(propertyPageAccess({ expiresAt: '2026-11-29T00:00:00.000Z', now })).toBe('expired');
     expect(propertyPageAccess({ expiresAt: '2026-12-30T00:00:00.000Z', now })).toBe('live');
-    expect(PROPERTY_PAGE_REDIRECT_STATUS).toBe(302);
-    const route = readFileSync(path.join(root, 'app/lo/[slug]/p/[pageId]/route.ts'), 'utf8');
-    expect(route).toContain('PROPERTY_PAGE_REDIRECT_STATUS');
-    expect(route).toContain('NextResponse.redirect');
-    const hidden = propertyPageMarkup({
-      slug: 'casey-rivera',
-      fullName: 'Casey <Rivera>',
-      throughDate: '2026-12-30',
-      showPoweredBy: false,
-    });
-    expect(hidden).toContain(TECHNOLOGY_LINE);
-    expect(hidden).toContain('Casey &lt;Rivera&gt;');
-    expect(hidden).not.toContain('<p>Powered by Dett.io</p>');
-    expect(hidden.toLowerCase()).not.toContain('guaranteed');
-    expect(hidden.toLowerCase()).not.toContain('will close');
+    expect(propertyPageRedirectPath('casey-rivera')).toBe('/lo/casey-rivera');
+    for (const file of ['app/lo/[slug]/p/[pageId]/page.tsx', 'app/lo/[slug]/p/[pageId]/print/page.tsx']) {
+      const source = readFileSync(path.join(root, file), 'utf8');
+      expect(source).toContain("model.kind === 'expired') redirect(propertyPageRedirectPath(slug))");
+    }
+    const print = readFileSync(path.join(root, 'app/lo/[slug]/p/[pageId]/print/page.tsx'), 'utf8');
+    expect(print).toContain('TECHNOLOGY_LINE');
+    expect(print).toContain('NOT_A_COMMITMENT_LINE');
+    expect(TECHNOLOGY_LINE).toContain('not a lender');
     expect(showPoweredBy({ billingExempt: true, hidePoweredBy: true })).toBe(true);
     expect(showPoweredBy({ billingExempt: false, hidePoweredBy: true })).toBe(false);
   });

@@ -1,0 +1,251 @@
+import { cleanSingleLine, type ShareInputs } from '@/lib/lo/share';
+
+/**
+ * A co-branded property flyer: one address, the listing numbers that prefill
+ * the officer's calculators, listing photos, and the Realtor shown next to the
+ * loan officer. Stored as JSON on lo_property_pages.flyer.
+ */
+export interface FlyerRealtor {
+  name: string;
+  brokerage: string | null;
+  phone: string | null;
+  email: string | null;
+  license: string | null;
+  photoUrl: string | null;
+}
+
+export interface FlyerData {
+  address: string;
+  listPrice: number | null;
+  annualPropertyTax: number | null;
+  hoaMonthly: number | null;
+  insuranceAnnual: number | null;
+  downPaymentPercent: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  squareFootage: number | null;
+  yearBuilt: number | null;
+  headline: string | null;
+  photos: string[];
+  realtor: FlyerRealtor | null;
+  /** Where the photos came from, for attribution on the page. */
+  photoSource: 'listing' | 'upload' | null;
+}
+
+export const FLYER_MAX_PHOTOS = 12;
+export const FLYER_DEFAULT_DOWN_PAYMENT_PERCENT = 20;
+
+/** RESPA Section 8 co-marketing confirmation the officer checks before publishing. */
+export const FLYER_RESPA_ATTESTATION =
+  'I confirm this co-branded flyer follows RESPA Section 8. The Realtor is not getting free advertising in exchange for referrals, and any shared marketing cost is split in proportion to each party’s use.';
+
+export const FLYER_DATA_DISCLAIMER =
+  'Listing details come from third-party sources and the loan officer. They are not verified and may change. Payment figures are estimates for illustration, not a loan offer or a commitment to lend.';
+
+const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+const PHONE = /^[0-9+().\-\s]{7,24}$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function asNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value.replace(/[$,\s]/g, ''));
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+function amount(value: unknown, max: number): number | null {
+  const parsed = asNumber(value);
+  if (parsed === null || parsed <= 0 || parsed > max) return null;
+  return Math.round(parsed * 100) / 100;
+}
+
+function whole(value: unknown, min: number, max: number): number | null {
+  const parsed = asNumber(value);
+  if (parsed === null || parsed < min || parsed > max) return null;
+  return Math.round(parsed);
+}
+
+function text(value: unknown, max: number): string | null {
+  if (typeof value !== 'string') return null;
+  const cleaned = cleanSingleLine(value, max);
+  return cleaned || null;
+}
+
+/** https only, no credentials, no data or javascript URLs. */
+export function safeImageUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (trimmed.length > 1000) return null;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeRealtor(value: unknown): FlyerRealtor | null {
+  if (!isRecord(value)) return null;
+  const name = text(value.name, 80);
+  if (!name) return null;
+  const email = text(value.email, 120);
+  const phone = text(value.phone, 24);
+  return {
+    name,
+    brokerage: text(value.brokerage, 120),
+    phone: phone && PHONE.test(phone) ? phone : null,
+    email: email && EMAIL.test(email) ? email : null,
+    license: text(value.license, 40),
+    photoUrl: safeImageUrl(value.photoUrl),
+  };
+}
+
+/** Accepts browser or stored input. Returns null when there is no usable address. */
+export function sanitizeFlyer(value: unknown): FlyerData | null {
+  if (!isRecord(value)) return null;
+  const address = text(value.address, 160);
+  if (!address || address.length < 5) return null;
+
+  const photos: string[] = [];
+  if (Array.isArray(value.photos)) {
+    for (const raw of value.photos) {
+      const url = safeImageUrl(raw);
+      if (url && !photos.includes(url)) photos.push(url);
+      if (photos.length >= FLYER_MAX_PHOTOS) break;
+    }
+  }
+
+  const down = asNumber(value.downPaymentPercent);
+  const photoSource = value.photoSource === 'listing' || value.photoSource === 'upload' ? value.photoSource : null;
+
+  return {
+    address,
+    listPrice: amount(value.listPrice, 1_000_000_000),
+    annualPropertyTax: amount(value.annualPropertyTax, 10_000_000),
+    hoaMonthly: amount(value.hoaMonthly, 100_000),
+    insuranceAnnual: amount(value.insuranceAnnual, 1_000_000),
+    downPaymentPercent: down !== null && down >= 0 && down <= 100 ? Math.round(down * 100) / 100 : null,
+    bedrooms: whole(value.bedrooms, 0, 50),
+    bathrooms: amount(value.bathrooms, 50),
+    squareFootage: amount(value.squareFootage, 5_000_000),
+    yearBuilt: whole(value.yearBuilt, 1700, 2100),
+    headline: text(value.headline, 120),
+    photos,
+    realtor: sanitizeRealtor(value.realtor),
+    photoSource: photos.length > 0 ? photoSource : null,
+  };
+}
+
+export function flyerToJson(flyer: FlyerData): { [key: string]: unknown } {
+  return { ...flyer, realtor: flyer.realtor ? { ...flyer.realtor } : null, photos: [...flyer.photos] };
+}
+
+function round(value: number, places = 0): number {
+  const factor = 10 ** places;
+  return Math.round(value * factor) / factor;
+}
+
+/**
+ * Calculator prefill. Each calculator keeps only the keys it knows, so one
+ * map serves all of them. Units follow the calculators: propertyTax and
+ * homeInsurance are annual dollars, propertyTaxRate is a percent of price,
+ * and hoaFees is monthly.
+ */
+export function flyerCalculatorInputs(flyer: FlyerData): ShareInputs {
+  const inputs: ShareInputs = {};
+  const price = flyer.listPrice;
+  if (price !== null) {
+    inputs.homePrice = round(price);
+    inputs.homeValue = round(price);
+    const percent = flyer.downPaymentPercent ?? FLYER_DEFAULT_DOWN_PAYMENT_PERCENT;
+    const down = round((price * percent) / 100);
+    inputs.downPaymentPercent = percent;
+    inputs.downPayment = down;
+    inputs.loanAmount = round(price - down);
+  }
+  if (flyer.annualPropertyTax !== null) {
+    const tax = round(flyer.annualPropertyTax);
+    inputs.propertyTax = tax;
+    inputs.propertyTaxAnnual = tax;
+    if (price !== null && price > 0) inputs.propertyTaxRate = round((flyer.annualPropertyTax / price) * 100, 2);
+  }
+  if (flyer.insuranceAnnual !== null) {
+    const insurance = round(flyer.insuranceAnnual);
+    inputs.homeInsurance = insurance;
+    inputs.homeInsuranceAnnual = insurance;
+  }
+  if (flyer.hoaMonthly !== null) inputs.hoaFees = round(flyer.hoaMonthly, 2);
+  return inputs;
+}
+
+export function flyerFactLine(flyer: FlyerData): string[] {
+  const parts: string[] = [];
+  if (flyer.bedrooms === 0) parts.push('Studio');
+  else if (flyer.bedrooms !== null) parts.push(`${flyer.bedrooms} bd`);
+  if (flyer.bathrooms !== null) parts.push(`${flyer.bathrooms.toLocaleString('en-US', { maximumFractionDigits: 1 })} ba`);
+  if (flyer.squareFootage !== null) parts.push(`${Math.round(flyer.squareFootage).toLocaleString('en-US')} sq ft`);
+  if (flyer.yearBuilt !== null) parts.push(`Built ${flyer.yearBuilt}`);
+  return parts;
+}
+
+export interface FlyerSourceRecord {
+  bedrooms: number | null;
+  bathrooms: number | null;
+  squareFootage: number | null;
+  yearBuilt: number | null;
+  hoaMonthly: number | null;
+  annualPropertyTax: number | null;
+}
+
+export interface FlyerSourceListing {
+  listPrice: number | null;
+  hoaMonthly: number | null;
+  agentName: string | null;
+  agentPhone: string | null;
+  agentEmail: string | null;
+  officeName: string | null;
+}
+
+/**
+ * Builds the editable draft the officer reviews before paying. Listing values
+ * win over the property record; the listing agent prefills the Realtor block.
+ */
+export function flyerDraftFromSources(input: {
+  address: string;
+  record: FlyerSourceRecord | null;
+  listing: FlyerSourceListing | null;
+  photos: readonly string[];
+}): FlyerData | null {
+  const { record, listing } = input;
+  return sanitizeFlyer({
+    address: input.address,
+    listPrice: listing?.listPrice ?? null,
+    annualPropertyTax: record?.annualPropertyTax ?? null,
+    hoaMonthly: listing?.hoaMonthly ?? record?.hoaMonthly ?? null,
+    insuranceAnnual: null,
+    downPaymentPercent: FLYER_DEFAULT_DOWN_PAYMENT_PERCENT,
+    bedrooms: record?.bedrooms ?? null,
+    bathrooms: record?.bathrooms ?? null,
+    squareFootage: record?.squareFootage ?? null,
+    yearBuilt: record?.yearBuilt ?? null,
+    headline: null,
+    photos: [...input.photos],
+    photoSource: input.photos.length > 0 ? 'listing' : null,
+    realtor: listing?.agentName
+      ? {
+          name: listing.agentName,
+          brokerage: listing.officeName,
+          phone: listing.agentPhone,
+          email: listing.agentEmail,
+          license: null,
+          photoUrl: null,
+        }
+      : null,
+  });
+}

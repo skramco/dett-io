@@ -3,9 +3,9 @@ import { PAGE_COST_CENTS, TOP_UP_AMOUNT_CENTS } from '@/lib/lo/editorPlan';
 
 const IN_PROGRESS = 'A credit purchase is already in progress. Try again shortly.';
 const TOP_UP_FAILED =
-  'The card on file could not be charged. This page was not published. Pages already live stay up until they expire.';
+  'The card on file could not be charged. This flyer was not published. Flyers already live stay up until they expire.';
 const NEED_CREDITS =
-  'Add credits to publish a property page. Pages already live stay up until they expire.';
+  'Add credits to publish a property flyer. Flyers already live stay up until they expire.';
 
 export interface PublishPropertyPageDeps {
   claimTopUp: () => Promise<boolean>;
