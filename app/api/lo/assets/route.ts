@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { recordAdminAction } from '@/lib/admin/acting';
 import {
   LO_ASSET_MAX_BYTES,
   LO_ASSETS_BUCKET,
@@ -45,6 +46,8 @@ async function clearOtherFiles(
 export async function POST(request: Request) {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
+  await recordAdminAction(session.user, 'asset_remove');
+  await recordAdminAction(session.user, 'asset_upload');
   const service = createServiceRoleClient();
   if (!service) return NextResponse.json({ ok: false, error: UNAVAILABLE }, { status: 503 });
 

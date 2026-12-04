@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { blockWhileActing } from '@/lib/admin/acting';
 import { flyerToJson, sanitizeFlyer } from '@/lib/lo/flyer';
 import { publishFlyer } from '@/lib/lo/flyerPricing';
 import { loHasFeature, loPlanTier, UPGRADE_PROMPTS } from '@/lib/lo/tier';
@@ -23,6 +24,8 @@ const UNAVAILABLE = 'That request did not finish. Try again shortly.';
 export async function POST(request: Request) {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
+  const blocked = await blockWhileActing(session.user, 'flyer_publish');
+  if (blocked) return blocked;
 
   let body: unknown = null;
   try {

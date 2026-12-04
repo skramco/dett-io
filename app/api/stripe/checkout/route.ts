@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { blockWhileActing } from '@/lib/admin/acting';
 import { readJsonObject } from '@/lib/lo/auth/readJson';
 import { editorPicksFromList } from '@/lib/lo/editor';
 import { loAuthRedirectOrigin } from '@/lib/lo/auth/redirectOrigin';
@@ -18,6 +19,8 @@ const UNAVAILABLE = 'Billing is not available right now. Try again shortly.';
 export async function POST(request: Request) {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
+  const blocked = await blockWhileActing(session.user, 'checkout');
+  if (blocked) return blocked;
   const body = await readJsonObject(request, 16_000);
   if (!body || !Array.isArray(body.calculators)) {
     return NextResponse.json({ ok: false, error: 'Choose a plan and try again.' }, { status: 400 });

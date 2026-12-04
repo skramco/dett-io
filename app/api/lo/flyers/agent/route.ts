@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { recordAdminAction } from '@/lib/admin/acting';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
 import { flyerAccessForProfile } from '@/lib/lo/flyerAccessServer';
 import { cleanSingleLine } from '@/lib/lo/share';
@@ -17,6 +18,7 @@ const NOT_FOUND = 'No Realtor.com profile matched that name near this address. F
 export async function POST(request: Request) {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
+  await recordAdminAction(session.user, 'flyer_agent');
   const { data: profile, error: profileError } = await session.supabase
     .from('lo_profiles')
     .select('billing_exempt, subscription_status, free_plan_chosen, nmls_verified_id')

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { blockWhileActing } from '@/lib/admin/acting';
 import { loAuthRedirectOrigin } from '@/lib/lo/auth/redirectOrigin';
 import { loHasFeature, loPlanTier, UPGRADE_PROMPTS } from '@/lib/lo/tier';
 import { checkoutErrorLogFields } from '@/lib/stripe/checkout';
@@ -16,6 +17,8 @@ const UNAVAILABLE = 'Buying credits is not available right now. Try again shortl
 export async function POST(request: Request) {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
+  const blocked = await blockWhileActing(session.user, 'credit_pack');
+  if (blocked) return blocked;
   const stripe = getStripe();
   const priceId = readCreditPackPrice();
   const service = createServiceRoleClient();
