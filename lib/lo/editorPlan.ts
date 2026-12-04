@@ -1,4 +1,5 @@
 /** Locked Dett.io LO page prices. Stripe Price ids live in env vars, not here. */
+export const SOLO_PLAN_NAME = 'Solo Originator';
 
 export type BillingPeriod = 'monthly' | 'annual';
 export type CalculatorAddon = 'none' | 'each' | 'all';
@@ -29,12 +30,14 @@ export const PROPERTY_PAGE_LIFE_DAYS = 45;
 export const FREE_CALCULATORS = 1;
 
 export const FREE_PLAN_INCLUDED = [
-  'One NMLS-verified page at dett.io/lo/your-name',
+  'One NMLS-approved page at dett.io/lo/your-name',
   'Your photo and name',
   'Call, Email and Get pre-approved buttons',
   '1 calculator of your choice from the full list of 16',
+  'Page visits for the last 30 days',
   '"Powered by Dett.io" footer link (always on)',
 ] as const;
+
 
 export const BASE_PLAN_INCLUDED = [
   'One LO page at dett.io/lo/your-name',
@@ -43,10 +46,10 @@ export const BASE_PLAN_INCLUDED = [
   'Call, Email and Get pre-approved buttons',
   'Save and share for borrowers',
   'Opt-in lead delivery by email',
-  'Analytics',
+  'Full analytics: trends, calculator use, leads, QR and flyer scans',
   'QR codes for your page and each property flyer',
   `Property flyers: first ${FREE_FLYERS_PER_NMLS} free, then $${PAGE_COST_DOLLARS} each from credits`,
-  'Dett.io branding on ("Powered by Dett.io")',
+  '"Powered by Dett.io" footer link (remove for $20/mo)',
 ] as const;
 
 export function extraCalculatorCount(pickCount: number): number {

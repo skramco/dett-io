@@ -7,7 +7,7 @@ import { EditorCard, FlowButton, Note, editorColors, editorInputSx } from '@/com
 import { EMBED_CALCULATORS } from '@/lib/embed/catalog';
 import { withQrSource } from '@/lib/lo/analytics';
 import type { LoDashboardData, LoPageStatus } from '@/lib/lo/dashboard';
-import { CREDIT_PACK_DOLLARS, CREDIT_PACK_FLYERS } from '@/lib/lo/editorPlan';
+import { CREDIT_PACK_DOLLARS, CREDIT_PACK_FLYERS, SOLO_PLAN_NAME } from '@/lib/lo/editorPlan';
 import { flyersCovered } from '@/lib/lo/flyerPricing';
 import { loPageUrl } from '@/lib/lo/publicUrls';
 import { UPGRADE_PROMPTS } from '@/lib/lo/tier';
@@ -213,7 +213,7 @@ export function LoDashboard({
           {tier === 'paid' ? (
             <>
               <Box sx={{ fontSize: 14.5 }}>
-                Paid plan{billing?.period ? `, billed ${billing.period === 'annual' ? 'yearly' : 'monthly'}` : ''}.
+                {SOLO_PLAN_NAME} plan{billing?.period ? `, billed ${billing.period === 'annual' ? 'yearly' : 'monthly'}` : ''}.
                 {periodEnd && !billing?.cancelAtPeriodEnd ? ` Renews ${periodEnd}.` : ''}
               </Box>
               {pendingCancel ? (
@@ -314,14 +314,21 @@ export function LoDashboard({
       </Box>
 
       <Box id="credits">
-        <EditorCard title="Property flyers and credits" sub="Your first 2 flyers are free. After that, each flyer uses $2 of credit.">
+        <EditorCard
+          title="Property flyers and credits"
+          sub={
+            tier === 'free'
+              ? `Your first 2 flyers are free. More flyers come with the ${SOLO_PLAN_NAME} plan, at $2 of credit each.`
+              : 'Your first 2 flyers are free. After that, each flyer uses $2 of credit.'
+          }
+        >
           {tier === 'exempt' ? (
             <Box sx={{ fontSize: 14.5 }}>Sample pages publish flyers at no cost.</Box>
           ) : (
             <>
               <Box sx={statGridSx}>
                 <Stat label="Credit balance" value={dollars(data.creditCents)} />
-                <Stat label="Flyers your credit covers" value={flyersCovered(data.creditCents)} />
+                {paidFeatures ? <Stat label="Flyers your credit covers" value={flyersCovered(data.creditCents)} /> : null}
                 <Stat label="Free flyers left" value={data.freeFlyersLeft ?? '-'} />
               </Box>
               {paidFeatures ? (
@@ -342,7 +349,7 @@ export function LoDashboard({
           )}
           <Box sx={{ mt: 2, fontSize: 14 }}>
             {data.activeFlyers} active of {data.totalFlyers} published.{' '}
-            {paidFeatures ? (
+            {paidFeatures || (tier === 'free' && data.freeFlyersLeft !== 0) ? (
               <Box component="a" href="/lo/flyers" sx={{ color: editorColors.blue, fontWeight: 600 }}>
                 Make a flyer
               </Box>
@@ -351,7 +358,7 @@ export function LoDashboard({
         </EditorCard>
       </Box>
 
-      <EditorCard title="Visits" sub={analytics ? `Last ${analytics.days} days.` : undefined}>
+      <EditorCard title="Visits" sub="Last 30 days.">
         {analytics ? (
           <>
             <Box sx={statGridSx}>
@@ -380,7 +387,10 @@ export function LoDashboard({
           </>
         ) : (
           <>
-            <Box sx={{ fontSize: 14.5 }}>{UPGRADE_PROMPTS.analytics}</Box>
+            <Box sx={statGridSx}>
+              <Stat label="Page visits, last 30 days" value={data.pageViews30 ?? '-'} />
+            </Box>
+            <Box sx={{ fontSize: 14.5, mt: 2 }}>{UPGRADE_PROMPTS.analytics}</Box>
             {tier === 'free' ? (
               <Box sx={{ mt: 1.5 }}>
                 <FlowButton kind="secondary" size="sm" href="/lo/edit#plan">

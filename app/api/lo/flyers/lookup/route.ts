@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
+import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
+import { flyerAccessForProfile } from '@/lib/lo/flyerAccessServer';
 import { lookupFlyerDraft } from '@/lib/lo/flyerLookup';
-import { loHasFeature, loPlanTier, UPGRADE_PROMPTS } from '@/lib/lo/tier';
+import { UPGRADE_PROMPTS } from '@/lib/lo/tier';
 import { getLoSessionUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -24,12 +26,12 @@ export async function POST(request: Request) {
   try {
     const { data: profile, error } = await session.supabase
       .from('lo_profiles')
-      .select('id, billing_exempt, subscription_status')
+      .select('id, billing_exempt, subscription_status, free_plan_chosen, nmls_verified_id')
       .eq('owner_user_id', session.user.id)
       .maybeSingle();
     if (error) throw error;
     if (!profile) return NextResponse.json({ ok: false, error: 'Claim a page first.' }, { status: 404 });
-    if (!loHasFeature(loPlanTier(profile), 'flyers')) {
+    if ((await flyerAccessForProfile(profile, createServiceRoleClient())) === 'none') {
       return NextResponse.json({ ok: false, error: UPGRADE_PROMPTS.flyers, upgrade: true }, { status: 403 });
     }
 

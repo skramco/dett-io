@@ -131,6 +131,7 @@ export function FlyerStudio({
   slug,
   live,
   paidPlan,
+  freePlan = false,
   nmlsVerified,
   exempt,
   freeLeft: initialFreeLeft,
@@ -139,8 +140,10 @@ export function FlyerStudio({
 }: {
   slug: string;
   live: boolean;
-  /** Flyers are a paid-plan feature. */
+  /** Paid or sample page: free flyers, then $2 of credit each. */
   paidPlan: boolean;
+  /** Free plan: the free flyers only, then an upgrade. */
+  freePlan?: boolean;
   /** Free flyers are keyed by the approved NMLS ID, so flyers wait for approval. */
   nmlsVerified: boolean;
   exempt: boolean;
@@ -150,7 +153,7 @@ export function FlyerStudio({
   creditCents: number;
   initialFlyers: FlyerListItem[];
 }) {
-  const canPublish = paidPlan && nmlsVerified;
+  const canPublish = (paidPlan || freePlan) && nmlsVerified;
   const [lookupAddress, setLookupAddress] = useState('');
   const [form, setForm] = useState<FormState | null>(null);
   const [busy, setBusy] = useState<'lookup' | 'upload' | 'publish' | 'agent' | null>(null);
@@ -324,9 +327,17 @@ export function FlyerStudio({
     }
   }
 
-  const needsCredits = !exempt && freeLeft === 0 && balance < PAGE_COST_CENTS;
+  const needsCredits = paidPlan && !exempt && freeLeft === 0 && balance < PAGE_COST_CENTS;
+  const freeUsedUp = !paidPlan && freePlan && freeLeft === 0;
   const publishBlocked =
-    !flyer || flyer.listPrice === null || !canPublish || !live || needsCredits || (needsAttestation && !attested) || busy !== null;
+    !flyer ||
+    flyer.listPrice === null ||
+    !canPublish ||
+    !live ||
+    needsCredits ||
+    freeUsedUp ||
+    (needsAttestation && !attested) ||
+    busy !== null;
 
   return (
     <Box sx={{ maxWidth: 880, mx: 'auto', px: 2, py: { xs: 3, md: 5 } }}>
@@ -341,10 +352,18 @@ export function FlyerStudio({
         home&apos;s numbers. Your first {FREE_FLYERS_PER_NMLS} flyers are free, then ${PAGE_COST_DOLLARS} each from your credits. Each
         flyer is live {PROPERTY_PAGE_LIFE_DAYS} days, then the link goes to your page.
         {exempt || freeLeft === null ? null : ` Free flyers left: ${freeLeft}.`}
-        {exempt ? null : ` Credit: $${(Math.max(0, balance) / 100).toFixed(2)}.`}
+        {exempt || !paidPlan ? null : ` Credit: $${(Math.max(0, balance) / 100).toFixed(2)}.`}
       </Typography>
 
-      {!paidPlan ? (
+      {freePlan && !paidPlan && !freeUsedUp ? (
+        <Note tone="info">
+          The free plan includes your first {FREE_FLYERS_PER_NMLS} flyers. More flyers come with the $5 plan.{' '}
+          <Box component="a" href="/lo/edit#plan" sx={{ color: editorColors.blue, fontWeight: 600 }}>
+            See the $5 plan
+          </Box>
+        </Note>
+      ) : null}
+      {!paidPlan && (!freePlan || freeUsedUp) ? (
         <Note tone="warn">
           {UPGRADE_PROMPTS.flyers}{' '}
           <Box component="a" href="/lo/edit#plan" sx={{ color: editorColors.blue, fontWeight: 600 }}>
@@ -352,7 +371,7 @@ export function FlyerStudio({
           </Box>
         </Note>
       ) : null}
-      {paidPlan && !nmlsVerified ? (
+      {(paidPlan || freePlan) && !nmlsVerified ? (
         <Note tone="warn">Flyers publish after Dett.io approves your NMLS ID. It is pending authorization.</Note>
       ) : null}
       {paidPlan && !exempt && freeLeft === 0 && balance < PAGE_COST_CENTS ? (

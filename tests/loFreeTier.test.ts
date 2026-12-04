@@ -86,7 +86,7 @@ describe('paid feature gating', () => {
       expect(UPGRADE_PROMPTS[feature]).toMatch(/\$5 plan|Removing it/);
       expect(UPGRADE_PROMPTS[feature]).not.toMatch(/[—–]|plain english/i);
     }
-    expect(UPGRADE_PROMPTS.flyers).toContain('first 2 flyers are free, then $2 each');
+    expect(UPGRADE_PROMPTS.flyers).toContain('first 2 property flyers are free on any plan');
     expect(UPGRADE_PROMPTS.remove_branding).toContain('$20/mo');
   });
 

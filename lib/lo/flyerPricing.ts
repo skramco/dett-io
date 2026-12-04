@@ -47,20 +47,31 @@ export interface PublishFlyerDeps {
 }
 
 export const FLYER_NEEDS_CREDITS = `Your free flyers are used and your credit is under $2. Buy a $${CREDIT_PACK_DOLLARS} credit pack in your dashboard, then publish.`;
+export const FLYER_NEEDS_PAID_PLAN = `You used your ${FREE_FLYERS_PER_NMLS} free flyers. More flyers come with the $5 plan, at $${PAGE_COST_CENTS / 100} each from credits you buy.`;
 export const FLYER_SAVE_FAILED = 'That flyer did not publish. No credit was spent. Try again shortly.';
 
 export type PublishFlyerResult =
   | { ok: true; pageId: string; charged: FlyerChargeKind | 'exempt'; freeLeft: number }
-  | { ok: false; error: string; needsCredits?: true };
+  | { ok: false; error: string; needsCredits?: true; upgrade?: true };
 
-/** Publishes one flyer: free first, then $2 of credit. Never charges a card. */
-export async function publishFlyer(input: { exempt: boolean }, deps: PublishFlyerDeps): Promise<PublishFlyerResult> {
+/**
+ * Publishes one flyer: free first, then $2 of credit. Never charges a card.
+ * creditAllowed is false on the free plan: it gets the free flyers only.
+ */
+export async function publishFlyer(
+  input: { exempt: boolean; creditAllowed?: boolean },
+  deps: PublishFlyerDeps,
+): Promise<PublishFlyerResult> {
+  const creditAllowed = input.creditAllowed !== false;
   if (input.exempt) {
     return { ok: true, pageId: await deps.insertExempt(), charged: 'exempt', freeLeft: FREE_FLYERS_PER_NMLS };
   }
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const usage = await deps.usage();
+    if (!creditAllowed && freeFlyersLeft(usage.freeUsed) === 0) {
+      return { ok: false, error: FLYER_NEEDS_PAID_PLAN, upgrade: true };
+    }
     const kind = flyerChargeFor(usage);
     if (!kind) return { ok: false, error: FLYER_NEEDS_CREDITS, needsCredits: true };
     try {

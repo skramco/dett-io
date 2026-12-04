@@ -160,6 +160,7 @@ export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
             phoneHref={profile.phoneHref}
             emailHref={profile.emailHref}
             preapprovalUrl={profile.preapprovalUrl}
+            preapprovalLabel={profile.preapprovalLabel}
             companyLegalName={profile.companyLegalName}
           />
         </Box>

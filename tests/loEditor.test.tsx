@@ -901,3 +901,29 @@ describe('editor shell, preview tray, and sample plan', () => {
     expect(readFileSync(path.join(root, 'lib/supabase/schema.sql'), 'utf8')).toContain('lo-assets');
   });
 });
+
+describe('plan page on the free plan', () => {
+  it('shows $0, no billing period, no add-on choices, and a way back to the dashboard', () => {
+    const html = renderToStaticMarkup(
+      <LoEditor
+        initialProfile={draft({ subscription_status: null })}
+        initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
+        checkoutAvailable
+        checkoutNotice={null}
+        initialStep="plan"
+      />,
+    );
+    expect(html).toContain('Solo Originator');
+    expect(html).not.toContain('Dett.io LO page');
+    expect(html).toContain('$0.00');
+    expect(html).not.toContain('Annual');
+    expect(html).not.toContain('$5.00');
+    expect(html).not.toContain('No extras');
+    expect(html).toContain('Upgrade to Solo Originator');
+    expect(html).toContain('Back to dashboard');
+    expect(html).not.toContain('charged to your card');
+    // Both plans word the branding line the same way.
+    expect(html).toContain('&quot;Powered by Dett.io&quot; footer link (always on)');
+    expect(html).toContain('&quot;Powered by Dett.io&quot; footer link (remove for $20/mo)');
+  });
+});

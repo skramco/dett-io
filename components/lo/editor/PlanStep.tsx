@@ -1,7 +1,7 @@
 'use client';
 
 import { Box, Typography } from '@mui/material';
-import type { ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { LoDraftProfile } from '@/lib/lo/auth/slugClaim';
 import {
   BASE_MONTH_DOLLARS,
@@ -14,6 +14,7 @@ import {
   PAGE_COST_DOLLARS,
   PROPERTY_PAGE_LIFE_DAYS,
   REMOVE_BRAND_DOLLARS,
+  SOLO_PLAN_NAME,
   extraCalculatorCount,
   planDueToday,
   extraCalculatorCost,
@@ -65,6 +66,15 @@ export function PlanStep({
   const extras = extraCalculatorCount(pickCount);
   const due = planDueToday({ billing, addon, pickCount, removeBranding });
   const onFree = !profile.billing_exempt && !subscriptionActive;
+  // Which plan card the LO is looking at. The free plan has no billing period and no add-ons.
+  const [selected, setSelected] = useState<'free' | 'solo'>(onFree && !checkoutNotice ? 'free' : 'solo');
+  const freeSelected = selected === 'free';
+  const selectKeys = (plan: 'free' | 'solo') => (event: KeyboardEvent) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      setSelected(plan);
+    }
+  };
 
   return (
     <Box>
@@ -77,6 +87,7 @@ export function PlanStep({
             Start free. Upgrade when you want more calculators, borrower tools, QR codes and flyers.
           </Typography>
         </Box>
+        {freeSelected ? null : (
         <Box role="group" aria-label="Billing period" sx={{ display: 'inline-flex', bgcolor: '#EEF0F4', borderRadius: '6px', p: '4px', gap: '4px' }}>
           <FlowButton kind="text" size="sm" type="button" aria-pressed={!annual} onClick={() => onBilling('monthly')} sx={{ borderRadius: '4px', bgcolor: !annual ? '#fff' : 'transparent', color: !annual ? editorColors.blue : editorColors.muted }}>
             Monthly
@@ -85,6 +96,7 @@ export function PlanStep({
             Annual · save 10%
           </FlowButton>
         </Box>
+        )}
       </Box>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0,1fr) 320px' }, gap: 3, alignItems: 'start' }}>
@@ -96,7 +108,9 @@ export function PlanStep({
             <Note tone="info">Stripe checkout finished. Paid features turn on as soon as the subscription is active.</Note>
           ) : null}
 
-          <EditorCard sx={{ border: `2px solid ${onFree ? editorColors.blue : editorColors.line}` }}>
+          <Box role="radiogroup" aria-label="Plan">
+          <Box role="radio" aria-checked={freeSelected} tabIndex={0} onClick={() => setSelected('free')} onKeyDown={selectKeys('free')} sx={{ cursor: 'pointer', borderRadius: '10px', '&:focus-visible': { outline: '3px solid #BBD5F5' } }}>
+          <EditorCard sx={{ border: `2px solid ${freeSelected ? editorColors.blue : editorColors.line}` }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
               <Box>
                 <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, m: 0 }}>
@@ -119,15 +133,17 @@ export function PlanStep({
               ))}
             </Box>
             <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
-              Free pages need NMLS verification before they publish, like every Dett.io page.
+              Free pages need NMLS approval before they publish, like every Dett.io page.
             </Box>
           </EditorCard>
+          </Box>
 
-          <EditorCard sx={{ border: `2px solid ${onFree ? editorColors.line : editorColors.blue}` }}>
+          <Box role="radio" aria-checked={!freeSelected} tabIndex={0} onClick={() => setSelected('solo')} onKeyDown={selectKeys('solo')} sx={{ cursor: 'pointer', borderRadius: '10px', '&:focus-visible': { outline: '3px solid #BBD5F5' } }}>
+          <EditorCard sx={{ border: `2px solid ${freeSelected ? editorColors.line : editorColors.blue}` }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
               <Box>
                 <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, m: 0 }}>
-                  Dett.io LO page
+                  {SOLO_PLAN_NAME}
                 </Typography>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
                   {subscriptionActive && !profile.billing_exempt ? 'Your current plan.' : 'Everything in Free, plus:'}
@@ -156,7 +172,21 @@ export function PlanStep({
               ))}
             </Box>
           </EditorCard>
+          </Box>
+          </Box>
 
+          {freeSelected ? (
+            <EditorCard title="Add-ons">
+              <Box sx={{ fontSize: 14.5 }}>
+                Add-ons come with the {SOLO_PLAN_NAME} plan: extra calculators, removing Dett branding, and more property flyers after your first {FREE_FLYERS_PER_NMLS} free ones.
+              </Box>
+              <Box sx={{ mt: 1.5 }}>
+                <FlowButton kind="secondary" size="sm" type="button" onClick={() => setSelected('solo')}>
+                  See {SOLO_PLAN_NAME}
+                </FlowButton>
+              </Box>
+            </EditorCard>
+          ) : (
           <EditorCard title="Add-ons" sub="Billed monthly. Turn on or off anytime.">
             <Box sx={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: editorColors.muted, mb: 1 }}>
               Extra calculators · you have {extras} beyond your 4
@@ -197,11 +227,11 @@ export function PlanStep({
               <Box>
                 <b>Property flyers</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${PAGE_COST_DOLLARS} each</Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
-                  Your first {FREE_FLYERS_PER_NMLS} flyers are free, then ${PAGE_COST_DOLLARS} each, charged to your card when you publish. Free flyers are counted per NMLS ID, not per account. Co-branded with a Realtor, with your calculators prefilled and a QR code. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days, then redirects to your main page, dett.io/lo/{slug}.
+                  Your first {FREE_FLYERS_PER_NMLS} flyers are free on any plan. After that, each flyer uses ${PAGE_COST_DOLLARS} of credit you buy in packs on your dashboard. No card is charged when you publish. Free flyers are counted per NMLS ID, not per account. Co-branded with a Realtor, with your calculators prefilled and a QR code. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days, then redirects to your main page, dett.io/lo/{slug}.
                 </Box>
                 {creditCents >= 100 ? (
                   <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
-                    You have {planMoney(creditCents / 100)} left from the old credit pack. It pays for flyers after your free ones, before your card is charged.
+                    You have {planMoney(creditCents / 100)} of credit for flyers.
                   </Box>
                 ) : null}
               </Box>
@@ -210,11 +240,35 @@ export function PlanStep({
               </Box>
             </Box>
           </EditorCard>
+          )}
         </Box>
 
         <Box sx={{ position: { lg: 'sticky' }, top: 84 }}>
-          <EditorCard title="Summary" sub={`${annual ? 'Annual' : 'Monthly'} billing`}>
-            <SummaryRow label="Base plan" value={annual ? `${planMoney(BASE_YEAR_DOLLARS)}/yr` : `${planMoney(BASE_MONTH_DOLLARS)}/mo`} />
+          {freeSelected ? (
+          <EditorCard title="Summary" sub="Free plan">
+            <SummaryRow label="Free plan" value="$0.00/mo" />
+            <SummaryRow label="Total due today" value="$0.00" strong />
+            <Box sx={{ fontSize: 14, mt: 1.75 }}>
+              {onFree
+                ? 'You are on the free plan. Your page can publish without a card. No card is needed.'
+                : 'To move to the free plan, open your dashboard and choose Switch to free plan. Your paid features stay until the end of the period.'}
+            </Box>
+            {!onFree && !profile.billing_exempt ? (
+              <Box sx={{ mt: 1.5 }}>
+                <FlowButton kind="secondary" size="sm" href="/lo/dashboard#plan">
+                  Open dashboard
+                </FlowButton>
+              </Box>
+            ) : null}
+            {onFree ? (
+              <FlowButton kind="primary" type="button" onClick={() => setSelected('solo')} sx={{ width: '100%', mt: 1.75 }}>
+                Upgrade to {SOLO_PLAN_NAME}
+              </FlowButton>
+            ) : null}
+          </EditorCard>
+          ) : (
+          <EditorCard title="Summary" sub={`${SOLO_PLAN_NAME}, ${annual ? 'annual' : 'monthly'} billing`}>
+            <SummaryRow label={SOLO_PLAN_NAME} value={annual ? `${planMoney(BASE_YEAR_DOLLARS)}/yr` : `${planMoney(BASE_MONTH_DOLLARS)}/mo`} />
             <SummaryRow
               label={`Extra calculators${addon === 'each' ? ` (${extras} x $1)` : addon === 'all' ? ' (All)' : ''}`}
               value={`${planMoney(extraCalculatorCost(addon, pickCount))}/mo`}
@@ -236,9 +290,10 @@ export function PlanStep({
               onCheckout={onCheckout}
             />
             <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 1.25 }}>
-              Payment is handled by Stripe Checkout. Plan changes use Stripe&apos;s standard proration. Canceling returns your page to the free plan.
+              Payment is handled by Stripe Checkout. Plan changes use Stripe&apos;s standard proration. If you cancel, your page stays live until the end of the period. You can switch to the free plan from your dashboard.
             </Box>
           </EditorCard>
+          )}
         </Box>
       </Box>
     </Box>
@@ -365,11 +420,11 @@ function SubscriptionActions({
     <Box sx={{ mt: 1.75 }}>
       {profile.billing_exempt ? <Box sx={{ fontSize: 14, mb: 1 }}>This sample page does not need a subscription.</Box> : null}
       {!profile.billing_exempt && subscriptionActive ? (
-        <Box sx={{ fontSize: 14, mb: 1 }}>The $5 plan is active.</Box>
+        <Box sx={{ fontSize: 14, mb: 1 }}>The {SOLO_PLAN_NAME} plan is active.</Box>
       ) : null}
       {!profile.billing_exempt && !subscriptionActive ? (
         <Box sx={{ fontSize: 14, mb: 1 }}>
-          You are on the free plan. Your page can publish without a card. Upgrade any time. Payment details are entered on Stripe.
+          You are on the free plan. Upgrade any time. Payment details are entered on Stripe.
         </Box>
       ) : null}
       {!nmlsVerified && !profile.billing_exempt ? (
