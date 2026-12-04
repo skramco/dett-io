@@ -132,6 +132,8 @@ describe('states that need more than NMLS IDs', () => {
       stateDisclosureText({ ...base, state_license_info: { TX: { license_type: 'mortgage_company', company_website: 'example.com' } } }, 'TX'),
     ).toContain('Website: example.com.');
     expect(TEXAS_SML_NOTICE).toContain('1-877-276-5550');
+    expect(TEXAS_SML_NOTICE).toContain('COMPLAINT AGAINST A MORTGAGE COMPANY OR RESIDENTIAL MORTGAGE LOAN ORIGINATOR LICENSED IN TEXAS');
+    expect(TEXAS_SML_NOTICE).not.toMatch(/recovery fund/i);
     expect(texasNoticeFor(company, ['TX'])).toBe(TEXAS_SML_NOTICE);
     expect(texasNoticeFor({ state_license_info: { TX: { license_type: 'mortgage_banker' } } }, ['TX'])).toBe(TEXAS_SML_BANKER_NOTICE);
     expect(texasNoticeFor(company, ['FL'])).toBeNull();

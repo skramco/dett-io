@@ -217,7 +217,7 @@ describe('loan officer compliance footer', () => {
     // Colorado has its own licensure sentence, so it stays out of the generic one.
     expect(text).toContain('Casey Rivera is licensed in Texas.');
     expect(text).toContain('Regulated by the Division of Real Estate.');
-    expect(text).toContain('Texas Department of Savings and Mortgage Lending');
+    expect(text).toContain('DEPARTMENT OF SAVINGS AND MORTGAGE LENDING (SML)');
     expect(text).not.toContain('California');
     expect(text).not.toContain('Must not render');
 

@@ -493,16 +493,13 @@ export const STATE_DISCLOSURE_RULES: Readonly<Record<string, StateDisclosureRule
 };
 
 /**
- * Texas SML consumer notice for websites (7 TAC 56.200(c), formerly 80.200(b)
- * and 81.200(c)). Text follows the SML figure for 7 TAC 80.200(b):
- * https://www.sml.texas.gov/wp-content/uploads/2021/07/rmlo_80_200_b_recovery_fund_notice.pdf
- * The current 56.200(c) form is posted at
- * https://www.sml.texas.gov/download/mortgage-company-complaint-recovery-fund-notice
- * (updated December 6, 2024). Sentinel to compare the wording with that form.
+ * Texas SML consumer complaint notice for websites. Must be the current SML
+ * form, on the home page or a page linked from it (7 TAC 56.200(c), 57.200(c),
+ * eff. Nov 23, 2024).
  */
-/** Mortgage company notice (7 TAC 56.200(c)). Kept until Mark supplies the current SML form text. */
+/** Mortgage company notice: verbatim from the SML figure for 7 TAC 56.200(c), supplied by Mark (Dec 4, 2026). */
 export const TEXAS_SML_NOTICE =
-  "Consumers wishing to file a complaint against a company or a residential mortgage loan originator should complete and send a complaint form to the Texas Department of Savings and Mortgage Lending, 2601 North Lamar, Suite 201, Austin, Texas 78705. Complaint forms and instructions may be obtained from the Department's website at www.sml.texas.gov. A toll-free consumer hotline is available at 1-877-276-5550. The Department maintains a Recovery Fund to make payments of certain actual out of pocket damages sustained by borrowers caused by acts of licensed residential mortgage loan originators. A written application for reimbursement from the Recovery Fund must be filed with and investigated by the Department prior to the payment of a claim. For more information about the Recovery Fund, please consult the Department's website at www.sml.texas.gov.";
+  "TEXAS RESIDENTS: CONSUMERS WISHING TO FILE A COMPLAINT AGAINST A MORTGAGE COMPANY OR RESIDENTIAL MORTGAGE LOAN ORIGINATOR LICENSED IN TEXAS SHOULD SEND A COMPLETED COMPLAINT FORM TO THE DEPARTMENT OF SAVINGS AND MORTGAGE LENDING (SML): 2601 N. LAMAR BLVD., SUITE 201, AUSTIN, TEXAS 78705; TEL: 1-877-276-5550. INFORMATION AND FORMS ARE AVAILABLE ON SML'S WEBSITE: SML.TEXAS.GOV.";
 
 /**
  * Mortgage banker notice (7 TAC 57.200(c)), as published by licensees.
