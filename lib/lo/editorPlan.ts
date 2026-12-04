@@ -34,6 +34,7 @@ export const FREE_PLAN_INCLUDED = [
   'Your photo and name',
   'Call, Email and Get pre-approved buttons',
   '1 calculator of your choice from the full list of 16',
+  'QR codes for your page and your flyers',
   'Page visits for the last 30 days',
   '"Powered by Dett.io" footer link (always on)',
 ] as const;

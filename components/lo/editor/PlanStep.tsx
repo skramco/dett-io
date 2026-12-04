@@ -84,7 +84,7 @@ export function PlanStep({
             Your plan
           </Typography>
           <Typography sx={{ color: editorColors.muted, mt: 0.5, mb: 0, maxWidth: 640 }}>
-            Start free. Upgrade when you want more calculators, borrower tools, QR codes and flyers.
+            Start free. QR codes are free on every plan. Upgrade when you want more calculators, borrower tools and flyers.
           </Typography>
         </Box>
         {freeSelected ? null : (

@@ -30,7 +30,6 @@ const PAID_FEATURES: LoPaidFeature[] = [
   'save_share',
   'lead_email',
   'analytics',
-  'qr_codes',
   'flyers',
   'remove_branding',
 ];

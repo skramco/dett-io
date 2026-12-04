@@ -182,7 +182,7 @@ export function LoDashboard({
             </FlowButton>
           </Box>
         ) : null}
-        {status === 'live' && paidFeatures ? (
+        {status === 'live' ? (
           <Box sx={{ mt: 2 }}>
             <QrCodePanel url={withQrSource(pageUrl)} fileBase={`dett-${profile.slug}`} caption="Scans of this code count in your visits." />
           </Box>

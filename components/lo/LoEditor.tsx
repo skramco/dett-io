@@ -49,6 +49,7 @@ import {
 } from '@/lib/lo/editor';
 import {
   BASE_MONTH_DOLLARS,
+  SOLO_PLAN_NAME,
   FREE_FLYERS_PER_NMLS,
   PAGE_COST_DOLLARS,
   PROPERTY_PAGE_LIFE_DAYS,
@@ -185,7 +186,8 @@ export function LoEditor({
   const subscriptionActive = loSubscriptionAllowsPublish(profile);
   const nmlsVerified = loNmlsVerified(fields);
   const savedNmlsVerified = loNmlsVerified(profile);
-  const paid = loHasFeature(tier, 'qr_codes');
+  // QR codes are free on every plan. Flyers: the free plan gets its free ones, a plan that ended gets none.
+  const flyersOpen = tier !== 'lapsed';
   const tokens = brandColorTokens(form.primary_color || null);
   const colorInvalid = form.primary_color.trim() !== '' && parseBrandHex(form.primary_color) === null;
   const textAdjusted = tokens.text.toLowerCase() !== tokens.color.toLowerCase();
@@ -941,30 +943,22 @@ export function LoEditor({
                 <EditorCard
                   title="QR code for your page"
                   sub={
-                    !paid
-                      ? UPGRADE_PROMPTS.qr_codes
-                      : profile.published && ready
-                        ? 'Put it on business cards, open house signs, and flyers. It opens your page.'
-                        : 'It opens your page. Scans show a not-found page until your page is live.'
+                    profile.published && ready
+                      ? 'Free on every plan. Put it on business cards, open house signs, and flyers. It opens your page.'
+                      : 'Free on every plan. It opens your page. Scans show a not-found page until your page is live.'
                   }
                 >
-                  {paid ? (
-                    <QrCodePanel url={withQrSource(loPageUrl(profile.slug))} fileBase={`dett-${profile.slug}`} />
-                  ) : (
-                    <FlowButton kind="secondary" size="sm" type="button" onClick={() => go('plan')}>
-                      {`See the $${BASE_MONTH_DOLLARS} plan`}
-                    </FlowButton>
-                  )}
+                  <QrCodePanel url={withQrSource(loPageUrl(profile.slug))} fileBase={`dett-${profile.slug}`} />
                 </EditorCard>
                 <EditorCard
                   title="Property flyers"
                   sub={
-                    paid
-                      ? `Co-branded listing flyers with the agent. Each one opens your calculators prefilled with the home's numbers and has its own QR code. Your first ${FREE_FLYERS_PER_NMLS} are free, then $${PAGE_COST_DOLLARS} each. Each lasts ${PROPERTY_PAGE_LIFE_DAYS} days.`
+                    flyersOpen
+                      ? `Co-branded listing flyers with the agent. Each one opens your calculators prefilled with the home's numbers and has its own QR code. Your first ${FREE_FLYERS_PER_NMLS} are free on any plan. After that, the ${SOLO_PLAN_NAME} plan makes more at $${PAGE_COST_DOLLARS} each from credits. Each lasts ${PROPERTY_PAGE_LIFE_DAYS} days.`
                       : UPGRADE_PROMPTS.flyers
                   }
                 >
-                  {paid ? (
+                  {flyersOpen ? (
                     <FlowButton kind="secondary" size="sm" href="/lo/flyers">
                       Make a flyer
                     </FlowButton>

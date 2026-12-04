@@ -90,7 +90,7 @@ const included = [
   },
   {
     title: 'QR codes for your page and flyers',
-    body: 'Download a QR code for your page, and every property flyer gets its own.',
+    body: 'Free on every plan. Download a QR code for your page, and every property flyer gets its own.',
     icon: <QrCode2 />,
   },
   {
