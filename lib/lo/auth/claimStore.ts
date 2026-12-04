@@ -5,10 +5,10 @@ import { calculatorAllowance } from '@/lib/lo/entitlements';
 import { planCalculatorPickWrites } from '@/lib/lo/editor';
 import type { CalculatorAddon } from '@/lib/lo/editorPlan';
 import type { Database } from '@/lib/supabase/types';
+import { diagnoseSavedProfile, type Rpc } from '@/lib/lo/auth/publishDiagnosis';
 
 type Client = SupabaseClient<Database>;
 type ProfileRow = Database['public']['Tables']['lo_profiles']['Row'];
-
 /**
  * Profile writes use the signed-in client so RLS applies.
  * Slug availability uses the service role so unpublished slugs count as taken
@@ -178,6 +178,12 @@ export function createClaimStore(userClient: Client, serviceClient: Client): Cla
         throw new Error('publish failed');
       }
       return data ? toLoDraftProfile(data) : null;
+    },
+    async diagnosePublish(profileId) {
+      const { data, error } = await serviceClient.from('lo_profiles').select('*').eq('id', profileId).maybeSingle();
+      if (error || !data) return [];
+      const rpc: Rpc = (fn, args) => (serviceClient.rpc as unknown as Rpc).call(serviceClient, fn, args);
+      return diagnoseSavedProfile(rpc, data);
     },
     async clearCompanyAttestation(profileId, userId) {
       const { data, error } = await serviceClient

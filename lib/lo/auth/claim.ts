@@ -13,6 +13,7 @@ import {
   isLoProfileReadyToPublish,
   type LoCalculatorPick,
   type LoProfilePublishFields,
+  type PublishChecklistItem,
 } from '@/lib/lo/profile';
 import {
   decideSlugClaim,
@@ -51,7 +52,12 @@ export interface ClaimStore {
   ): Promise<LoDraftProfile | null>;
   /** Service-role write. Clears attestation and unpublishes after a licensing edit. */
   clearCompanyAttestation(profileId: string, userId: string): Promise<LoDraftProfile | null>;
+  /** Which database publish rules the saved page fails. Used only to explain a refusal. */
+  diagnosePublish?(profileId: string): Promise<PublishChecklistItem[]>;
 }
+
+/** Message when Publish is refused. The checks name what is missing. */
+export const PUBLISH_BLOCKED_ERROR = 'Publish stays off until the checklist is complete.';
 
 /**
  * Footer lines come from the state rules, never from typed text. A state that
@@ -224,8 +230,8 @@ export async function setLoPublished(userId: string, body: unknown, store: Claim
       status: 400 as const,
       body: {
         ok: false as const,
-        error: 'Publish stays off until the checklist is complete.',
-        checks: loProfilePublishChecklist(fields, picks),
+        error: PUBLISH_BLOCKED_ERROR,
+        checks: loProfilePublishChecklist(fields, picks).filter((item) => !item.met),
       },
     };
   }
@@ -237,9 +243,15 @@ export async function setLoPublished(userId: string, body: unknown, store: Claim
     return { status: 200 as const, body: { ok: true as const, profile, picks: await store.loadPicks(profile.id) } };
   } catch (error) {
     if (error instanceof LoPublishBlockedError) {
+      // The editor's checklist passed but a database rule did not. Name the rule.
+      const failed = store.diagnosePublish ? (await store.diagnosePublish(owned.id).catch(() => [])).filter((item) => !item.met) : [];
       return {
         status: 400 as const,
-        body: { ok: false as const, error: 'Publish stays off until the checklist is complete.' },
+        body: {
+          ok: false as const,
+          error: PUBLISH_BLOCKED_ERROR,
+          checks: failed.length ? failed : [{ id: 'database', label: 'A database publish rule did not pass. Contact Dett.io support.', met: false }],
+        },
       };
     }
     throw error;
