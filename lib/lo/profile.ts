@@ -67,6 +67,23 @@ export interface LoProfilePublishFields {
   company_attested_at: string | null;
   /** Exact sentence stored with company_attested_at. */
   company_attestation_text: string | null;
+  /** Company website domain for the apply link note. Required to publish. */
+  company_domain?: string | null;
+  /** States an admin checked on NMLS Consumer Access. Every selected state must be here to publish. */
+  nmls_verified_states?: readonly string[] | null;
+  /** An admin accepted the New York DFS website confirmation. Needed when New York is selected. */
+  ny_dfs_website_confirmed_at?: string | null;
+}
+
+/** Selected states an admin has not verified on NMLS yet. */
+export function unverifiedStates(profile: Pick<LoProfilePublishFields, 'licensed_states' | 'nmls_verified_states'>): string[] {
+  const verified = new Set(profile.nmls_verified_states ?? []);
+  return (profile.licensed_states ?? []).filter((code) => !verified.has(code));
+}
+
+/** New York is selected without an admin-accepted DFS website confirmation. */
+export function newYorkBlocked(profile: Pick<LoProfilePublishFields, 'licensed_states' | 'ny_dfs_website_confirmed_at'>): boolean {
+  return (profile.licensed_states ?? []).includes('NY') && !filled(profile.ny_dfs_website_confirmed_at ?? null);
 }
 
 /** Active Stripe subscription, or a seeded sample that does not bill. Paid features only; free pages publish too. */
@@ -151,9 +168,18 @@ export function loProfilePublishChecklist(
     { id: 'individual_nmls_id', label: 'Individual NMLS ID', met: filled(profile.individual_nmls_id) },
     { id: 'company_legal_name', label: 'Company legal name', met: filled(profile.company_legal_name) },
     { id: 'company_nmls_id', label: 'Company NMLS ID', met: filled(profile.company_nmls_id) },
-    { id: 'address', label: 'Address', met: filled(profile.address) },
-    { id: 'phone', label: 'Phone', met: filled(profile.phone) },
+    { id: 'company_domain', label: 'Company website domain', met: filled(profile.company_domain ?? null) },
+    { id: 'address', label: 'Company office address', met: filled(profile.address) },
+    { id: 'phone', label: 'Business phone', met: filled(profile.phone) },
     { id: 'states', label: 'At least one state', met: statesAreListable(profile) && temporaryAuthorityIsSubset(profile) },
+    {
+      id: 'states_verified',
+      label: 'Dett.io checked every state on your NMLS record',
+      met: statesAreListable(profile) && unverifiedStates(profile).length === 0,
+    },
+    ...((profile.licensed_states ?? []).includes('NY')
+      ? [{ id: 'new_york', label: 'New York DFS website approval is confirmed', met: !newYorkBlocked(profile) }]
+      : []),
     {
       id: 'disclosures',
       label: 'License details for every state',

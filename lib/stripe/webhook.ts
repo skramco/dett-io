@@ -1,5 +1,6 @@
 import { editorPicksFromList } from '@/lib/lo/editor';
 import { picksForResolvedPlan } from '@/lib/lo/entitlements';
+import { BASE_MONTH_DOLLARS, INCLUDED_CALCULATORS, addonMonthly, autoRenewalTerms, type CalculatorAddon } from '@/lib/lo/editorPlan';
 import type { LoCalculatorPick } from '@/lib/lo/profile';
 import {
   applySubscriptionSnapshot,
@@ -43,6 +44,15 @@ export interface StripeWebhookDeps {
   grantCreditPack?: (grant: CreditPackGrant) => Promise<void>;
   /** Records a paid subscription invoice for the admin page. Idempotent. */
   recordInvoice?: (payment: InvoicePayment, profileId: string) => Promise<void>;
+  /** Emails the automatic renewal terms after a paid plan starts. Best effort. */
+  sendRenewalConfirmation?: (to: string, terms: string) => Promise<void>;
+}
+
+/** Renewal terms for a resolved plan, the same text shown above checkout. */
+export function renewalTermsForPlan(plan: { billing: 'monthly' | 'annual'; addon: CalculatorAddon; extraQuantity: number; removeBranding: boolean }): string {
+  const pickCount = INCLUDED_CALCULATORS + plan.extraQuantity;
+  const monthly = BASE_MONTH_DOLLARS + addonMonthly(plan.addon, pickCount, plan.removeBranding);
+  return autoRenewalTerms(plan.billing, monthly);
 }
 
 function json(body: { ok: false } | { received: true }, status: number): Response {
@@ -75,7 +85,10 @@ export async function handleStripeWebhook(request: Request, deps: StripeWebhookD
 
 export async function dispatchStripeEvent(
   event: StripeEventShape,
-  deps: Pick<StripeWebhookDeps, 'repo' | 'retrieveSubscription' | 'replacePicks' | 'grantCreditPack' | 'recordInvoice'>,
+  deps: Pick<
+    StripeWebhookDeps,
+    'repo' | 'retrieveSubscription' | 'replacePicks' | 'grantCreditPack' | 'recordInvoice' | 'sendRenewalConfirmation'
+  >,
 ): Promise<'updated' | 'ignored'> {
   const created = typeof event.created === 'number' && Number.isFinite(event.created) ? event.created : 0;
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
@@ -127,6 +140,10 @@ export async function dispatchStripeEvent(
       const parsed = editorPicksFromList(calculatorsFromMetadata(session.metadata));
       const picks = parsed.ok ? parsed.picks : [];
       await deps.replacePicks(link.profileId, picksForResolvedPlan(picks, plan));
+    }
+    const email = (session as { customer_details?: { email?: string | null } | null } | null)?.customer_details?.email;
+    if (result === 'updated' && plan && email && deps.sendRenewalConfirmation) {
+      await deps.sendRenewalConfirmation(email, renewalTermsForPlan(plan)).catch(() => undefined);
     }
     return result;
   }

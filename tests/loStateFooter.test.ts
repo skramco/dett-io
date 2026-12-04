@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { STATE_DISCLOSURE_RULES, TEXAS_SML_NOTICE, stateDisclosureRule } from '../lib/lo/stateDisclosureRules';
+import { STATE_DISCLOSURE_RULES, TEXAS_SML_BANKER_NOTICE, TEXAS_SML_NOTICE, stateDisclosureRule } from '../lib/lo/stateDisclosureRules';
 import {
   compactStateFooter,
   generateStateDisclosures,
+  licensedInSentence,
   missingStateFields,
+  texasNoticeFor,
   parseStateLicenseInfo,
   stateDisclosureText,
   stateFieldRequirements,
@@ -83,7 +85,7 @@ describe('state disclosure rules table', () => {
 
 describe('states that need more than NMLS IDs', () => {
   it('requires the Arizona license number before Arizona gets a line', () => {
-    expect(missingStateFields(base, 'AZ')).toEqual(['Arizona license number']);
+    expect(missingStateFields(base, 'AZ')).toEqual(['Company Arizona license number']);
     expect(generateStateDisclosures(base, ['TX', 'AZ'])).not.toHaveProperty('AZ');
     const line = stateDisclosureText({ ...base, state_license_info: { AZ: { license_number: '#BK-0901234' } } }, 'AZ');
     expect(line).toContain('Arizona License #BK-0901234.');
@@ -107,9 +109,11 @@ describe('states that need more than NMLS IDs', () => {
   it('adds the office address for New York and Ohio, and the broker statement in New York', () => {
     const ny = stateDisclosureText({ ...base, state_license_info: { NY: { license_type: 'broker' } } }, 'NY');
     expect(ny).toContain('Registered Mortgage Broker, NYS Department of Financial Services.');
-    expect(ny).toContain('Mortgage brokers may not make loans.');
+    expect(ny).toContain('Fictional Harbor Mortgage LLC arranges mortgage loans with third-party providers and does not fund mortgage loans.');
     expect(ny).toContain('Office: 100 Sample Street, Austin, TX 78701.');
     expect(missingStateFields({ ...base, address: '' }, 'OH')).toEqual(['Office address']);
+    // The company contact line is on every page, so every state needs the address and phone.
+    expect(missingStateFields({ ...base, address: '', phone: '' }, 'FL')).toEqual(['Office address', 'Phone']);
   });
 
   it('shows the license type and number in Massachusetts and the Virginia NMLS format', () => {
@@ -119,12 +123,18 @@ describe('states that need more than NMLS IDs', () => {
     expect(stateDisclosureText(base, 'VA')).toContain('NMLS ID # 0000002 (www.nmlsconsumeraccess.org)');
   });
 
-  it('adds the Texas website only when entered', () => {
-    expect(stateDisclosureText(base, 'TX')).not.toContain('Website');
-    expect(stateDisclosureText({ ...base, state_license_info: { TX: { company_website: 'example.com' } } }, 'TX')).toContain(
-      'Website: example.com.',
-    );
+  it('asks for the Texas license type and adds the website only when entered', () => {
+    expect(missingStateFields(base, 'TX')).toEqual(['Texas license type']);
+    const company = { ...base, state_license_info: { TX: { license_type: 'mortgage_company' } } };
+    expect(stateDisclosureText(company, 'TX')).not.toContain('Website');
+    expect(stateDisclosureText(company, 'TX')).toContain('licensed in Texas');
+    expect(
+      stateDisclosureText({ ...base, state_license_info: { TX: { license_type: 'mortgage_company', company_website: 'example.com' } } }, 'TX'),
+    ).toContain('Website: example.com.');
     expect(TEXAS_SML_NOTICE).toContain('1-877-276-5550');
+    expect(texasNoticeFor(company, ['TX'])).toBe(TEXAS_SML_NOTICE);
+    expect(texasNoticeFor({ state_license_info: { TX: { license_type: 'mortgage_banker' } } }, ['TX'])).toBe(TEXAS_SML_BANKER_NOTICE);
+    expect(texasNoticeFor(company, ['FL'])).toBeNull();
   });
 });
 
@@ -133,15 +143,17 @@ describe('compact footer', () => {
     const input = {
       ...base,
       temporary_authority_states: ['FL'],
-      state_license_info: { AZ: { license_number: 'BK-1' }, CA: { license_type: 'crmla' } },
+      state_license_info: { AZ: { license_number: 'BK-1' }, CA: { license_type: 'crmla' }, TX: { license_type: 'mortgage_company' } },
     };
-    const footer = compactStateFooter(input, ['TX', 'AZ', 'CA', 'FL', 'CO']);
+    const footer = compactStateFooter(input, ['TX', 'AZ', 'CA', 'FL', 'CO', 'GA']);
     expect(footer).not.toBeNull();
     expect(footer!.identity).toBe('Fictional Harbor Mortgage LLC (NMLS ID #0000002). Casey Demo (NMLS ID #0000001).');
-    expect(footer!.licensedIn).toEqual(['Texas', 'Arizona', 'Colorado']);
+    // AZ, CA and CO have their own licensure sentence, so they stay out of the generic one.
+    expect(footer!.licensedIn).toEqual(['Texas', 'Georgia']);
+    expect(licensedInSentence(footer!.name, footer!.licensedIn)).toBe('Casey Demo is licensed in Texas and Georgia.');
     expect(footer!.temporaryIn).toEqual(['Florida']);
-    expect(footer!.contact).toEqual(['Phone: 512-555-0100.']);
-    expect(footer!.stateNotes.map((note) => note.code)).toEqual(['AZ', 'CA']);
+    expect(footer!.contact).toEqual(['Fictional Harbor Mortgage LLC, 100 Sample Street, Austin, TX 78701, 512-555-0100.']);
+    expect(footer!.stateNotes.map((note) => note.code)).toEqual(['AZ', 'CA', 'CO']);
     expect(compactStateFooter(base, ['AZ'])).toBeNull();
   });
 });
@@ -167,6 +179,7 @@ describe('saved license details', () => {
     const lines = generatedDisclosures({
       ...base,
       licensed_states: ['TX', 'AZ'],
+      state_license_info: { TX: { license_type: 'mortgage_company' } },
       state_disclosures: { TX: 'Typed', AZ: 'Typed' },
     } as unknown as Parameters<typeof generatedDisclosures>[0]);
     expect(lines.TX).toContain('licensed in Texas');

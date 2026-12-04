@@ -3,6 +3,7 @@ import { grantCreditPack, recordPayment, replaceCalculatorPicks } from '@/lib/st
 import { handleStripeWebhook } from '@/lib/stripe/webhook';
 import { getStripe } from '@/lib/stripe/client';
 import { readStripeWebhookSecret } from '@/lib/stripe/env';
+import { sendSubscriptionConfirmation } from '@/lib/stripe/receipt';
 import { createBillingRepository } from '@/lib/stripe/repository';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
 
@@ -52,6 +53,9 @@ export async function POST(request: Request) {
           });
         }
       : undefined,
+    sendRenewalConfirmation: async (to, terms) => {
+      await sendSubscriptionConfirmation({ to, terms, apiKey: process.env.RESEND_API_KEY ?? null });
+    },
     repo: service
       ? createBillingRepository(service)
       : {

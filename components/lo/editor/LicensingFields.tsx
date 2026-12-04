@@ -21,12 +21,15 @@ export function LicensingFields({
   onKnownStates,
   onToggleState,
   onToggleTemporaryAuthority,
-  onSelectAll,
   onClear,
   onStateLicense,
   onEqualHousing,
   onIndividualNmls,
   onCompanyNmls,
+  verifiedStates,
+  newYorkApproved,
+  newYorkConfirmed,
+  onNewYorkConfirm,
 }: {
   form: LoEditorForm;
   verified: boolean;
@@ -39,12 +42,18 @@ export function LicensingFields({
   onKnownStates: (selected: readonly { code: string }[]) => void;
   onToggleState: (code: string) => void;
   onToggleTemporaryAuthority: (code: string) => void;
-  onSelectAll: () => void;
   onClear: () => void;
   onStateLicense: (code: string, key: keyof StateLicenseInfo, value: string) => void;
   onEqualHousing: (value: 'opportunity' | 'lender') => void;
   onIndividualNmls: (value: string) => void;
   onCompanyNmls: (value: string) => void;
+  /** States Dett.io checked on NMLS Consumer Access. */
+  verifiedStates: readonly string[];
+  /** An admin accepted the New York DFS website confirmation. */
+  newYorkApproved: boolean;
+  /** The LO's New York DFS confirmation checkbox. */
+  newYorkConfirmed: boolean;
+  onNewYorkConfirm: (value: boolean) => void;
 }) {
   return (
     <EditorCard title="Licensing" sub="Shown on your page and checked before you can publish.">
@@ -116,6 +125,7 @@ export function LicensingFields({
           value={knownSelected}
           onChange={(_event, value) => onKnownStates(value)}
           getOptionLabel={(option) => option.name}
+          getOptionDisabled={(option) => option.code === 'NY' && !newYorkApproved && !form.licensed_states.includes('NY')}
           isOptionEqualToValue={(option, value) => option.code === value.code}
           filterOptions={(options, state) => {
             const allowed = new Set(filterLicenseStates(state.inputValue).map((item) => item.code));
@@ -125,13 +135,28 @@ export function LicensingFields({
           renderInput={(params) => <TextField {...params} label="Licensed states" placeholder="Search states" fullWidth />}
         />
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
-          <FlowButton kind="secondary" size="sm" type="button" onClick={onSelectAll}>
-            Select all
-          </FlowButton>
           <FlowButton kind="secondary" size="sm" type="button" onClick={onClear} disabled={form.licensed_states.length === 0}>
             Clear
           </FlowButton>
         </Box>
+        <FieldHelp>
+          Pick only states where NMLS shows your license as active. Dett.io checks each state on your NMLS record before your page can publish.
+        </FieldHelp>
+        {!newYorkApproved ? (
+          <Box data-new-york-block="" sx={{ mt: 1.25, border: '1px solid #E3E6EC', borderRadius: '8px', p: 1.25, bgcolor: '#FAFBFD' }}>
+            <Box sx={{ fontSize: 13.5, fontWeight: 600 }}>Not available yet: New York requires DFS approval of this website.</Box>
+            <FormControlLabel
+              sx={{ m: 0, mt: 0.5, alignItems: 'flex-start', '& .MuiFormControlLabel-label': { fontSize: 13.5 } }}
+              control={<Checkbox size="small" checked={newYorkConfirmed} onChange={(event) => onNewYorkConfirm(event.target.checked)} sx={{ pt: 0.25 }} />}
+              label="My company's New York DFS website authorization covers this dett.io page."
+            />
+            <FieldHelp>
+              {newYorkConfirmed
+                ? 'Saved with your draft. Dett.io reviews it, then you can add New York.'
+                : 'Check this only if your company told you its DFS website authorization covers this page.'}
+            </FieldHelp>
+          </Box>
+        ) : null}
         {extraStates.length > 0 ? (
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
             {extraStates.map((code) => (
@@ -146,6 +171,7 @@ export function LicensingFields({
             key={code}
             form={form}
             code={code}
+            nmlsChecked={verifiedStates.includes(code)}
             onToggleTemporaryAuthority={onToggleTemporaryAuthority}
             onStateLicense={onStateLicense}
           />
@@ -174,9 +200,7 @@ export function LicensingFields({
             sx={{ width: 48, height: 'auto', display: 'block' }}
           />
           <FieldHelp>
-            {form.equal_housing_variant === 'lender'
-              ? 'Choose if your company funds loans (a lender). The logo is added to your page and flyers for you.'
-              : 'Choose if your company arranges loans with other lenders (a broker). The logo is added to your page and flyers for you.'}
+            Either logo is acceptable for most mortgage companies. Banks supervised by the FDIC and credit unions must use one of these two. Use the one your company uses.
           </FieldHelp>
         </Box>
       </Box>
@@ -187,11 +211,13 @@ export function LicensingFields({
 function StateFooterCard({
   form,
   code,
+  nmlsChecked,
   onToggleTemporaryAuthority,
   onStateLicense,
 }: {
   form: LoEditorForm;
   code: string;
+  nmlsChecked: boolean;
   onToggleTemporaryAuthority: (code: string) => void;
   onStateLicense: (code: string, key: keyof StateLicenseInfo, value: string) => void;
 }) {
@@ -207,7 +233,12 @@ function StateFooterCard({
       sx={{ border: '1px solid', borderColor: missing.length ? '#E8B4A6' : '#E3E6EC', borderRadius: '8px', p: 1.5, bgcolor: '#fff' }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-        <Box sx={{ fontWeight: 700, fontSize: 14 }}>{name}</Box>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
+          <Box sx={{ fontWeight: 700, fontSize: 14 }}>{name}</Box>
+          <Box component="span" data-state-nmls={nmlsChecked ? 'checked' : 'waiting'} sx={{ fontSize: 12.5, color: nmlsChecked ? editorColors.ok : editorColors.muted }}>
+            {nmlsChecked ? 'Checked on NMLS' : 'Waiting for Dett.io to check NMLS'}
+          </Box>
+        </Box>
         <FormControlLabel
           sx={{ m: 0, '& .MuiFormControlLabel-label': { fontSize: 13 } }}
           control={<Checkbox size="small" checked={temporary} onChange={() => onToggleTemporaryAuthority(code)} />}

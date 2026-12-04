@@ -20,7 +20,6 @@ import {
   moveCalculatorSlug,
   planCalculatorPickWrites,
   publishFieldsFromEditor,
-  selectAllLicenseStates,
   setStateLicenseValue,
   toggleCalculatorSlug,
   withLicensedStates,
@@ -67,7 +66,7 @@ function draft(overrides: Partial<LoDraftProfile> = {}): LoDraftProfile {
     primary_color: '#F2B705',
     licensed_states: ['TX'],
     state_disclosures: { TX: 'Sample Texas licensing line.' },
-    state_license_info: {},
+    state_license_info: { TX: { license_type: 'mortgage_company' } },
     equal_housing_variant: 'opportunity',
     nmls_manually_verified: true,
     published: false,
@@ -81,6 +80,11 @@ function draft(overrides: Partial<LoDraftProfile> = {}): LoDraftProfile {
     nmls_verified_id: null,
     nmls_check_result: null,
     nmls_checked_at: null,
+    company_domain: 'example.com',
+    nmls_verified_states: ['TX'],
+    nmls_states_checked_at: null,
+    ny_dfs_lo_confirmed_at: null,
+    ny_dfs_website_confirmed_at: null,
     ...overrides,
   };
 }
@@ -276,7 +280,7 @@ describe('generated state footer lines', () => {
       'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID #0000002). Casey Demo (NMLS ID #0000001), licensed in District of Columbia.',
     );
     expect(editorStateLine(form, 'CO')).toBe(
-      'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID #0000002). Casey Demo (NMLS ID #0000001), licensed in Colorado. Phone: 512-555-0100.',
+      'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID #0000002). Regulated by the Division of Real Estate. Casey Demo (NMLS ID #0000001). Phone: 512-555-0100.',
     );
     const lines = editorStateLines(form);
     expect(Object.keys(lines)).toEqual(['TX', 'CO']);
@@ -302,7 +306,10 @@ describe('generated state footer lines', () => {
     expect(publishFieldsFromEditor(az, publishFlags()).state_disclosures).not.toHaveProperty('AZ');
     const filled = setStateLicenseValue(az, 'AZ', 'license_number', 'BK-0901234');
     expect(editorStateLine(filled, 'AZ')).toContain('Arizona License #BK-0901234.');
-    expect(editorFormToBody(filled).state_license_info).toEqual({ AZ: { license_number: 'BK-0901234' } });
+    expect(editorFormToBody(filled).state_license_info).toEqual({
+      TX: { license_type: 'mortgage_company' },
+      AZ: { license_number: 'BK-0901234' },
+    });
     const cleared = setStateLicenseValue(filled, 'AZ', 'license_number', '  ');
     expect(cleared.state_license_info.AZ).toBeUndefined();
   });
@@ -312,10 +319,6 @@ describe('generated state footer lines', () => {
     expect(added.licensed_states).toEqual(['TX', 'CO', 'UT']);
     const cleared = withLicensedStates(added, []);
     expect(cleared.licensed_states).toEqual([]);
-    expect(selectAllLicenseStates(['ZZ', 'TX'])[0]).toBe('ZZ');
-    expect(selectAllLicenseStates(['ZZ', 'TX'])).toContain('DC');
-    expect(selectAllLicenseStates(['ZZ', 'TX'])).toHaveLength(52);
-    expect(new Set(selectAllLicenseStates(['ZZ', 'TX'])).size).toBe(52);
     expect(filterLicenseStates('')).toHaveLength(51);
     expect(filterLicenseStates('dc').map((state) => state.code)).toEqual(['DC']);
     expect(filterLicenseStates('wyoming').map((state) => state.code)).toEqual(['WY']);
@@ -391,6 +394,7 @@ describe('verify then publish', () => {
             subscription_status: 'active',
             company_attested_at: memory.saved()?.company_attested_at ?? null,
             company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
+            nmls_verified_states: ['TX'],
           }),
         },
         readyPicks,
@@ -513,8 +517,8 @@ describe('verify then publish', () => {
       />,
     );
     expect(preview).toContain('Publish checklist');
-    expect(preview).toContain('I confirm my employing company has approved this page and its content');
-    expect(preview).toContain('keep my licensing details current.');
+    expect(preview).toContain('I confirm my employing company reviewed and approved this page');
+    expect(preview).toContain('I will update or unpublish this page as soon as any of them changes.');
     expect(preview).toContain('Needed: Company approval is confirmed');
     expect(preview).toContain('This confirmation is required to publish.');
     expect(preview).toContain('clears it and unpublishes the page until you confirm again.');
@@ -591,7 +595,7 @@ describe('verify then publish', () => {
     expect(html).toContain('https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/0000002');
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
-    expect(html).toContain('Select all');
+    expect(html).not.toContain('Select all');
     expect(html).toContain('Clear');
     expect(html).not.toContain('Fill empty from template');
     expect(html).toContain('data-state-card="TX"');
@@ -636,7 +640,7 @@ describe('verify then publish', () => {
       />,
     );
     expect(arizona).toContain('Arizona license number');
-    expect(arizona).toContain('Needed for the Arizona footer: Arizona license number.');
+    expect(arizona).toContain('Needed for the Arizona footer: Company Arizona license number.');
 
     const editorSource = readFileSync(path.join(root, 'components/lo/LoEditor.tsx'), 'utf8');
     const licensingSource = readFileSync(path.join(root, 'lib/lo/stateFooter.ts'), 'utf8');
@@ -687,9 +691,9 @@ describe('verify then publish', () => {
     }
     expect(attestationSql).not.toMatch(/service_role_key|eyJ/);
     const wording = readFileSync(path.join(root, 'lib/lo/attestation.ts'), 'utf8');
-    expect(wording.match(/employing company has approved/g)).toHaveLength(1);
+    expect(wording.match(/employing company reviewed and approved/g)).toHaveLength(1);
     expect(readFileSync(path.join(root, 'components/lo/LoEditor.tsx'), 'utf8')).not.toContain(
-      'employing company has approved',
+      'employing company reviewed and approved',
     );
   });
 
@@ -703,7 +707,7 @@ describe('verify then publish', () => {
     const same = await saveLoDraft(
       'user-1',
       {
-        phone: '512-555-0199',
+        tagline: 'A new tagline.',
         company_attested_at: '1999-01-01T00:00:00.000Z',
         company_attestation_text: 'forged',
         published: false,
@@ -722,6 +726,14 @@ describe('verify then publish', () => {
       { company_dba: 'Other Loans' },
       { company_nmls_id: '0000099' },
       { licensed_states: ['TX', 'CO'] },
+      { phone: '512-555-0199' },
+      { address: '200 Other Street, Austin, TX 78701' },
+      { preapproval_url: 'https://example.com/apply' },
+      { preapproval_label: 'apply_now' },
+      { equal_housing_variant: 'lender' },
+      { company_domain: 'other.example' },
+      { state_license_info: { TX: { license_type: 'mortgage_banker' } } },
+      { temporary_authority_states: ['TX'] },
     ]) {
       const memory = memoryStore({ ...attested }, readyPicks);
       const saved = await saveLoDraft('user-1', patch, memory.store);
@@ -867,7 +879,7 @@ describe('plan page on the free plan', () => {
     expect(html).not.toContain('charged to your card');
     // Both plans word the branding line the same way.
     expect(html).toContain('&quot;Powered by Dett.io&quot; footer link (always on)');
-    expect(html).toContain('&quot;Powered by Dett.io&quot; footer link (remove for $20/mo)');
+    expect(html).toContain('&quot;Powered by Dett.io&quot; footer link (remove the powered by dett.io logo for $20/mo)');
   });
 });
 

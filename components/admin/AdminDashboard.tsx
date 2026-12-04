@@ -2,6 +2,7 @@
 
 import { Box } from '@mui/material';
 import { useMemo, useState } from 'react';
+import { AdminApplyHosts, AdminStateReview, type ApplyHostRow } from '@/components/admin/AdminStateReview';
 import { FlowButton, Note, editorColors, editorInputSx } from '@/components/lo/editor/ui';
 import type { AdminOverview, AdminProfileRow, NmlsReviewAction } from '@/lib/admin/admin';
 import type { LoPageStatus } from '@/lib/lo/dashboard';
@@ -54,7 +55,15 @@ export interface AdminAuditRow {
   created_at: string;
 }
 
-export function AdminDashboard({ overview, audit = null }: { overview: AdminOverview; audit?: AdminAuditRow[] | null }) {
+export function AdminDashboard({
+  overview,
+  audit = null,
+  applyHosts = null,
+}: {
+  overview: AdminOverview;
+  audit?: AdminAuditRow[] | null;
+  applyHosts?: ApplyHostRow[] | null;
+}) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -165,7 +174,7 @@ export function AdminDashboard({ overview, audit = null }: { overview: AdminOver
         <Box component="table" sx={{ borderCollapse: 'collapse', width: '100%' }}>
           <thead>
             <tr>
-              {['Page', 'Account', 'NMLS ID', 'Status', 'Plan', 'Paid', 'Credit', 'Flyers', 'Calcs', 'Views', 'Leads', 'States', 'Signed up', 'NMLS review', 'Support'].map(
+              {['Page', 'Account', 'NMLS ID', 'Status', 'Plan', 'Paid', 'Credit', 'Flyers', 'Calcs', 'Views', 'Leads', 'States on NMLS', 'Signed up', 'NMLS review', 'Support'].map(
                 (label) => (
                   <Box component="th" key={label} sx={{ ...cellSx, textAlign: 'left', fontWeight: 700, bgcolor: editorColors.bg }}>
                     {label}
@@ -232,11 +241,8 @@ export function AdminDashboard({ overview, audit = null }: { overview: AdminOver
                 <Box component="td" sx={cellSx}>
                   {row.leads30}
                 </Box>
-                <Box component="td" sx={{ ...cellSx, whiteSpace: 'normal', minWidth: 120 }}>
-                  {row.states.join(', ') || '-'}
-                  {row.temporaryAuthorityStates.length ? (
-                    <Box sx={{ color: editorColors.muted }}>TA: {row.temporaryAuthorityStates.join(', ')}</Box>
-                  ) : null}
+                <Box component="td" sx={{ ...cellSx, whiteSpace: 'normal', minWidth: 300 }}>
+                  <AdminStateReview row={row} />
                 </Box>
                 <Box component="td" sx={cellSx}>
                   {day(row.createdAt)}
@@ -283,6 +289,11 @@ export function AdminDashboard({ overview, audit = null }: { overview: AdminOver
           </tbody>
         </Box>
       </Box>
+
+      <Box component="h2" sx={{ fontSize: 18, fontWeight: 700, mt: 4, mb: 1 }}>
+        Company apply hosts
+      </Box>
+      <AdminApplyHosts hosts={applyHosts} />
 
       <Box component="h2" sx={{ fontSize: 18, fontWeight: 700, mt: 4, mb: 1 }}>
         Support log

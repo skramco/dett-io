@@ -38,9 +38,13 @@ export const FLYER_MAX_PHOTOS = 12;
 export const FLYER_DEFAULT_DOWN_PAYMENT_PERCENT = 20;
 export const FLYER_REALTOR_BIO_MAX = 700;
 
-/** RESPA Section 8 co-marketing confirmation the officer checks before publishing. */
+/**
+ * Confirmation the officer checks before publishing. The loan officer pays for
+ * the whole flyer; Mark accepted the RESPA Section 8 risk of showing the
+ * listing agent's block without an agent share (Dec 2026 compliance review).
+ */
 export const FLYER_RESPA_ATTESTATION =
-  'I confirm this co-branded flyer follows RESPA Section 8. The Realtor is not getting free advertising in exchange for referrals, and any shared marketing cost is split in proportion to each party’s use.';
+  'I confirm the listing details are accurate and the listing brokerage allows this listing to be advertised. Nothing about this flyer is tied to referrals.';
 
 export const FLYER_DATA_DISCLAIMER =
   'Listing details come from third-party sources and the loan officer. They are not verified and may change. Payment figures are estimates for illustration, not a loan offer or a commitment to lend.';

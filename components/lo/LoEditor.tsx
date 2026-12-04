@@ -40,7 +40,6 @@ import {
   normalizeNmlsId,
   preapprovalLinkState,
   publishFieldsFromEditor,
-  selectAllLicenseStates,
   setStateLicenseValue,
   toggleTemporaryAuthority,
   withLicensedStates,
@@ -67,7 +66,15 @@ import {
 } from '@/lib/lo/profile';
 import { loHasFeature, loPlanTier, UPGRADE_PROMPTS } from '@/lib/lo/tier';
 import { loPageUrl } from '@/lib/lo/publicUrls';
-import { DEFAULT_PREAPPROVAL_LABEL, PREAPPROVAL_LABEL_MAX, parsePreapprovalLabel } from '@/lib/lo/preapprovalLabel';
+import {
+  DEFAULT_PREAPPROVAL_LABEL_ID,
+  PREAPPROVAL_LABEL_OPTIONS,
+  companyShortName,
+  parsePreapprovalLabel,
+  preapprovalLabelId,
+  preapprovalLabelText,
+  preapprovalNotice,
+} from '@/lib/lo/preapprovalLabel';
 import { leadConsentText, leadOptInLabel } from '@/lib/lo/share';
 import { US_LICENSE_STATE_CODES, US_LICENSE_STATES } from '@/lib/lo/states';
 import { BRAND_INK, BRAND_WHITE, MIN_TEXT_CONTRAST, brandColorTokens, parseBrandHex } from '@/lib/theme/contrast';
@@ -104,6 +111,9 @@ const PROFILE_CHECKS = [
   'phone',
   'states',
   'disclosures',
+  'company_domain',
+  'states_verified',
+  'new_york',
 ];
 
 function isEditorStep(value: string): value is EditorStep {
@@ -167,8 +177,12 @@ export function LoEditor({
         subscription_status: profile.subscription_status,
         company_attested_at: attestationMet ? (profile.company_attested_at ?? 'pending') : null,
         company_attestation_text: attestationMet ? COMPANY_APPROVAL_ATTESTATION : null,
+        nmls_verified_states: profile.nmls_verified_states,
+        ny_dfs_website_confirmed_at: profile.ny_dfs_website_confirmed_at,
       }),
     [
+      profile.nmls_verified_states,
+      profile.ny_dfs_website_confirmed_at,
       form,
       nameUnchanged,
       profile.nmls_manually_verified,
@@ -382,6 +396,7 @@ export function LoEditor({
           addon,
           removeBranding,
           calculators: form.calculators,
+          auto_renewal_agreed: true,
         }),
       });
       const body = (await response.json()) as {
@@ -676,7 +691,10 @@ export function LoEditor({
                 onKnownStates={setKnownStates}
                 onToggleState={toggleState}
                 onToggleTemporaryAuthority={(code) => setForm((current) => toggleTemporaryAuthority(current, code))}
-                onSelectAll={() => setForm((current) => withLicensedStates(current, selectAllLicenseStates(current.licensed_states)))}
+                verifiedStates={profile.nmls_verified_states}
+                newYorkApproved={Boolean(profile.ny_dfs_website_confirmed_at)}
+                newYorkConfirmed={form.ny_dfs_confirm ?? Boolean(profile.ny_dfs_lo_confirmed_at)}
+                onNewYorkConfirm={(value) => setField('ny_dfs_confirm', value)}
                 onClear={() => setForm((current) => withLicensedStates(current, []))}
                 onStateLicense={(code, key, value) => setForm((current) => setStateLicenseValue(current, code, key, value))}
               />
@@ -803,21 +821,27 @@ export function LoEditor({
                   <Box sx={{ mt: 2 }}>
                     <FieldLabel htmlFor="apply-label">Button text</FieldLabel>
                     <Box
-                      component="input"
+                      component="select"
                       id="apply-label"
-                      type="text"
-                      maxLength={PREAPPROVAL_LABEL_MAX}
-                      placeholder={DEFAULT_PREAPPROVAL_LABEL}
-                      value={form.preapproval_label}
+                      value={preapprovalLabelId(form.preapproval_label)}
                       aria-invalid={!labelCheck.ok}
                       aria-describedby="apply-label-help"
-                      onChange={(event) => setField('preapproval_label', event.target.value)}
+                      onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+                        setField('preapproval_label', event.target.value === DEFAULT_PREAPPROVAL_LABEL_ID ? '' : event.target.value)
+                      }
                       sx={{ ...editorInputSx, borderColor: labelCheck.ok ? '#CDD2DB' : editorColors.bad }}
-                    />
+                    >
+                      {PREAPPROVAL_LABEL_OPTIONS.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {preapprovalLabelText(option.id, companyShortName(form.company_legal_name, form.company_dba))}
+                        </option>
+                      ))}
+                    </Box>
                     <FieldHelp id="apply-label-help">
-                      {labelCheck.ok
-                        ? `Leave blank for "${DEFAULT_PREAPPROVAL_LABEL}". For example: Apply now. Borrowers always see that it is not an approval or a commitment to lend.`
-                        : labelCheck.error}
+                      {(() => {
+                        const notice = preapprovalNotice(preapprovalLabelId(form.preapproval_label), form.licensed_states);
+                        return `Borrowers see this under the button: ${notice.lead ? `${notice.lead} ` : ''}${notice.text}`;
+                      })()}
                     </FieldHelp>
                   </Box>
                 </EditorCard>
@@ -936,7 +960,7 @@ export function LoEditor({
                     <span>{COMPANY_APPROVAL_ATTESTATION}</span>
                   </Box>
                   <FieldHelp>
-                    This confirmation is required to publish. Changing the company legal name, DBA, company NMLS, or licensed states clears it and unpublishes the page until you confirm again.
+                    This confirmation is required to publish. Changing your company details, states, license details, apply link or label, Equal Housing logo, office address, phone, or company website clears it and unpublishes the page until you confirm again.
                   </FieldHelp>
                   {licensingDrift || attestationCleared ? <Note tone="warn">{COMPANY_ATTESTATION_CLEARED_REASON}</Note> : null}
                 </EditorCard>
@@ -1070,9 +1094,12 @@ function ProfileStep({
   onKnownStates,
   onToggleState,
   onToggleTemporaryAuthority,
-  onSelectAll,
   onClear,
   onStateLicense,
+  verifiedStates,
+  newYorkApproved,
+  newYorkConfirmed,
+  onNewYorkConfirm,
 }: {
   form: LoEditorForm;
   setField: <Key extends keyof LoEditorForm>(key: Key, value: LoEditorForm[Key]) => void;
@@ -1088,9 +1115,12 @@ function ProfileStep({
   onKnownStates: (selected: readonly { code: string }[]) => void;
   onToggleState: (code: string) => void;
   onToggleTemporaryAuthority: (code: string) => void;
-  onSelectAll: () => void;
   onClear: () => void;
   onStateLicense: (code: string, key: keyof StateLicenseInfo, value: string) => void;
+  verifiedStates: readonly string[];
+  newYorkApproved: boolean;
+  newYorkConfirmed: boolean;
+  onNewYorkConfirm: (value: boolean) => void;
 }) {
   return (
     <Box>
@@ -1148,7 +1178,16 @@ function ProfileStep({
           <LabeledInput id="lo-dba" label="DBA" value={form.company_dba} onChange={(value) => setField('company_dba', value)} help="Leave blank when the company has no DBA." />
         </Box>
         <Box sx={{ mt: 2 }}>
-          <FieldLabel htmlFor="lo-address">Address</FieldLabel>
+          <LabeledInput
+            id="lo-company-domain"
+            label="Company website domain"
+            value={form.company_domain}
+            onChange={(value) => setField('company_domain', value)}
+            help="For example example.com. Required to publish. Your apply button says it opens your company's site only when the link is on this domain."
+          />
+        </Box>
+        <Box sx={{ mt: 2 }}>
+          <FieldLabel htmlFor="lo-address">Company office address</FieldLabel>
           <TextField id="lo-address" value={form.address} onChange={(event) => setField('address', event.target.value)} multiline minRows={2} fullWidth />
         </Box>
       </EditorCard>
@@ -1163,7 +1202,10 @@ function ProfileStep({
         onKnownStates={onKnownStates}
         onToggleState={onToggleState}
         onToggleTemporaryAuthority={onToggleTemporaryAuthority}
-        onSelectAll={onSelectAll}
+        verifiedStates={verifiedStates}
+        newYorkApproved={newYorkApproved}
+        newYorkConfirmed={newYorkConfirmed}
+        onNewYorkConfirm={onNewYorkConfirm}
         onClear={onClear}
         onStateLicense={onStateLicense}
         onEqualHousing={(value) => setField('equal_housing_variant', value)}

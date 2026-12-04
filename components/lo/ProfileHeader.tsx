@@ -143,7 +143,7 @@ export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
         <Box className="lo-creds" sx={{ gridArea: 'creds', display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           {profile.nmlsId ? <CredentialChip label="NMLS ID" value={profile.nmlsId} href={profile.nmlsUrl} /> : null}
           {profile.companyNmlsId ? <CredentialChip label="Company NMLS" value={profile.companyNmlsId} /> : null}
-          {states ? <CredentialChip label="Licensed in" value={states} /> : null}
+          {states ? <CredentialChip label="Serves borrowers in" value={states} /> : null}
           {temporary ? <CredentialChip label="Temporary authority in" value={temporary} /> : null}
         </Box>
 
@@ -156,13 +156,7 @@ export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
             '@media (max-width:900px)': { maxWidth: 'none', justifySelf: 'stretch' },
           }}
         >
-          <ContactActions
-            phoneHref={profile.phoneHref}
-            emailHref={profile.emailHref}
-            preapprovalUrl={profile.preapprovalUrl}
-            preapprovalLabel={profile.preapprovalLabel}
-            companyLegalName={profile.companyLegalName}
-          />
+          <ContactActions phoneHref={profile.phoneHref} emailHref={profile.emailHref} apply={profile.apply} />
         </Box>
       </Box>
     </Box>

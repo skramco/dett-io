@@ -1,3 +1,4 @@
+import { TEXAS_SML_NOTICE } from '../lib/lo/stateDisclosureRules';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -43,6 +44,7 @@ function profile(overrides: Partial<LoProfileHeaderSource> = {}): LoProfileHeade
     licensed_states: ['TX', 'CO'],
     address: '100 Sample Street, Suite 200, Austin, TX 78701',
     state_disclosures: { TX: 'Sample Texas line.', CO: 'Sample Colorado line.' },
+    state_license_info: { TX: { license_type: 'mortgage_company' } },
     equal_housing_variant: 'opportunity',
     ...overrides,
   };
@@ -71,6 +73,7 @@ function row(overrides: Partial<LoProfileRow> = {}): LoProfileRow {
     primary_color: source.primary_color,
     licensed_states: [...(source.licensed_states ?? [])],
     state_disclosures: { TX: 'Sample Texas line.', CO: 'Sample Colorado line.' },
+    state_license_info: { TX: { license_type: 'mortgage_company' } },
     equal_housing_variant: 'opportunity',
     nmls_manually_verified: source.nmls_manually_verified,
     published: source.published,
@@ -117,16 +120,17 @@ describe('loan officer page display', () => {
         },
         {
           code: 'CO',
-          text: 'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID #0000002). Casey Rivera (NMLS ID #0000001), licensed in Colorado. Phone: 512-555-0199.',
+          text: 'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID #0000002). Regulated by the Division of Real Estate. Casey Rivera (NMLS ID #0000001). Phone: 512-555-0199.',
         },
       ],
       stateFooter: {
-        licensedIn: ['Texas', 'Colorado'],
+        name: 'Casey Rivera',
+        licensedIn: ['Texas'],
         temporaryIn: [],
-        contact: ['Phone: 512-555-0199.'],
-        stateNotes: [],
+        contact: ['Fictional Harbor Mortgage LLC, d/b/a Harbor Home Loans, 100 Sample Street, Suite 200, Austin, TX 78701, 512-555-0199.'],
       },
-      showTexasNotice: true,
+      companyContactLine: 'Fictional Harbor Mortgage LLC, d/b/a Harbor Home Loans, 100 Sample Street, Suite 200, Austin, TX 78701, 512-555-0199.',
+      texasNotice: TEXAS_SML_NOTICE,
       phone: '512-555-0199',
       phoneHref: 'tel:5125550199',
       email: 'casey.rivera@example.com',

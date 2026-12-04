@@ -29,10 +29,52 @@ export const PROPERTY_PAGE_LIFE_DAYS = 45;
 /** Calculators on a free page. The LO picks which one. */
 export const FREE_CALCULATORS = 1;
 
-export const FREE_PLAN_INCLUDED = [
-  'One NMLS-approved page at dett.io/lo/your-name',
+/** Flyer price sentence (Dec 2026 review, A11). */
+export const FLYER_PRICE_SENTENCE = `Property flyers: your first ${FREE_FLYERS_PER_NMLS} are free. After that, $${PAGE_COST_DOLLARS} per flyer, paid from credits sold in packs of ${CREDIT_PACK_FLYERS} for $${CREDIT_PACK_DOLLARS}.`;
+
+/** Credit pack policy. Mark to confirm (expiry and refunds). */
+export const CREDIT_POLICY_SENTENCE = 'Credits do not expire and are not refundable.';
+
+/** Branding add-on name and the line that always stays (Dec 2026 review, A11). */
+export const BRANDING_ADDON_NAME = 'Remove the Powered by Dett.io logo';
+export const BRANDING_ADDON_SUBLINE =
+  "A small 'Technology by Dett.io, a d/b/a of Knowe LLC. Dett.io is not a lender.' line stays on every page.";
+
+/** Auto-renewal terms shown next to the price and above checkout (ROSCA 15 USC 8403; Cal. Bus. & Prof. Code 17602). */
+export function autoRenewalTerms(billing: BillingPeriod, monthlyTotal: number): string {
+  if (billing === 'annual') {
+    return `Renews automatically every year at $${BASE_YEAR_DOLLARS} plus monthly add-ons until you cancel. Cancel anytime in your dashboard.`;
+  }
+  const total = Number.isInteger(monthlyTotal) ? String(monthlyTotal) : monthlyTotal.toFixed(2);
+  return `Renews automatically every month at $${total}/mo until you cancel. Cancel anytime in your dashboard; your page stays live until the end of the paid period.`;
+}
+
+export const AUTO_RENEWAL_AGREE_LABEL = 'I agree to the automatic renewal terms above.';
+
+/** Pricing page feature lists (Dec 2026 review, A11). */
+export const ON_EVERY_PLAN = [
   'Your photo and name',
-  'Call, Email and Get pre-approved buttons',
+  'Call, Email and apply buttons',
+  '1 calculator of your choice',
+  'QR codes for your page and flyers',
+  'Page visits for the last 30 days',
+  'Powered by Dett.io footer',
+  `Your first ${FREE_FLYERS_PER_NMLS} property flyers, free`,
+] as const;
+
+export const SOLO_ORIGINATOR_ADDS = [
+  'Your logo and brand color',
+  `${INCLUDED_CALCULATORS} calculators`,
+  'Save and share for borrowers',
+  'Opt-in lead delivery by email',
+  'Full analytics: trends, calculator use, leads, QR and flyer scans',
+  `More property flyers, $${PAGE_COST_DOLLARS} each from credits`,
+] as const;
+
+export const FREE_PLAN_INCLUDED = [
+  'One page at dett.io/lo/your-name, published after we verify your NMLS ID',
+  'Your photo and name',
+  'Call, Email and apply buttons',
   '1 calculator of your choice from the full list of 16',
   'QR codes for your page and your flyers',
   'Page visits for the last 30 days',
@@ -44,13 +86,13 @@ export const BASE_PLAN_INCLUDED = [
   'One LO page at dett.io/lo/your-name',
   '4 calculators from the full list of 16',
   'Your photo, logo and brand color',
-  'Call, Email and Get pre-approved buttons',
+  'Call, Email and apply buttons',
   'Save and share for borrowers',
   'Opt-in lead delivery by email',
   'Full analytics: trends, calculator use, leads, QR and flyer scans',
   'QR codes for your page and each property flyer',
-  `Property flyers: first ${FREE_FLYERS_PER_NMLS} free, then $${PAGE_COST_DOLLARS} each from credits`,
-  '"Powered by Dett.io" footer link (remove for $20/mo)',
+  FLYER_PRICE_SENTENCE,
+  `"Powered by Dett.io" footer link (${BRANDING_ADDON_NAME.toLowerCase()} for $${REMOVE_BRAND_DOLLARS}/mo)`,
 ] as const;
 
 export function extraCalculatorCount(pickCount: number): number {

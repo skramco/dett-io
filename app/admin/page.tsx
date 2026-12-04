@@ -20,13 +20,20 @@ export default async function AdminPage() {
   if (!isAdminEmail(session.user.email)) notFound();
   const service = createServiceRoleClient();
   if (!service) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not set.');
-  const [overview, audit] = await Promise.all([
+  const [overview, audit, applyHosts] = await Promise.all([
     loadAdminOverview(service, new Date()),
     service
       .from('lo_admin_audit')
       .select('id, admin_email, profile_id, action, detail, created_at')
       .order('created_at', { ascending: false })
       .limit(50),
+    service.from('lo_company_apply_hosts').select('company_nmls_id, host').order('company_nmls_id').limit(1000),
   ]);
-  return <AdminDashboard overview={overview} audit={audit.error ? null : (audit.data ?? [])} />;
+  return (
+    <AdminDashboard
+      overview={overview}
+      audit={audit.error ? null : (audit.data ?? [])}
+      applyHosts={applyHosts.error ? null : (applyHosts.data ?? [])}
+    />
+  );
 }

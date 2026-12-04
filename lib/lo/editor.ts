@@ -1,6 +1,7 @@
 import { safeHttpUrl, toOwnerPreviewProfile, type PublicLoProfile } from '@/lib/lo/display';
 import { parseBrandHex } from '@/lib/theme/contrast';
 import { draftPatchFromBody, type DraftPatch, type LoDraftProfile } from '@/lib/lo/auth/slugClaim';
+import { DEFAULT_PREAPPROVAL_LABEL_ID, preapprovalLabelId } from '@/lib/lo/preapprovalLabel';
 import {
   generateStateDisclosures,
   statesMissingFields,
@@ -33,8 +34,12 @@ export interface LoEditorForm {
   phone: string;
   email: string;
   preapproval_url: string;
-  /** Apply button text. Blank means the default. */
+  /** Apply button label id from PREAPPROVAL_LABEL_OPTIONS. Blank means the default. */
   preapproval_label: string;
+  /** Company website domain, such as example.com. */
+  company_domain: string;
+  /** New York DFS confirmation checkbox. Null when the LO has not touched it this session. */
+  ny_dfs_confirm: boolean | null;
   primary_color: string;
   licensed_states: string[];
   /** Per-state license details the footer rules need. The footer lines themselves are generated. */
@@ -163,7 +168,12 @@ export function editorFormFromProfile(
     phone: profile.phone ?? '',
     email: profile.email ?? '',
     preapproval_url: profile.preapproval_url ?? '',
-    preapproval_label: profile.preapproval_label ?? '',
+    preapproval_label: (() => {
+      const id = preapprovalLabelId(profile.preapproval_label);
+      return id === DEFAULT_PREAPPROVAL_LABEL_ID ? '' : id;
+    })(),
+    company_domain: profile.company_domain ?? '',
+    ny_dfs_confirm: null,
     primary_color: parseBrandHex(profile.primary_color) ?? '',
     licensed_states: [...profile.licensed_states],
     state_license_info: structuredClone(profile.state_license_info ?? {}),
@@ -192,8 +202,9 @@ export function editorFormToBody(form: LoEditorForm): Record<string, unknown> {
     phone: form.phone,
     email: form.email,
     preapproval_url: form.preapproval_url,
-    // Sent only when set, so pages that keep the default never write the column.
-    ...(form.preapproval_label.trim() ? { preapproval_label: form.preapproval_label } : {}),
+    preapproval_label: form.preapproval_label,
+    company_domain: form.company_domain,
+    ...(form.ny_dfs_confirm !== null ? { ny_dfs_confirm: form.ny_dfs_confirm } : {}),
     primary_color: form.primary_color,
     licensed_states: form.licensed_states,
     state_license_info: licenseInfoForStates(form),
@@ -218,6 +229,8 @@ export function publishFieldsFromEditor(
     free_plan_chosen?: boolean;
     company_attested_at: string | null;
     company_attestation_text: string | null;
+    nmls_verified_states?: readonly string[];
+    ny_dfs_website_confirmed_at?: string | null;
   },
 ): LoProfilePublishFields {
   const disclosures = editorStateLines(form);
@@ -240,27 +253,59 @@ export function publishFieldsFromEditor(
     state_disclosures: disclosures,
     company_attested_at: flags.company_attested_at,
     company_attestation_text: flags.company_attestation_text,
+    company_domain: emptyToNull(form.company_domain),
+    nmls_verified_states: flags.nmls_verified_states ?? [],
+    ny_dfs_website_confirmed_at: flags.ny_dfs_website_confirmed_at ?? null,
   };
 }
 
-/** Company and licensing values the way a draft save stores them. */
+/** Every value that clears company approval, the way a draft save stores it (ATTESTATION_RESET_KEYS). */
 export function editorLicensingSnapshot(
   form: Pick<LoEditorForm, 'company_legal_name' | 'company_dba' | 'company_nmls_id' | 'licensed_states'> &
-    Partial<Pick<LoEditorForm, 'temporary_authority_states'>>,
+    Partial<
+      Pick<
+        LoEditorForm,
+        | 'temporary_authority_states'
+        | 'state_license_info'
+        | 'preapproval_url'
+        | 'preapproval_label'
+        | 'equal_housing_variant'
+        | 'address'
+        | 'phone'
+        | 'company_domain'
+      >
+    >,
 ): {
   company_legal_name: string | null;
   company_dba: string | null;
   company_nmls_id: string | null;
   licensed_states: string[];
   temporary_authority_states: string[];
+  state_license_info?: StateLicenseInfoMap;
+  preapproval_url?: string | null;
+  preapproval_label?: string | null;
+  equal_housing_variant?: EqualHousingVariant;
+  address?: string | null;
+  phone?: string | null;
+  company_domain?: string | null;
 } {
-  return {
+  const snapshot: ReturnType<typeof editorLicensingSnapshot> = {
     company_legal_name: emptyToNull(form.company_legal_name),
     company_dba: emptyToNull(form.company_dba),
     company_nmls_id: normalizeNmlsId(form.company_nmls_id),
     licensed_states: [...form.licensed_states],
     temporary_authority_states: [...(form.temporary_authority_states ?? [])].sort(),
   };
+  if (form.state_license_info !== undefined) {
+    snapshot.state_license_info = licenseInfoForStates({ licensed_states: form.licensed_states, state_license_info: form.state_license_info });
+  }
+  if (form.preapproval_url !== undefined) snapshot.preapproval_url = emptyToNull(form.preapproval_url);
+  if (form.preapproval_label !== undefined) snapshot.preapproval_label = emptyToNull(form.preapproval_label);
+  if (form.equal_housing_variant !== undefined) snapshot.equal_housing_variant = form.equal_housing_variant;
+  if (form.address !== undefined) snapshot.address = emptyToNull(form.address);
+  if (form.phone !== undefined) snapshot.phone = emptyToNull(form.phone);
+  if (form.company_domain !== undefined) snapshot.company_domain = emptyToNull(form.company_domain)?.toLowerCase() ?? null;
+  return snapshot;
 }
 
 export function licenseStateLabel(code: string): string {
@@ -318,15 +363,6 @@ export function toggleTemporaryAuthority(form: LoEditorForm, code: string): LoEd
       ? form.temporary_authority_states.filter((item) => item !== code)
       : [...form.temporary_authority_states, code],
   };
-}
-
-/** Adds every license state that is not already selected. Unknown saved codes stay. */
-export function selectAllLicenseStates(states: readonly string[]): string[] {
-  const next = [...states];
-  for (const state of US_LICENSE_STATES) {
-    if (!next.includes(state.code)) next.push(state.code);
-  }
-  return next;
 }
 
 /** Replaces the selected states. License details for removed states are kept in the form but not saved. */
@@ -404,5 +440,6 @@ export function editorPreviewProfile(form: LoEditorForm, profile: LoDraftProfile
     state_disclosures: editorStateLines(form),
     state_license_info: licenseInfoForStates(form),
     equal_housing_variant: form.equal_housing_variant,
+    company_domain: form.company_domain,
   });
 }

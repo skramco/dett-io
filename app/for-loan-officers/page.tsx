@@ -31,12 +31,19 @@ import {
   TECHNOLOGY_LINE,
 } from '@/lib/lo/compliance';
 import {
+  AUTO_RENEWAL_AGREE_LABEL,
   BASE_MONTH_DOLLARS,
   BASE_YEAR_DOLLARS,
+  BRANDING_ADDON_NAME,
+  BRANDING_ADDON_SUBLINE,
+  CREDIT_POLICY_SENTENCE,
+  FLYER_PRICE_SENTENCE,
+  ON_EVERY_PLAN,
+  SOLO_ORIGINATOR_ADDS,
+  autoRenewalTerms,
   EXTRA_ALL_DOLLARS,
   EXTRA_CALCULATOR_CAP,
   EXTRA_EACH_DOLLARS,
-  FREE_FLYERS_PER_NMLS,
   SOLO_PLAN_NAME,
   FREE_PLAN_INCLUDED,
   INCLUDED_CALCULATORS,
@@ -62,8 +69,8 @@ const steps = [
     body: 'Add your profile, licensing, and brand color, then pick the calculators borrowers see.',
   },
   {
-    title: 'Get NMLS-approved and publish',
-    body: 'Dett.io reviews your NMLS ID and name against the NMLS record when you sign up. Pages publish only after we approve it. Until then, the page stays private.',
+    title: 'Get verified and publish',
+    body: 'Dett.io checks your NMLS ID, name and state licenses against the public NMLS record before your page can publish. Pages publish only after we approve it. Until then, the page stays private.',
   },
 ];
 
@@ -74,8 +81,8 @@ const included = [
     icon: <Palette />,
   },
   {
-    title: 'Call, Email and Get pre-approved buttons',
-    body: 'Call and Email use the contact details you add. Get pre-approved opens a link you provide. It is not an approval or a commitment to lend.',
+    title: 'Call, Email and apply buttons',
+    body: "Call and Email use the contact details you add. The apply button opens your company's application at a link you provide. Applying is not an approval or a commitment to lend.",
     icon: <Phone />,
   },
   {
@@ -297,9 +304,30 @@ export default function ForLoanOfficersPage() {
                 What&apos;s included
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                Free pages include your photo, name, contact buttons and 1 calculator. The Solo Originator plan (${BASE_MONTH_DOLLARS}/mo) adds everything below. Calculators on the page stay free for borrowers.
+                Calculators on the page stay free for borrowers.
               </Typography>
             </Stack>
+            <Grid container spacing={3} sx={{ mb: 4 }} data-plan-lists="">
+              {[
+                { heading: 'On every plan', items: ON_EVERY_PLAN },
+                { heading: `${SOLO_PLAN_NAME} adds`, items: SOLO_ORIGINATOR_ADDS },
+              ].map((list) => (
+                <Grid key={list.heading} size={{ xs: 12, md: 6 }}>
+                  <Card sx={{ height: '100%', p: 1 }}>
+                    <CardContent>
+                      <Typography variant="h4" component="h3" gutterBottom>
+                        {list.heading}
+                      </Typography>
+                      <Box component="ul" sx={{ pl: 2.5, mt: 1, mb: 0, color: 'text.secondary' }}>
+                        {list.items.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </Box>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
             <Grid container spacing={3}>
               {included.map((item) => (
                 <Grid key={item.title} size={{ xs: 12, sm: 6, md: 4 }}>
@@ -372,13 +400,17 @@ export default function ForLoanOfficersPage() {
                         </Typography>
                       </Box>
                     </Stack>
+                    <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5 }} data-auto-renewal="">
+                      {autoRenewalTerms('monthly', BASE_MONTH_DOLLARS)} Yearly: {autoRenewalTerms('annual', BASE_YEAR_DOLLARS)} At checkout you
+                      confirm: {AUTO_RENEWAL_AGREE_LABEL}
+                    </Typography>
                     <Box component="ul" sx={{ pl: 2.5, mt: 1.5, mb: 0, color: 'text.secondary' }}>
                       <li>{INCLUDED_CALCULATORS} calculators of your choice</li>
                       <li>Save and share for borrowers</li>
                       <li>Opt-in lead delivery by email</li>
                       <li>Full analytics: trends, calculator use, leads, QR and flyer scans</li>
                       <li>QR codes for your page and each flyer</li>
-                      <li>Property flyers ({FREE_FLYERS_PER_NMLS} free, then ${PAGE_COST_DOLLARS} each from credits)</li>
+                      <li>{FLYER_PRICE_SENTENCE}</li>
                     </Box>
                   </CardContent>
                 </Card>
@@ -408,13 +440,13 @@ export default function ForLoanOfficersPage() {
                 <Card sx={{ height: '100%', p: 1 }}>
                   <CardContent>
                     <Typography variant="h4" component="h3" gutterBottom>
-                      Remove Dett.io branding
+                      {BRANDING_ADDON_NAME}
                     </Typography>
                     <Typography component="p" sx={{ fontSize: { xs: 22, md: 24 }, fontWeight: 700, lineHeight: 1.3, m: 0 }}>
                       ${REMOVE_BRAND_DOLLARS}/month
                     </Typography>
                     <Typography variant="body1" color="text.secondary" sx={{ mt: 0.75 }}>
-                      On the Solo Originator plan
+                      On the {SOLO_PLAN_NAME} plan. {BRANDING_ADDON_SUBLINE}
                     </Typography>
                   </CardContent>
                 </Card>
@@ -429,7 +461,7 @@ export default function ForLoanOfficersPage() {
                       ${PAGE_COST_DOLLARS} per flyer
                     </Typography>
                     <Typography variant="body1" color="text.secondary" sx={{ mt: 0.75 }}>
-                      Your first {FREE_FLYERS_PER_NMLS} flyers are free. After that, each flyer uses ${PAGE_COST_DOLLARS} of credit you buy in packs. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days.
+                      {FLYER_PRICE_SENTENCE} {CREDIT_POLICY_SENTENCE} Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days.
                     </Typography>
                   </CardContent>
                 </Card>
@@ -449,7 +481,7 @@ export default function ForLoanOfficersPage() {
             </Typography>
             <Stack spacing={2}>
               <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-                Pages publish only after NMLS approval.
+                Pages publish only after Dett.io verifies the loan officer&apos;s NMLS ID and state licenses.
               </Typography>
               <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                 {LO_SUPPLIED_STATE_NOTE}
@@ -484,7 +516,7 @@ export default function ForLoanOfficersPage() {
                 Create your loan officer page
               </Typography>
               <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 520 }}>
-                Claim your link, add your profile, and publish after NMLS approval.
+                Claim your link, add your profile, and publish after we verify your NMLS record.
               </Typography>
               <Typography variant="body1" sx={{ fontWeight: 700 }}>
                 {NO_CARD_LINE}

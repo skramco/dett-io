@@ -2,6 +2,7 @@ import { companyDisplayName } from '@/lib/lo/display';
 import {
   NMLS_CONSUMER_ACCESS_HOST,
   stateDisclosureRule,
+  texasSmlNotice,
   type StateDisclosureRule,
   type StateLicenseTypeOption,
 } from '@/lib/lo/stateDisclosureRules';
@@ -110,7 +111,12 @@ export function stateFieldRequirements(code: string, info: StateLicenseInfo | un
       fields.push({ kind: 'individual_license_number', label: `Your ${name} license number`, required: true });
     }
   } else if (rule.licenseNumber) {
-    fields.push({ kind: 'license_number', label: rule.licenseNumber.label, help: rule.licenseNumber.help, required: true });
+    fields.push({
+      kind: 'license_number',
+      label: rule.licenseNumber.label,
+      help: rule.licenseNumber.help,
+      required: rule.licenseNumberOptional !== true,
+    });
   }
   if (rule.companyWebsite) {
     fields.push({
@@ -144,13 +150,40 @@ export function missingStateFields(input: StateFooterInput, code: string): strin
             : '';
     if (!value) missing.push(field.label);
   }
-  if (rule.officeAddress && !text(input.address)) missing.push('Office address');
-  if (rule.businessPhone && !text(input.phone)) missing.push('Phone');
+  // The company contact line is on every page and flyer, so every state needs both.
+  if (!text(input.address)) missing.push('Office address');
+  if (!text(input.phone)) missing.push('Phone');
   return missing;
 }
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
+}
+
+/** Company license phrase for a state with no license types, or '' when it has none to show. */
+function rulePhrase(rule: StateDisclosureRule, values: Record<string, string>): string {
+  if (!rule.licensePhrase) return '';
+  if (rule.licensePhrase.includes('{number}') && !values.number) return '';
+  return fill(rule.licensePhrase, values);
+}
+
+/**
+ * Company contact line shown on every page and flyer (Dec 2026 review, A12):
+ * "{company legal name}{, d/b/a DBA}, {office address}, {phone}."
+ * Empty until the company name, address and phone are all filled in.
+ */
+export function companyContactLine(input: Pick<StateFooterInput, 'company_legal_name' | 'company_dba' | 'address' | 'phone'>): string {
+  const legal = text(input.company_legal_name);
+  const address = text(input.address).replace(/[.\s]+$/, '');
+  const phone = text(input.phone);
+  if (!legal || !address || !phone) return '';
+  const dba = text(input.company_dba);
+  return `${legal}${dba ? `, d/b/a ${dba}` : ''}, ${address}, ${phone}.`;
+}
+
+/** The state has its own licensure sentence, so it is never named in the generic "is licensed in" sentence. */
+export function hasOwnLicensureSentence(code: string): boolean {
+  return stateDisclosureRule(code).ownLicensureSentence === true;
 }
 
 /**
@@ -180,8 +213,8 @@ export function stateDisclosureText(input: StateFooterInput, code: string): stri
   const type = selectedLicenseType(rule, info);
   // The DRE phrase names the loan officer, so it follows the loan officer part.
   const typeNamesPerson = Boolean(type?.phrase.includes('{name}'));
-  if (type && !typeNamesPerson) parts.push(fill(type.phrase, values));
-  if (!type && rule.licensePhrase) parts.push(fill(rule.licensePhrase, values));
+  if (type && !typeNamesPerson && type.phrase) parts.push(fill(type.phrase, values));
+  if (!type) parts.push(rulePhrase(rule, values));
 
   if (temporary) {
     parts.push(`${fullName} (${nmlsLabel(individualNmls)}).`);
@@ -190,14 +223,14 @@ export function stateDisclosureText(input: StateFooterInput, code: string): stri
         ? fill(rule.temporaryAuthorityPhrase, values)
         : `${fullName} is operating under temporary authority in ${state}.`,
     );
-  } else if (type) {
+  } else if (rule.ownLicensureSentence) {
     // A state-prescribed licensure statement replaces the generic "licensed in" wording.
     parts.push(`${fullName} (${nmlsLabel(individualNmls)}).`);
   } else {
     parts.push(`${fullName} (${nmlsLabel(individualNmls)}), licensed in ${state}.`);
   }
   if (type && typeNamesPerson) parts.push(fill(type.phrase, values));
-  if (type?.extra) parts.push(type.extra);
+  if (type?.extra) parts.push(fill(type.extra, values));
   if (rule.officeAddress) parts.push(sentence(`Office: ${text(input.address)}`));
   if (rule.businessPhone) parts.push(sentence(`Phone: ${text(input.phone)}`));
   if (rule.companyWebsite && text(info.company_website)) parts.push(sentence(`Website: ${text(info.company_website)}`));
@@ -276,9 +309,11 @@ export function stateLicenseInfoRecord(value: unknown): StateLicenseInfoMap {
 export interface CompactStateFooter {
   /** Company and loan officer with NMLS IDs, written once. */
   identity: string;
-  /** Office, phone and website sentences that a selected state requires, written once. */
+  /** Company contact line (always), then website sentences a selected state requires, written once. */
   contact: string[];
-  /** Names of licensed states that use the generic wording. */
+  /** Loan officer name, for the "is licensed in" sentence. */
+  name: string;
+  /** Names of licensed states that use the generic wording. Never a state with its own licensure sentence. */
   licensedIn: string[];
   /** Names of temporary-authority states that use the generic wording. Never called licensed. */
   temporaryIn: string[];
@@ -291,8 +326,9 @@ function joinNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-export function licensedInSentence(names: readonly string[]): string {
-  return names.length ? `Licensed in ${joinNames(names)}.` : '';
+/** "{LO name} is licensed in A and B." (Dec 2026 review, A6). */
+export function licensedInSentence(name: string, names: readonly string[]): string {
+  return names.length ? `${name} is licensed in ${joinNames(names)}.` : '';
 }
 
 export function temporaryInSentence(names: readonly string[]): string {
@@ -315,9 +351,7 @@ export function compactStateFooter(input: StateFooterInput, states: readonly str
   const company = companyDisplayName(text(input.company_legal_name), input.company_dba);
   const identity = `${company} (${nmlsLabel(nmls(input.company_nmls_id))}). ${fullName} (${nmlsLabel(nmls(input.individual_nmls_id))}).`;
 
-  const contact: string[] = [];
-  if (rules.some(({ rule }) => rule.officeAddress)) contact.push(sentence(`Office: ${text(input.address)}`));
-  if (rules.some(({ rule }) => rule.businessPhone)) contact.push(sentence(`Phone: ${text(input.phone)}`));
+  const contact: string[] = [companyContactLine(input)];
   const websites = [
     ...new Set(
       rules
@@ -344,15 +378,22 @@ export function compactStateFooter(input: StateFooterInput, states: readonly str
     const notes: string[] = [];
     const type = selectedLicenseType(rule, info);
     if (type) notes.push(fill(type.phrase, values));
-    else if (rule.licensePhrase) notes.push(fill(rule.licensePhrase, values));
-    if (type?.extra) notes.push(type.extra);
+    else notes.push(rulePhrase(rule, values));
+    if (type?.extra) notes.push(fill(type.extra, values));
     if (temporarySet.has(code)) {
       if (rule.temporaryAuthorityPhrase) notes.push(fill(rule.temporaryAuthorityPhrase, values));
       else temporaryIn.push(stateName(code));
-    } else if (!type) {
+    } else if (!rule.ownLicensureSentence) {
       licensedIn.push(stateName(code));
     }
-    if (notes.length) stateNotes.push({ code, text: notes.join(' ') });
+    const noteText = notes.filter(Boolean).join(' ');
+    if (noteText) stateNotes.push({ code, text: noteText });
   }
-  return { identity, contact, licensedIn, temporaryIn, stateNotes };
+  return { identity, contact, name: fullName, licensedIn, temporaryIn, stateNotes };
+}
+
+/** Texas SML notice for the selected license type, or null when Texas is not selected or has no type yet. */
+export function texasNoticeFor(input: Pick<StateFooterInput, 'state_license_info'>, states: readonly string[]): string | null {
+  if (!states.includes('TX')) return null;
+  return texasSmlNotice(input.state_license_info?.TX?.license_type);
 }

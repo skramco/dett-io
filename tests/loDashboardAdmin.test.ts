@@ -95,6 +95,9 @@ describe('temporary authority', () => {
       company_dba: null,
       company_nmls_id: '7654321',
       temporary_authority_states: ['TX', 'GA'],
+      address: '100 Sample Street, Austin, TX 78701',
+      phone: '512-555-0100',
+      state_license_info: { TX: { license_type: 'mortgage_company' } },
     };
     const ta = stateDisclosureText(fields, 'TX') ?? '';
     expect(ta).toContain('temporary authority in Texas');
@@ -103,12 +106,13 @@ describe('temporary authority', () => {
     expect(ga).toContain('has temporary authority to operate in Georgia');
     expect(ga).not.toMatch(/licensed in/i);
     expect(stateDisclosureText({ ...fields, temporary_authority_states: [] }, 'TX')).toContain('licensed in Texas');
-    const compact = compactStateFooter(fields, ['CO', 'TX', 'GA']);
-    expect(compact).toBeNull(); // Colorado needs a phone number.
-    const withPhone = compactStateFooter({ ...fields, phone: '512-555-0100' }, ['CO', 'TX', 'GA']);
-    expect(withPhone?.licensedIn).toEqual(['Colorado']);
+    const compact = compactStateFooter({ ...fields, phone: '' }, ['CO', 'TX', 'GA']);
+    expect(compact).toBeNull(); // Every state needs the business phone.
+    const withPhone = compactStateFooter(fields, ['CO', 'TX', 'GA']);
+    // Colorado has its own licensure sentence, so nothing lands in the generic one.
+    expect(withPhone?.licensedIn).toEqual([]);
     expect(withPhone?.temporaryIn).toEqual(['Texas']);
-    expect(withPhone?.stateNotes.map((note) => note.code)).toEqual(['GA']);
+    expect(withPhone?.stateNotes.map((note) => note.code)).toEqual(['CO', 'GA']);
   });
 });
 

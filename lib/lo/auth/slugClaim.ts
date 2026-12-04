@@ -1,4 +1,4 @@
-import { parsePreapprovalLabel } from '@/lib/lo/preapprovalLabel';
+import { parseCompanyDomain, parsePreapprovalLabel } from '@/lib/lo/preapprovalLabel';
 import { isLoSlug, safeHttpUrl } from '@/lib/lo/display';
 import type { NmlsCheckResult } from '@/lib/lo/nmlsCheck';
 import {
@@ -66,6 +66,16 @@ export interface LoDraftProfile {
   nmls_check_result: NmlsCheckResult | null;
   /** Read-only. When the latest NMLS check ran. */
   nmls_checked_at: string | null;
+  /** Company website domain, such as example.com. Required to publish. */
+  company_domain: string | null;
+  /** Read-only. States an admin verified on NMLS Consumer Access. */
+  nmls_verified_states: string[];
+  /** Read-only. When an admin last checked the states. */
+  nmls_states_checked_at: string | null;
+  /** The LO confirmed their company's New York DFS website authorization covers the page. */
+  ny_dfs_lo_confirmed_at: string | null;
+  /** Read-only. An admin accepted the New York DFS confirmation. New York can be selected after this. */
+  ny_dfs_website_confirmed_at: string | null;
 }
 
 export interface DraftPatch {
@@ -90,6 +100,9 @@ export interface DraftPatch {
   equal_housing_variant?: EqualHousingVariant;
   free_calculator_slug?: string;
   temporary_authority_states?: string[];
+  company_domain?: string | null;
+  /** Set from the LO's New York DFS confirmation checkbox. */
+  ny_dfs_lo_confirmed_at?: string | null;
 }
 
 const STRING_LIMITS = {
@@ -271,6 +284,11 @@ export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
     nmls_verified_id: row.nmls_verified_id ?? null,
     nmls_check_result: row.nmls_check_result ?? null,
     nmls_checked_at: row.nmls_checked_at ?? null,
+    company_domain: row.company_domain ?? null,
+    nmls_verified_states: [...(row.nmls_verified_states ?? [])],
+    nmls_states_checked_at: row.nmls_states_checked_at ?? null,
+    ny_dfs_lo_confirmed_at: row.ny_dfs_lo_confirmed_at ?? null,
+    ny_dfs_website_confirmed_at: row.ny_dfs_website_confirmed_at ?? null,
   };
 }
 
@@ -366,6 +384,22 @@ export function draftPatchFromBody(body: unknown): { ok: true; patch: DraftPatch
       return { ok: false, error: 'Choose one calculator from the list.' };
     }
     patch.free_calculator_slug = slug.trim();
+  }
+
+  if ('company_domain' in record) {
+    const raw = record.company_domain;
+    if (raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) {
+      patch.company_domain = null;
+    } else {
+      const domain = parseCompanyDomain(raw);
+      if (!domain) return { ok: false, error: 'Enter the company website domain, such as example.com.' };
+      patch.company_domain = domain;
+    }
+  }
+
+  if ('ny_dfs_confirm' in record) {
+    if (typeof record.ny_dfs_confirm !== 'boolean') return { ok: false, error: 'Check the New York confirmation and save again.' };
+    patch.ny_dfs_lo_confirmed_at = record.ny_dfs_confirm ? new Date().toISOString() : null;
   }
 
   if ('equal_housing_variant' in record) {

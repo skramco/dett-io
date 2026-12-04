@@ -23,6 +23,21 @@ export function equalHousingLogoSrc(variant: EqualHousingVariant): string {
   return variant === 'lender' ? '/compliance/equal-housing-lender.svg' : '/compliance/equal-housing-opportunity.svg';
 }
 
+/**
+ * Payment, down payment and rate figures on flyers. Off: a stated rate needs an
+ * APR and payment figures are Reg Z trigger terms (12 CFR 1026.24(c), (d)), and
+ * Dett cannot compute a creditor's APR. Print flyers show none; the live flyer
+ * shows figures only inside the calculator after the visitor changes an input.
+ * Turning this on needs a code change and a compliance review.
+ */
+export const FLYER_PAYMENT_FIGURES = false as boolean;
+
+export const FLYER_QR_HEADING = 'What would this home cost you each month?';
+
+export function flyerQrBody(loName: string): string {
+  return `Scan to estimate your payment with ${loName}'s calculator. Estimates only, not a loan offer.`;
+}
+
 export const ILLUSTRATION_LABEL_BEFORE_SOURCE =
   'The starting rate in this calculator is a recent national market average (';
 

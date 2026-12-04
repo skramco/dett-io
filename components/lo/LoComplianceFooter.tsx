@@ -10,7 +10,7 @@ import {
   equalHousingLabel,
   equalHousingLogoSrc,
 } from '@/lib/lo/compliance';
-import { TEXAS_SML_NOTICE } from '@/lib/lo/stateDisclosureRules';
+import { NMLS_CONSUMER_ACCESS_HOST, stateDisclosureRule } from '@/lib/lo/stateDisclosureRules';
 import { licensedInSentence, temporaryInSentence } from '@/lib/lo/stateFooter';
 import type { PublicLoProfile } from '@/lib/lo/display';
 
@@ -50,7 +50,9 @@ function StateLicensing({ profile }: { profile: PublicLoProfile }) {
     <Box component="section" aria-label="State licensing" data-state-licensing={compact ? 'rules' : 'stored'} sx={{ my: 1 }}>
       {compact ? (
         <>
-          {compact.licensedIn.length ? <FooterLine>{licensedInSentence(compact.licensedIn)}</FooterLine> : null}
+          {compact.licensedIn.length ? (
+            <FooterLine data-licensed-in="">{licensedInSentence(compact.name, compact.licensedIn)}</FooterLine>
+          ) : null}
           {compact.temporaryIn.length ? <FooterLine>{temporaryInSentence(compact.temporaryIn)}</FooterLine> : null}
           {compact.contact
             .filter((line) => line.startsWith('Website:'))
@@ -70,9 +72,9 @@ function StateLicensing({ profile }: { profile: PublicLoProfile }) {
           </FooterLine>
         ))
       )}
-      {profile.showTexasNotice ? (
+      {profile.texasNotice ? (
         <FooterLine small data-texas-notice="">
-          {TEXAS_SML_NOTICE}
+          {profile.texasNotice}
         </FooterLine>
       ) : null}
       <FooterLine>{LO_SUPPLIED_STATE_NOTE}</FooterLine>
@@ -91,8 +93,36 @@ const wrapSx = {
  * The technology line is the first text in the DOM so it stays plain text,
  * ahead of every link. Flex order paints the about band above the Dett bar.
  */
+/** Virginia wants "NMLS ID # 123 (www.nmlsconsumeraccess.org)" (10VAC5-160-60(A)(2)). */
+export function usesConsumerAccessNmlsFormat(profile: Pick<PublicLoProfile, 'licensedStates' | 'temporaryAuthorityStates'>): boolean {
+  return [...profile.licensedStates, ...profile.temporaryAuthorityStates].some((code) => stateDisclosureRule(code).nmlsWithConsumerAccess === true);
+}
+
+function NmlsId({ href, id, label, withHost }: { href: string; id: string; label: string; withHost: boolean }) {
+  return (
+    <>
+      {withHost ? 'NMLS ID # ' : 'NMLS ID #'}
+      <NmlsRecordLink href={href} id={id} label={label} />
+      {withHost ? ` (${NMLS_CONSUMER_ACCESS_HOST})` : null}
+    </>
+  );
+}
+
+/** Company contact line with the phone number as a tap-to-call link when it ends the line. */
+function ContactLine({ line, phone, phoneHref }: { line: string; phone: string | null; phoneHref: string | null }) {
+  const tail = phone ? `${phone}.` : '';
+  if (!phone || !phoneHref || !line.endsWith(tail)) return <>{line}</>;
+  return (
+    <>
+      {line.slice(0, line.length - tail.length)}
+      <Link href={phoneHref}>{phone}</Link>.
+    </>
+  );
+}
+
 export function LoComplianceFooter({ profile }: { profile: PublicLoProfile }) {
   const housingLabel = equalHousingLabel(profile.equalHousingVariant);
+  const withHost = usesConsumerAccessNmlsFormat(profile);
 
   return (
     <Box component="footer" sx={{ display: 'flex', flexDirection: 'column', mt: 3.5 }}>
@@ -162,44 +192,54 @@ export function LoComplianceFooter({ profile }: { profile: PublicLoProfile }) {
             >
               About this loan officer
             </Typography>
-            <Typography variant="body2" component="p" color="text.secondary">
+            {profile.companyLine ? (
+              <Typography variant="body2" component="p" color="text.secondary" data-company-identity="">
+                {profile.companyLine}
+                {profile.companyNmlsId && profile.companyNmlsUrl ? (
+                  <>
+                    {' '}
+                    <NmlsId
+                      href={profile.companyNmlsUrl}
+                      id={profile.companyNmlsId}
+                      label={`Company NMLS ID ${profile.companyNmlsId} on NMLS Consumer Access`}
+                      withHost={withHost}
+                    />
+                  </>
+                ) : null}
+              </Typography>
+            ) : null}
+            <Typography variant="body2" component="p" color="text.secondary" data-lo-identity="">
               {profile.fullName}
               {profile.nmlsId ? (
                 <>
-                  {', NMLS ID #'}
-                  <NmlsRecordLink
+                  {' '}
+                  <NmlsId
                     href={profile.nmlsUrl}
                     id={profile.nmlsId}
                     label={`NMLS ID ${profile.nmlsId} on NMLS Consumer Access`}
+                    withHost={withHost}
                   />
                 </>
               ) : null}
             </Typography>
-            {profile.companyLine ? (
-              <Typography variant="body2" component="p" color="text.secondary">
-                {profile.companyLine}
+            {profile.companyContactLine ? (
+              <Typography variant="body2" component="p" color="text.secondary" data-company-contact="">
+                <ContactLine line={profile.companyContactLine} phone={profile.phone} phoneHref={profile.phoneHref} />
               </Typography>
-            ) : null}
-            {profile.companyNmlsId && profile.companyNmlsUrl ? (
-              <Typography variant="body2" component="p" color="text.secondary">
-                {'Company NMLS ID #'}
-                <NmlsRecordLink
-                  href={profile.companyNmlsUrl}
-                  id={profile.companyNmlsId}
-                  label={`Company NMLS ID ${profile.companyNmlsId} on NMLS Consumer Access`}
-                />
-              </Typography>
-            ) : null}
-            {profile.address ? (
-              <Typography variant="body2" component="p" color="text.secondary">
-                {profile.address}
-              </Typography>
-            ) : null}
-            {profile.phone ? (
-              <Typography variant="body2" component="p" color="text.secondary">
-                {profile.phoneHref ? <Link href={profile.phoneHref}>{profile.phone}</Link> : profile.phone}
-              </Typography>
-            ) : null}
+            ) : (
+              <>
+                {profile.address ? (
+                  <Typography variant="body2" component="p" color="text.secondary">
+                    {profile.address}
+                  </Typography>
+                ) : null}
+                {profile.phone ? (
+                  <Typography variant="body2" component="p" color="text.secondary">
+                    {profile.phoneHref ? <Link href={profile.phoneHref}>{profile.phone}</Link> : profile.phone}
+                  </Typography>
+                ) : null}
+              </>
+            )}
             <StateLicensing profile={profile} />
             <Typography variant="body2" component="p" color="text.secondary">
               {LICENSING_LINE}

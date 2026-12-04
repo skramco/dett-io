@@ -63,6 +63,7 @@ function profile(overrides: Partial<LoProfileHeaderSource> = {}): LoProfileHeade
       NY: 12,
     },
     equal_housing_variant: 'opportunity',
+    state_license_info: { TX: { license_type: 'mortgage_company' } },
     ...overrides,
   };
 }
@@ -213,7 +214,9 @@ describe('loan officer compliance footer', () => {
     expect(text).toContain(LO_SUPPLIED_STATE_NOTE);
     // Lines come from the state rules now, not stored text.
     expect(text).not.toContain('Sample Texas licensing line');
-    expect(text).toContain('Licensed in Texas and Colorado.');
+    // Colorado has its own licensure sentence, so it stays out of the generic one.
+    expect(text).toContain('Casey Rivera is licensed in Texas.');
+    expect(text).toContain('Regulated by the Division of Real Estate.');
     expect(text).toContain('Texas Department of Savings and Mortgage Lending');
     expect(text).not.toContain('California');
     expect(text).not.toContain('Must not render');
@@ -244,7 +247,7 @@ describe('loan officer compliance footer', () => {
     expect(text).not.toContain('Equal Housing Opportunity');
     expect(text).toContain('Fictional Harbor Mortgage LLC');
     expect(text).not.toContain('DBA');
-    expect(text).toContain('Licensed in Texas.');
+    expect(text).toContain('Casey Rivera is licensed in Texas.');
     expect(text).not.toContain('Sample Texas licensing line');
     expect(text).not.toContain('Named nowhere');
     expect(html).toContain('src="/compliance/equal-housing-lender.svg"');
