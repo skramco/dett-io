@@ -18,7 +18,6 @@ export type LoPaidFeature =
   | 'save_share'
   | 'lead_email'
   | 'analytics'
-  | 'qr_codes'
   | 'flyers'
   | 'remove_branding';
 
@@ -47,14 +46,13 @@ export function loHasFeature(tier: LoPlanTier, feature: LoPaidFeature): boolean 
 /** Short upgrade prompts shown where a free LO reaches a paid feature. */
 export const UPGRADE_PROMPTS: Record<LoPaidFeature, string> = {
   extra_calculators:
-    'The free plan shows 1 calculator. The $5 plan shows 4, and you can add more for $1/mo each or $3/mo for all 12 extras.',
-  save_share: 'Borrower save and share comes with the $5 plan.',
-  lead_email: 'Opt-in lead delivery by email comes with the $5 plan.',
-  analytics: 'Trends, calculator use, leads, and QR and flyer scans come with the $5 plan.',
-  qr_codes: 'QR codes for your page and your property flyers come with the $5 plan.',
-  flyers: 'Your first 2 property flyers are free on any plan. More flyers come with the $5 plan, at $2 each from credits you buy.',
+    'The free plan shows 1 calculator. The Solo Originator plan shows 4, and you can add more for $1/mo each or $3/mo for all 12 extras.',
+  save_share: 'Borrower save and share comes with the Solo Originator plan.',
+  lead_email: 'Opt-in lead delivery by email comes with the Solo Originator plan.',
+  analytics: 'Trends, calculator use, leads, and QR and flyer scans come with the Solo Originator plan.',
+  flyers: 'Your first 2 property flyers are free on any plan. More flyers come with the Solo Originator plan, at $2 each from credits you buy.',
   remove_branding:
-    'Free pages always show "Powered by Dett.io". Removing it is a $20/mo add-on on the $5 plan.',
+    'Free pages always show "Powered by Dett.io". Removing it is a $20/mo add-on on the Solo Originator plan.',
 };
 
 /** Stored free-plan pick, or null when none is chosen yet. There is no default. */

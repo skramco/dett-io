@@ -47,7 +47,7 @@ export interface PublishFlyerDeps {
 }
 
 export const FLYER_NEEDS_CREDITS = `Your free flyers are used and your credit is under $2. Buy a $${CREDIT_PACK_DOLLARS} credit pack in your dashboard, then publish.`;
-export const FLYER_NEEDS_PAID_PLAN = `You used your ${FREE_FLYERS_PER_NMLS} free flyers. More flyers come with the $5 plan, at $${PAGE_COST_CENTS / 100} each from credits you buy.`;
+export const FLYER_NEEDS_PAID_PLAN = `You used your ${FREE_FLYERS_PER_NMLS} free flyers. More flyers come with the Solo Originator plan, at $${PAGE_COST_CENTS / 100} each from credits you buy.`;
 export const FLYER_SAVE_FAILED = 'That flyer did not publish. No credit was spent. Try again shortly.';
 
 export type PublishFlyerResult =

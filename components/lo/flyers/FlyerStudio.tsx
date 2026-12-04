@@ -357,9 +357,9 @@ export function FlyerStudio({
 
       {freePlan && !paidPlan && !freeUsedUp ? (
         <Note tone="info">
-          The free plan includes your first {FREE_FLYERS_PER_NMLS} flyers. More flyers come with the $5 plan.{' '}
+          The free plan includes your first {FREE_FLYERS_PER_NMLS} flyers. More flyers come with the Solo Originator plan.{' '}
           <Box component="a" href="/lo/edit#plan" sx={{ color: editorColors.blue, fontWeight: 600 }}>
-            See the $5 plan
+            See the Solo Originator plan
           </Box>
         </Note>
       ) : null}
@@ -367,7 +367,7 @@ export function FlyerStudio({
         <Note tone="warn">
           {UPGRADE_PROMPTS.flyers}{' '}
           <Box component="a" href="/lo/edit#plan" sx={{ color: editorColors.blue, fontWeight: 600 }}>
-            See the $5 plan
+            See the Solo Originator plan
           </Box>
         </Note>
       ) : null}
