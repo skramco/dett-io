@@ -8,6 +8,8 @@ import { LicensingFields } from '@/components/lo/editor/LicensingFields';
 import { LoLivePreview } from '@/components/lo/editor/LoLivePreview';
 import { LoTopBar } from '@/components/lo/editor/LoTopBar';
 import { QrCodePanel } from '@/components/lo/QrCodePanel';
+import { withQrSource } from '@/lib/lo/analytics';
+import { FreeCalculatorPicker } from '@/components/lo/editor/FreeCalculatorPicker';
 import { PlanStep } from '@/components/lo/editor/PlanStep';
 import {
   EditorCard,
@@ -41,16 +43,29 @@ import {
   preapprovalLinkState,
   publishFieldsFromEditor,
   selectAllLicenseStates,
+  toggleTemporaryAuthority,
   withLicensedStates,
   type LoEditorForm,
 } from '@/lib/lo/editor';
-import { suggestCalculatorAddon, type BillingPeriod, type CalculatorAddon, type ResolvedLoPlan } from '@/lib/lo/editorPlan';
+import {
+  BASE_MONTH_DOLLARS,
+  FREE_FLYERS_PER_NMLS,
+  PAGE_COST_DOLLARS,
+  PROPERTY_PAGE_LIFE_DAYS,
+  suggestCalculatorAddon,
+  type BillingPeriod,
+  type CalculatorAddon,
+  type ResolvedLoPlan,
+} from '@/lib/lo/editorPlan';
+import type { NmlsCheckResult } from '@/lib/lo/nmlsCheck';
 import {
   isLoProfileReadyToPublish,
+  loNmlsVerified,
   loProfilePublishChecklist,
   loSubscriptionAllowsPublish,
   type LoCalculatorPick,
 } from '@/lib/lo/profile';
+import { loHasFeature, loPlanTier, UPGRADE_PROMPTS } from '@/lib/lo/tier';
 import { loPageUrl } from '@/lib/lo/publicUrls';
 import { leadConsentText, leadOptInLabel } from '@/lib/lo/share';
 import { US_LICENSE_STATE_CODES, US_LICENSE_STATES } from '@/lib/lo/states';
@@ -72,7 +87,7 @@ export const EDITOR_STEPS = [
   { id: 'branding', label: 'Branding', hint: 'One brand color' },
   { id: 'calculators', label: 'Calculators', hint: 'Tabs borrowers see' },
   { id: 'leads', label: 'Lead settings', hint: 'Apply link and email' },
-  { id: 'plan', label: 'Plan', hint: 'Base, add-ons, credits' },
+  { id: 'plan', label: 'Plan', hint: `Free or $${BASE_MONTH_DOLLARS} plan, add-ons` },
   { id: 'preview', label: 'Preview & publish', hint: 'Borrower view' },
 ] as const;
 
@@ -108,7 +123,7 @@ export function LoEditor({
   checkoutAvailable: boolean;
   checkoutNotice: 'success' | 'cancel' | null;
   initialStep?: EditorStep;
-  initialPlan?: Pick<ResolvedLoPlan, 'billing' | 'addon' | 'autoTopUp'> | null;
+  initialPlan?: Pick<ResolvedLoPlan, 'billing' | 'addon'> | null;
   creditCents?: number;
 }) {
   const [profile, setProfile] = useState(initialProfile);
@@ -125,7 +140,6 @@ export function LoEditor({
     () => initialPlan?.addon ?? suggestCalculatorAddon(initialPicks.length),
   );
   const [removeBranding, setRemoveBranding] = useState(initialProfile.hide_powered_by === true);
-  const [autoTopUp, setAutoTopUp] = useState(initialPlan?.autoTopUp ?? true);
   const [companyAttested, setCompanyAttested] = useState(false);
   const [approvalSnapshot, setApprovalSnapshot] = useState<string | null>(null);
   const [attestationCleared, setAttestationCleared] = useState(false);
@@ -139,10 +153,14 @@ export function LoEditor({
   const attestationHolds = companyAttested && approvalSnapshot === licensingNow;
   const storedApproval = companyAttestationIsCurrent(profile) && !licensingDrift;
   const attestationMet = attestationHolds || (profile.published && storedApproval);
+  // A changed name in the form needs a new NMLS check, the same as the database rule.
+  const nameUnchanged = form.full_name.trim().toLowerCase() === (profile.full_name ?? '').trim().toLowerCase();
+  const tier = loPlanTier(profile);
   const fields = useMemo(
     () =>
       publishFieldsFromEditor(form, {
-        nmls_manually_verified: profile.nmls_manually_verified,
+        nmls_manually_verified: nameUnchanged && profile.nmls_manually_verified,
+        nmls_verified_id: nameUnchanged ? profile.nmls_verified_id : null,
         published: profile.published,
         billing_exempt: profile.billing_exempt,
         subscription_status: profile.subscription_status,
@@ -151,7 +169,9 @@ export function LoEditor({
       }),
     [
       form,
+      nameUnchanged,
       profile.nmls_manually_verified,
+      profile.nmls_verified_id,
       profile.published,
       profile.billing_exempt,
       profile.subscription_status,
@@ -162,6 +182,9 @@ export function LoEditor({
   const checks = loProfilePublishChecklist(fields, picks);
   const ready = isLoProfileReadyToPublish(fields, picks);
   const subscriptionActive = loSubscriptionAllowsPublish(profile);
+  const nmlsVerified = loNmlsVerified(fields);
+  const savedNmlsVerified = loNmlsVerified(profile);
+  const paid = loHasFeature(tier, 'qr_codes');
   const tokens = brandColorTokens(form.primary_color || null);
   const colorInvalid = form.primary_color.trim() !== '' && parseBrandHex(form.primary_color) === null;
   const textAdjusted = tokens.text.toLowerCase() !== tokens.color.toLowerCase();
@@ -186,9 +209,14 @@ export function LoEditor({
     slug: profile.slug,
     profile: {
       ...editorPreviewProfile(form, profile),
-      showPoweredBy: profile.billing_exempt ? true : !removeBranding,
+      showPoweredBy: profile.billing_exempt || tier === 'free' || tier === 'lapsed' ? true : !removeBranding,
     },
-    picks: picks.map((pick) => ({ slug: pick.calculator_slug, sortOrder: pick.sort_order })),
+    picks:
+      tier === 'free'
+        ? form.free_calculator
+          ? [{ slug: form.free_calculator, sortOrder: 0 }]
+          : []
+        : picks.map((pick) => ({ slug: pick.calculator_slug, sortOrder: pick.sort_order })),
     showDraftBanner: !profile.published,
   };
   const showAside = step === 'profile' || step === 'branding' || step === 'calculators' || step === 'leads' || step === 'preview';
@@ -252,9 +280,9 @@ export function LoEditor({
   function stepDone(id: EditorStep) {
     if (id === 'profile') return PROFILE_CHECKS.every(checkMet);
     if (id === 'branding') return !colorInvalid;
-    if (id === 'calculators') return checkMet('affordability');
+    if (id === 'calculators') return tier === 'free' ? Boolean(form.free_calculator) : checkMet('affordability');
     if (id === 'leads') return applyState !== 'bad';
-    if (id === 'plan') return checkMet('subscription');
+    if (id === 'plan') return true;
     return profile.published && ready;
   }
 
@@ -347,7 +375,6 @@ export function LoEditor({
           billing,
           addon,
           removeBranding,
-          autoTopUp,
           calculators: form.calculators,
         }),
       });
@@ -367,7 +394,7 @@ export function LoEditor({
           const next = body.picks.map((pick) => pick.calculator_slug);
           setForm((current) => ({ ...current, calculators: next }));
         }
-        setSaved('Plan updated. Stripe prorates the change. Credits already purchased stay on the account.');
+        setSaved('Plan updated. Stripe prorates the change.');
         return;
       }
       setError(body.error ?? UNAVAILABLE);
@@ -594,6 +621,20 @@ export function LoEditor({
 
         <Box component="main" sx={{ p: { xs: '18px 14px 0', sm: '28px 32px 0' }, minWidth: 0 }}>
           <Box sx={{ maxWidth: 1120, mx: 'auto' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+              <FlowButton kind="text" size="sm" href="/lo/dashboard">
+                Dashboard
+              </FlowButton>
+            </Box>
+            {tier === 'lapsed' ? (
+              <Note tone="warn">
+                Your paid plan ended, so your page is private. Resubscribe in Plan, or switch to the free plan from your{' '}
+                <Box component="a" href="/lo/dashboard#plan" sx={{ color: editorColors.blue, fontWeight: 600 }}>
+                  dashboard
+                </Box>
+                .
+              </Note>
+            ) : null}
             {saved ? <Note tone="ok">{saved}</Note> : null}
             {error ? (
               <Box role="alert" sx={{ color: editorColors.bad, fontWeight: 600, mb: 2 }}>
@@ -623,7 +664,8 @@ export function LoEditor({
                 pending={pending}
                 onAssetFile={onAssetFile}
                 removeAsset={removeAsset}
-                verified={profile.nmls_manually_verified}
+                verified={savedNmlsVerified && nameUnchanged && (profile.individual_nmls_id ?? '') === form.individual_nmls_id.trim()}
+                checkResult={profile.nmls_check_result}
                 knownSelected={knownSelected}
                 extraStates={extraStates}
                 draftReady={draftReady}
@@ -631,6 +673,7 @@ export function LoEditor({
                 companyNmls={companyNmls}
                 onKnownStates={setKnownStates}
                 onToggleState={toggleState}
+                onToggleTemporaryAuthority={(code) => setForm((current) => toggleTemporaryAuthority(current, code))}
                 onSelectAll={() => setForm((current) => withLicensedStates(current, selectAllLicenseStates(current.licensed_states)))}
                 onClear={() => setForm((current) => withLicensedStates(current, []))}
                 onFillEmpty={() => setForm((current) => ({ ...current, state_disclosures: fillEmptyStateDisclosures(current) }))}
@@ -718,7 +761,14 @@ export function LoEditor({
               </Box>
             ) : null}
 
-            {step === 'calculators' ? (
+            {step === 'calculators' && tier === 'free' ? (
+              <FreeCalculatorPicker
+                value={form.free_calculator}
+                onChange={(slug) => setField('free_calculator', slug)}
+                onUpgrade={() => go('plan')}
+              />
+            ) : null}
+            {step === 'calculators' && tier !== 'free' ? (
               <LoCalculatorPicker
                 slugs={form.calculators}
                 addon={addon}
@@ -730,7 +780,8 @@ export function LoEditor({
             {step === 'leads' ? (
               <Box>
                 <StepHeading title="Lead settings" sub="Borrowers choose what to share. Nothing reaches you unless they opt in." />
-                <EditorCard title="Get pre-approved button" sub="Send borrowers to your own application page. Included in your plan.">
+                {!loHasFeature(tier, 'lead_email') ? <Note tone="info">{UPGRADE_PROMPTS.lead_email} {UPGRADE_PROMPTS.save_share}</Note> : null}
+                <EditorCard title="Get pre-approved button" sub="Send borrowers to your own application page. Included on every plan. It is a link, not an approval.">
                   <FieldLabel htmlFor="apply-url">Your apply URL</FieldLabel>
                   <Box
                     component="input"
@@ -775,15 +826,13 @@ export function LoEditor({
                 onAddon={setAddon}
                 removeBranding={removeBranding}
                 onRemoveBranding={setRemoveBranding}
-                autoTopUp={autoTopUp}
-                onAutoTopUp={setAutoTopUp}
                 profile={profile}
                 subscriptionActive={subscriptionActive}
                 checkoutAvailable={checkoutAvailable}
                 checkoutNotice={checkoutNotice}
                 pending={pending}
                 creditCents={creditCents}
-                chargeOpeningCredit={!subscriptionActive && creditCents === 0}
+                nmlsVerified={savedNmlsVerified}
                 onCheckout={() => void startCheckout()}
               />
             ) : null}
@@ -791,7 +840,7 @@ export function LoEditor({
             {step === 'preview' ? (
               <Box>
                 <StepHeading title="Preview & publish" sub="Look it over the way a borrower will. Visitors see a not-found page until you publish." />
-                {profile.published && subscriptionActive && ready ? (
+                {profile.published && ready ? (
                   <Box sx={{ border: '1.5px solid #9BD3B4', bgcolor: editorColors.okBg, borderRadius: '10px', p: 2.5, mb: 2.5 }}>
                     <Box component="h2" sx={{ m: 0, color: '#0A5C33' }}>Your page is live</Box>
                     <Box sx={{ mt: 0.5 }}>Share it with borrowers. dett.io/lo/{profile.slug}</Box>
@@ -830,15 +879,15 @@ export function LoEditor({
                       </Box>
                     ))}
                   </Box>
-                  {profile.published && !subscriptionActive ? (
-                    <FieldHelp>The subscription is not active, so visitors see a not-found page. Your preview still works.</FieldHelp>
+                  {tier === 'free' ? (
+                    <FieldHelp>You are on the free plan. No credit card needed. Your page shows 1 calculator and a &quot;Powered by Dett.io&quot; link.</FieldHelp>
                   ) : null}
-                  {profile.published && subscriptionActive && !ready ? (
+                  {profile.published && !ready ? (
                     <FieldHelp>The checklist is incomplete. After you save, visitors see a not-found page until it is complete.</FieldHelp>
                   ) : null}
                   {profile.published && ready ? <FieldHelp>Your page is public at dett.io/lo/{profile.slug}.</FieldHelp> : null}
-                  {!profile.nmls_manually_verified ? (
-                    <FieldHelp>Checkout opens after NMLS review is verified. Publishing stays off until then.</FieldHelp>
+                  {!nmlsVerified ? (
+                    <FieldHelp>Publishing stays off until Dett.io approves your NMLS ID. It is pending authorization.</FieldHelp>
                   ) : null}
                   <Box
                     component="label"
@@ -865,22 +914,40 @@ export function LoEditor({
                   {licensingDrift || attestationCleared ? <Note tone="warn">{COMPANY_ATTESTATION_CLEARED_REASON}</Note> : null}
                 </EditorCard>
                 <EditorCard
-                  title="QR code"
+                  title="QR code for your page"
                   sub={
-                    profile.published && subscriptionActive && ready
-                      ? 'Put it on business cards, open house signs, and flyers. It opens your page.'
-                      : 'It opens your page. Scans show a not-found page until your page is live.'
+                    !paid
+                      ? UPGRADE_PROMPTS.qr_codes
+                      : profile.published && ready
+                        ? 'Put it on business cards, open house signs, and flyers. It opens your page.'
+                        : 'It opens your page. Scans show a not-found page until your page is live.'
                   }
                 >
-                  <QrCodePanel url={loPageUrl(profile.slug)} fileBase={`dett-${profile.slug}`} />
+                  {paid ? (
+                    <QrCodePanel url={withQrSource(loPageUrl(profile.slug))} fileBase={`dett-${profile.slug}`} />
+                  ) : (
+                    <FlowButton kind="secondary" size="sm" type="button" onClick={() => go('plan')}>
+                      {`See the $${BASE_MONTH_DOLLARS} plan`}
+                    </FlowButton>
+                  )}
                 </EditorCard>
                 <EditorCard
                   title="Property flyers"
-                  sub="Co-branded listing flyers with the agent. Each one opens your calculators prefilled with the home's numbers and has its own QR code."
+                  sub={
+                    paid
+                      ? `Co-branded listing flyers with the agent. Each one opens your calculators prefilled with the home's numbers and has its own QR code. Your first ${FREE_FLYERS_PER_NMLS} are free, then $${PAGE_COST_DOLLARS} each. Each lasts ${PROPERTY_PAGE_LIFE_DAYS} days.`
+                      : UPGRADE_PROMPTS.flyers
+                  }
                 >
-                  <FlowButton kind="secondary" size="sm" href="/lo/flyers">
-                    Make a flyer
-                  </FlowButton>
+                  {paid ? (
+                    <FlowButton kind="secondary" size="sm" href="/lo/flyers">
+                      Make a flyer
+                    </FlowButton>
+                  ) : (
+                    <FlowButton kind="secondary" size="sm" type="button" onClick={() => go('plan')}>
+                      {`See the $${BASE_MONTH_DOLLARS} plan`}
+                    </FlowButton>
+                  )}
                 </EditorCard>
               </Box>
             ) : null}
@@ -976,6 +1043,7 @@ function ProfileStep({
   onAssetFile,
   removeAsset,
   verified,
+  checkResult,
   knownSelected,
   extraStates,
   draftReady,
@@ -983,6 +1051,7 @@ function ProfileStep({
   companyNmls,
   onKnownStates,
   onToggleState,
+  onToggleTemporaryAuthority,
   onSelectAll,
   onClear,
   onFillEmpty,
@@ -995,6 +1064,7 @@ function ProfileStep({
   onAssetFile: (kind: 'photo' | 'logo', event: ChangeEvent<HTMLInputElement>) => void;
   removeAsset: (kind: 'photo' | 'logo') => void;
   verified: boolean;
+  checkResult: NmlsCheckResult | null;
   knownSelected: { code: string; name: string }[];
   extraStates: string[];
   draftReady: boolean;
@@ -1002,6 +1072,7 @@ function ProfileStep({
   companyNmls: string | null;
   onKnownStates: (selected: readonly { code: string }[]) => void;
   onToggleState: (code: string) => void;
+  onToggleTemporaryAuthority: (code: string) => void;
   onSelectAll: () => void;
   onClear: () => void;
   onFillEmpty: () => void;
@@ -1071,6 +1142,7 @@ function ProfileStep({
       <LicensingFields
         form={form}
         verified={verified}
+        checkResult={checkResult}
         knownSelected={knownSelected}
         extraStates={extraStates}
         draftReady={draftReady}
@@ -1078,6 +1150,7 @@ function ProfileStep({
         companyNmls={companyNmls}
         onKnownStates={onKnownStates}
         onToggleState={onToggleState}
+        onToggleTemporaryAuthority={onToggleTemporaryAuthority}
         onSelectAll={onSelectAll}
         onClear={onClear}
         onFillEmpty={onFillEmpty}

@@ -44,7 +44,7 @@ describe('for loan officers landing page', () => {
     expect(page).toContain('How it works');
     expect(page).toContain('Sign in and claim your link');
     expect(page).toContain('Add your profile and pick calculators');
-    expect(page).toContain('Get NMLS-verified and publish');
+    expect(page).toContain('Get NMLS-approved and publish');
     expect(page).toContain('Your photo, logo and brand color');
     expect(page).toContain('Call, Email and Get pre-approved buttons');
     expect(page).toContain('Save and share for borrowers');
@@ -53,7 +53,7 @@ describe('for loan officers landing page', () => {
     expect(page).toContain('Pricing');
     expect(page).toContain('Base plan');
     expect(page).toContain('Create your page');
-    expect(page).toContain('Pages publish only after NMLS verification.');
+    expect(page).toContain('Pages publish only after NMLS approval.');
     expect(page).toContain('{LO_SUPPLIED_STATE_NOTE}');
     expect(page).toContain('{TECHNOLOGY_LINE}');
     expect(page).toContain('{NOT_A_COMMITMENT_LINE}');
@@ -73,15 +73,17 @@ describe('for loan officers landing page', () => {
     expect(page).toContain('${EXTRA_EACH_DOLLARS}/month each');
     expect(page).toContain('or ${EXTRA_ALL_DOLLARS}/month for all {EXTRA_CALCULATOR_CAP}');
     expect(page).toContain('${REMOVE_BRAND_DOLLARS}/month');
-    expect(page).toContain('Property pages');
-    expect(page).toContain('Coming soon');
+    expect(page).toContain('Property flyers');
+    expect(page).toContain('${PAGE_COST_DOLLARS} per flyer');
+    expect(page).toContain('Your first {FREE_FLYERS_PER_NMLS} flyers are free.');
+    expect(page).toContain('{PROPERTY_PAGE_LIFE_DAYS} days');
+    expect(page).not.toContain('Coming soon');
     expect(page).not.toContain('Pricing will be posted');
-    expect(page).not.toContain('PAGE_COST');
     expect(page).not.toContain('OPENING_CREDIT');
     expect(page).not.toContain('TOP_UP');
     expect(page).not.toContain('0.25');
     expect(page).not.toMatch(/auto top-?up|top-?up/i);
-    expect(page).not.toMatch(/property pages[\s\S]{0,240}(?:\$|credit)/i);
+    expect(page).not.toMatch(/credit pack|opening credit/i);
     expect(copy).not.toMatch(
       /guarantee|guaranteed|you are approved|you qualify|pre-?qualif|will close|closing time|best rate|lowest rate|lock in a rate/i,
     );

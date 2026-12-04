@@ -72,7 +72,7 @@ cp .env.example .env.local
 # RENTCAST_API_KEY=
 # SUPABASE_SERVICE_ROLE_KEY=
 
-# Optional — Clozable CTA on calculators (defaults shown)
+# Optional: Clozable CTA on calculators (defaults shown)
 # NEXT_PUBLIC_CLOZABLE_CTA_ENABLED=true
 # NEXT_PUBLIC_CLOZABLE_WAITLIST_URL=https://clozable.com
 ```
@@ -91,13 +91,15 @@ The property-facts tables are at the bottom of `lib/supabase/schema.sql`. A norm
 
 ### Loan officer sign-in
 
-Loan officers sign in at `/lo/start` with a 6-digit email code or Google. There is no password field. After sign-in they claim one page slug at `/lo/claim` and edit the draft at `/lo/edit`. The owner can preview that draft at `/lo/<slug>`. Everyone else still gets a not-found page until the profile is verified, complete, published, and the subscription is active. Seeded sample pages stay public without a Stripe customer.
+Loan officers sign in at `/lo/start` with a 6-digit email code or Google. There is no password field. After sign-in they claim one page slug at `/lo/claim` and land on their dashboard at `/lo/dashboard`, which shows the page status, plan, credits, flyers, QR code and visits. They edit the draft at `/lo/edit`. The owner can preview that draft at `/lo/<slug>`. Everyone else still gets a not-found page until the profile is verified, complete, published, and the subscription is active. Seeded sample pages stay public without a Stripe customer.
 
-`nmls_manually_verified` stays an admin flag. The editor shows pending or verified and does not let the loan officer set it. Publish stays off until that flag is true, the required fields, state disclosures, and Affordability-first picks are in place, and the subscription is active. Unpublish hides the page again. A lapsed or canceled subscription hides the public page until it is active again. The owner can still preview it. Calculator results stay estimates. The editor does not promise rates, approvals, or closing times.
+NMLS approval (ENG-676) is manual. Dett.io reviews each NMLS ID by hand on NMLS Consumer Access and approves it at `/admin`. Until then the loan officer sees "Pending authorization" and the page stays private. Approve sets `nmls_verified_id` to the profile's current NMLS ID and logs a row in `lo_nmls_checks` (source `dett-admin-approve`). Reject sets `nmls_check_result` to `rejected`. Revoke clears the approval and unpublishes the page. One NMLS ID can back only one profile (unique index on `nmls_verified_id`), so approving a second account with the same ID fails. Changing the NMLS ID or the name clears approval and unpublishes the page. The public NMLS Consumer Access site is never fetched by the app: its Terms of Use bar scraping. `lib/lo/nmlsCheck.ts` and `/api/lo/nmls-check` stay as a dormant hook for a licensed feed later. Without `NMLS_LOOKUP_URL` and `NMLS_LOOKUP_TOKEN` the route answers "pending authorization". `nmls_manually_verified` stays the support override. Publish stays off until the NMLS ID is approved and the required fields, state disclosures, and calculator picks are in place. Loan officers can mark states where they work under temporary authority (`temporary_authority_states`, a subset of `licensed_states`). The page lists those separately as "Temporary authority in" and never calls them licensed. Unpublish hides the page again. The owner can still preview it. Calculator results stay estimates. The editor does not promise rates, approvals, or closing times.
 
 On a database that already has `lo_profiles`, paste `lib/supabase/lo-publish.sql` into the Supabase SQL editor. It is safe to run more than once. It adds `published` (default false). On its first run it marks rows that were already public as published, so seeded `casey-rivera` stays public. `jordan-hale-draft` stays hidden. If the ENG-605 owner policies are not there yet, paste `lib/supabase/lo-owner-auth.sql` after `lo-publish.sql`. To mark a loan officer verified after NMLS Consumer Access review, uncomment the `UPDATE` at the bottom of `lo-publish.sql`, set the slug, and run that statement on its own. The loan officer still has to click Publish.
 
 Then paste `lib/supabase/lo-billing.sql`. It is safe to run more than once. It adds the billing columns, `lo_billing`, the credit ledger, and property pages. It marks `casey-rivera` and `jordan-hale-draft` billing-exempt so those samples do not need a Stripe customer. `jordan-hale-draft` stays hidden. Its owner lock matches `lib/supabase/lo-attestation.sql`, so either file can be pasted last. Re-running `lo-publish.sql` restores the older publish rule. Paste `lo-billing.sql` again after that. The company-approval attestation is in `lib/supabase/lo-attestation.sql`.
+
+Then paste `lib/supabase/lo-free-tier.sql` last (ENG-676). It is safe to run more than once. It adds the free plan pick, the NMLS check columns, `lo_nmls_checks`, `lo_flyer_usage`, the unique verified NMLS ID index and `lo_publish_flyer`. It drops the old credit debit and top-up functions and turns off `auto_top_up`. It backfills `nmls_verified_id` for profiles support already verified by hand. It also adds `free_plan_chosen`, `temporary_authority_states`, `lo_payments` (what each LO paid) and `lo_page_events` (analytics). It replaces the owner lock and the publish rule, so paste it again after any re-run of `lo-publish.sql`, `lo-billing.sql` or `lo-attestation.sql`.
 
 Netlify environment variables (never commit the values):
 
@@ -113,7 +115,11 @@ Netlify environment variables (never commit the values):
 - `STRIPE_PRICE_EXTRA_CALCULATOR` (server only; Stripe Price id, $1/mo, licensed per extra calculator)
 - `STRIPE_PRICE_ALL_EXTRAS` (server only; Stripe Price id for all 12 extra calculators at $3/mo)
 - `STRIPE_PRICE_REMOVE_BRANDING` (server only; Stripe Price id for Remove branding at $20/mo)
-- `STRIPE_PRICE_CREDIT_PACK` (server only; one-time Stripe Price id for the $20 opening credit pack)
+- `STRIPE_PRICE_CREDIT_PACK` (server only; Stripe Price id for the $20 one-time flyer credit pack)
+- `DETT_ADMIN_EMAILS` (server only; comma separated sign-in emails that can open `/admin`. Unset means nobody can)
+- `NMLS_LOOKUP_URL` (server only; optional, for a licensed NMLS feed later. Unset means NMLS IDs wait for manual approval)
+- `NMLS_LOOKUP_TOKEN` (server only; bearer token for that feed)
+- `NMLS_LOOKUP_SOURCE` (optional; short label stored with each check)
 
 Supabase Auth settings (manual, not in code):
 
@@ -127,13 +133,17 @@ Supabase Auth settings (manual, not in code):
 
 ### Loan officer billing (Stripe)
 
-After NMLS review is verified, the editor opens Stripe Checkout for the Dett.io LO page. There is no free tier. Card numbers are entered on Stripe Checkout. This app has no card fields. Checkout success and cancel both return to `/lo/edit`. Publish stays off until the subscription status is `active`. If the subscription lapses, the public page is not found until it is active again. The owner preview still works. Billing-exempt sample pages skip checkout, credits, and calculator limits.
+Every loan officer starts on the free plan. No credit card is needed. A free page is a normal NMLS-approved LO page with the photo, name, contact buttons and 1 calculator of the officer's choice (`free_calculator_slug`, any of the 16). There is no default: the officer must pick one to publish. Free pages always show "Powered by Dett.io". Save and share, lead email, analytics, QR codes and property flyers are paid features. The server checks the plan on each of those routes and returns 403 on the free plan. The editor shows an upgrade prompt where a free officer reaches one.
 
-The base plan is $5/mo or $54/yr and includes 4 calculators. Extra calculators are $1/mo each, or $3/mo for all 12 extras. At 3 extras the plan uses the all-extras price. Swapping a calculator does not change the price. Remove branding is $20/mo and hides "Powered by Dett.io" only. The line "Dett.io is not a lender" stays. Annual checkout bills the base for the year and the add-ons for the first month. The first checkout also includes a required $20 credit pack (80 property pages at $0.25). Price ids come from the env vars above. Create each Price in the Stripe Dashboard at those amounts so checkout matches the ledger.
+The editor offers Stripe Checkout for the paid plan. Card numbers are entered on Stripe Checkout. This app has no card fields. Checkout success and cancel both return to `/lo/edit`. From the dashboard a paid officer can cancel or switch to the free plan. Cancel keeps the page live until the end of the paid period, then the page goes private ("Plan ended"). Switching to free also keeps every paid feature until the period ends, then the page stays live on the free plan with the one calculator the officer picked from their saved picks (`free_plan_chosen`). A page whose plan ended can switch to free from the dashboard, or resubscribe. Saved paid calculator picks stay stored and come back on resubscribe. Billing-exempt sample pages skip checkout, flyer charges and calculator limits.
 
-After signup, plan changes update the Stripe subscription with standard proration (`create_prorations`). This app does not call the refunds API. Unused credits do not expire and stay on the account if the subscription is canceled. They are not refunded.
+The paid plan is $5/mo or $54/yr and includes 4 calculators. Extra calculators are $1/mo each, or $3/mo for all 12 extras. At 3 extras the plan uses the all-extras price. Swapping a calculator does not change the price. Remove branding is $20/mo and hides "Powered by Dett.io" only. The line "Dett.io is not a lender" stays. Annual checkout bills the base for the year and the add-ons for the first month. Price ids come from the env vars above.
 
-Property pages last 30 days. When one expires, `/lo/{slug}/p/{pageId}` responds with a 302 redirect to `/lo/{slug}`. Publishing debits $0.25 from the credit ledger. Auto top-up is on by default: when the balance is below $15, the saved card is charged $20 off-session and a receipt is emailed through Resend. If that charge fails, the new page is not published. Pages already live stay up until they expire. The officer can turn auto top-up off.
+After signup, plan changes update the Stripe subscription with standard proration (`create_prorations`).
+
+Property flyers last 45 days. When one expires, `/lo/{slug}/p/{pageId}` responds with a 302 redirect to `/lo/{slug}`. The first 2 flyers are free per NMLS ID, counted in `lo_flyer_usage` across every account that ever used that ID. A changed email or a new account does not reset them. After that each flyer uses $2 (200 cents) of credit from `lo_credit_ledger`. Officers buy credit on the dashboard as a $20 pack (`STRIPE_PRICE_CREDIT_PACK`, Checkout in payment mode), which covers 10 flyers. With no free flyers left and under $2 of credit, the flyer does not publish and the officer is sent to buy credit. No card is charged per flyer. The webhook and the Checkout return both add the pack, keyed by the Checkout Session id, so it is added once. `lo_publish_flyer` enforces the count and the balance under a lock on the NMLS ID.
+
+Analytics (paid and sample pages): page views, QR code scans, calculator opens, flyer views, shares and leads go to `lo_page_events`. No IP address, user agent or borrower data is stored, and bots that name themselves are skipped. QR codes add `?src=qr` to the link so scans can be counted. The LO sees the last 30 days on the dashboard. `/admin` shows every page with its account, NMLS status, plan, total paid (`lo_payments`), credit balance, flyers, visits and leads, plus approve, reject and revoke. Sign in at `/lo/start` with an email in `DETT_ADMIN_EMAILS`, then open `/admin`.
 
 When the Stripe env vars are missing, checkout responds that billing is not available and does not crash. The public sample pages stay readable.
 
@@ -145,15 +155,15 @@ Stripe Dashboard setup (do this in Stripe, then put only the ids and keys in Net
    - `STRIPE_PRICE_EXTRA_CALCULATOR`: $1.00 USD, monthly, quantity is the extra calculator count
    - `STRIPE_PRICE_ALL_EXTRAS`: $3.00 USD, monthly
    - `STRIPE_PRICE_REMOVE_BRANDING`: $20.00 USD, monthly
-   - `STRIPE_PRICE_CREDIT_PACK`: $20.00 USD, one time
+   - `STRIPE_PRICE_CREDIT_PACK`: $20.00 USD, one time (flyer credit pack)
 2. Developers, API keys. Put the secret key in `STRIPE_SECRET_KEY` and the publishable key in `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`. The publishable key is not used to collect card data.
 3. Developers, Webhooks, Add endpoint.
    - Endpoint URL: `https://dett.io/api/stripe/webhook`
-   - Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+   - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`
    - Copy the signing secret into `STRIPE_WEBHOOK_SECRET`
 4. A preview deploy needs its own endpoint (`https://<deploy-name>.netlify.app/api/stripe/webhook`) and its own signing secret if you want webhooks there. Production uses the `https://dett.io` endpoint above.
 
-Auto top-up uses the card saved by Checkout. It does not need another webhook event. Canceling or marking a subscription past due in the Stripe Dashboard sends `customer.subscription.updated` or `customer.subscription.deleted`. That takes the public page down. A Customer Portal for self-serve cancel can be added later. Do not put key values in the repo or in chat.
+`invoice.paid` records each subscription payment in `lo_payments` for the admin page. Canceling or marking a subscription past due in the Stripe Dashboard sends `customer.subscription.updated` or `customer.subscription.deleted`. That ends the paid plan, and the page goes private unless the officer chose the free plan. Do not put key values in the repo or in chat.
 
 ### Email Setup (Resend)
 
@@ -223,7 +233,7 @@ Calculators are built with a clean separation of concerns:
 3. **Shared types** (`lib/calculators/types.ts`) - Type safety across the app
 
 Each calculator returns a `CalculatorResult` with:
-- `summary` - Plain English explanation
+- `summary` - A short explanation in everyday words
 - `details` - Key numbers and metrics
 - `chartData` - Data for visualizations
 - `insights` - Contextual tips and warnings
@@ -245,6 +255,8 @@ Each calculator returns a `CalculatorResult` with:
    - `STRIPE_WEBHOOK_SECRET` (server only)
    - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
    - `STRIPE_PRICE_BASE_MONTHLY`, `STRIPE_PRICE_BASE_ANNUAL`, `STRIPE_PRICE_EXTRA_CALCULATOR`, `STRIPE_PRICE_ALL_EXTRAS`, `STRIPE_PRICE_REMOVE_BRANDING`, `STRIPE_PRICE_CREDIT_PACK` (server only; Stripe Price ids)
+   - `DETT_ADMIN_EMAILS` (server only; who can open `/admin`)
+   - `NMLS_LOOKUP_URL`, `NMLS_LOOKUP_TOKEN` (optional, server only; a licensed NMLS feed later)
 
 Google OAuth client secrets go in Supabase Auth settings, not in Netlify. Stripe key values stay in Netlify env vars. See "Loan officer sign-in" and "Loan officer billing (Stripe)" above.
 5. Deploy!

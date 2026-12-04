@@ -29,7 +29,6 @@ export function planMetadata(plan: ResolvedLoPlan, calculatorSlugs: readonly str
     calculator_addon: plan.addon,
     extra_qty: String(plan.extraQuantity),
     remove_branding: plan.removeBranding ? '1' : '0',
-    auto_top_up: plan.autoTopUp ? '1' : '0',
     calculators: calculatorSlugs.join(','),
   };
 }
@@ -46,7 +45,6 @@ export function planFromMetadata(metadata: Record<string, string> | null | undef
     addon: addon as CalculatorAddon,
     extraQuantity,
     removeBranding: metadata.remove_branding === '1',
-    autoTopUp: metadata.auto_top_up !== '0',
   };
 }
 
@@ -56,7 +54,7 @@ export function calculatorsFromMetadata(metadata: Record<string, string> | null 
   return raw.split(',').map((slug) => slug.trim()).filter(Boolean);
 }
 
-/** Recurring Checkout line items. The credit pack is one-time and optional. */
+/** Recurring Checkout line items. Flyers are charged one at a time, not at checkout. */
 export function recurringLineItems(plan: ResolvedLoPlan, catalog: StripePriceCatalog): Stripe.Checkout.SessionCreateParams.LineItem[] {
   const items: Stripe.Checkout.SessionCreateParams.LineItem[] = [
     { price: plan.billing === 'annual' ? catalog.baseAnnual : catalog.baseMonthly, quantity: 1 },
@@ -72,11 +70,8 @@ export function recurringLineItems(plan: ResolvedLoPlan, catalog: StripePriceCat
 export function checkoutLineItems(
   plan: ResolvedLoPlan,
   catalog: StripePriceCatalog,
-  includeOpeningCredit: boolean,
 ): Stripe.Checkout.SessionCreateParams.LineItem[] {
-  const items = recurringLineItems(plan, catalog);
-  if (includeOpeningCredit) items.push({ price: catalog.creditPack, quantity: 1 });
-  return items;
+  return recurringLineItems(plan, catalog);
 }
 
 export function desiredSubscriptionItems(plan: ResolvedLoPlan, catalog: StripePriceCatalog): ExistingSubscriptionItem[] {
@@ -89,7 +84,7 @@ export function desiredSubscriptionItems(plan: ResolvedLoPlan, catalog: StripePr
 
 /**
  * Stripe's standard proration. Creates proration invoice items and does not
- * refund the card. Unused property-page credits are not part of this call.
+ * refund the card. Flyer charges are not part of this call.
  */
 export const STRIPE_PRORATION_BEHAVIOR = 'create_prorations' as const;
 
@@ -126,12 +121,11 @@ export function selectionFromBody(body: Record<string, unknown>, pickCount: numb
   const addon = body.addon;
   if (billing !== 'monthly' && billing !== 'annual') return null;
   if (addon !== 'none' && addon !== 'each' && addon !== 'all') return null;
-  if (typeof body.removeBranding !== 'boolean' || typeof body.autoTopUp !== 'boolean') return null;
+  if (typeof body.removeBranding !== 'boolean') return null;
   return resolveLoPlan({
     billing,
     addon,
     pickCount,
     removeBranding: body.removeBranding,
-    autoTopUp: body.autoTopUp,
   });
 }

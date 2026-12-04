@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { loHasFeature, loPlanTier, UPGRADE_PROMPTS } from '@/lib/lo/tier';
 import { LO_ASSET_MAX_BYTES, LO_ASSETS_BUCKET, extensionForImage, sniffImageType } from '@/lib/lo/assets';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
 import { getLoSessionUser } from '@/lib/supabase/server';
@@ -36,11 +37,14 @@ export async function POST(request: Request) {
   try {
     const { data: profile, error } = await session.supabase
       .from('lo_profiles')
-      .select('id')
+      .select('id, billing_exempt, subscription_status')
       .eq('owner_user_id', session.user.id)
       .maybeSingle();
     if (error) throw error;
     if (!profile) return NextResponse.json({ ok: false, error: 'Claim your page before uploading.' }, { status: 404 });
+    if (!loHasFeature(loPlanTier(profile), 'flyers')) {
+      return NextResponse.json({ ok: false, error: UPGRADE_PROMPTS.flyers, upgrade: true }, { status: 403 });
+    }
 
     const path = `${profile.id}/flyer/${crypto.randomUUID()}.${extensionForImage(imageType)}`;
     const uploaded = await service.storage.from(LO_ASSETS_BUCKET).upload(path, bytes, {

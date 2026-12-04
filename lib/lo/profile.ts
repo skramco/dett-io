@@ -1,15 +1,19 @@
 import { EMBED_CALCULATOR_SLUGS } from '../embed/catalog';
 import { companyAttestationIsCurrent } from './attestation';
 import type { Json } from '../supabase/types';
+import { freeCalculatorSlug, loPlanTier } from './tier';
 
 /**
  * Publish rule for /lo/<slug>. Mirrors lo_profile_is_publishable() in
- * lib/supabase/schema.sql. nmls_manually_verified is an admin flag.
+ * lib/supabase/lo-free-tier.sql. ENG-676: free and paid pages both publish;
+ * the plan only limits features. A lapsed paid page does not publish.
+ * NMLS verification is never skipped: Dett.io approves each NMLS ID by hand
+ * from /admin, which sets nmls_verified_id. The automated check in
+ * lib/lo/nmlsCheck.ts is kept for later and is not called today.
+ * nmls_manually_verified stays as a support override.
  * published is a separate owner action and defaults to false.
- * A non-exempt page also needs subscription_status active.
- * Seeded samples set billing_exempt and stay public without Stripe.
- * NMLS Consumer Access has no public API. The editor only links to the
- * public record. Do not scrape, fetch, cache, or automate those lookups.
+ * The public NMLS Consumer Access site is never scraped or fetched. The
+ * check uses a licensed feed, and the page links to the public record.
  */
 export const AFFORDABILITY_CALCULATOR_SLUG = 'affordability';
 
@@ -23,14 +27,34 @@ export function isCatalogCalculatorSlug(slug: string): boolean {
   return (EMBED_CALCULATOR_SLUGS as readonly string[]).includes(slug);
 }
 
+/** Automated match on the current NMLS ID, or the support override. Mirrors lo_profile_nmls_verified(). */
+export function loNmlsVerified(profile: {
+  nmls_manually_verified: boolean | null | undefined;
+  nmls_verified_id?: string | null;
+  individual_nmls_id: string | null;
+}): boolean {
+  if (profile.nmls_manually_verified === true) return true;
+  const verified = profile.nmls_verified_id?.trim();
+  return Boolean(verified) && verified === (profile.individual_nmls_id ?? '').trim();
+}
+
 export interface LoProfilePublishFields {
+  /** Support override. */
   nmls_manually_verified: boolean;
+  /** Set by the automated NMLS check. Must equal individual_nmls_id. */
+  nmls_verified_id?: string | null;
   /** Owner action. A verified complete draft stays private until this is true. */
   published: boolean;
   /** Seeded sample pages stay public without a Stripe subscription. */
   billing_exempt: boolean;
-  /** Stripe subscription status. Only `active` publishes a non-exempt page. */
+  /** Stripe subscription status. `active` is the paid plan. Null is the free plan. */
   subscription_status: string | null;
+  /** The LO chose the free plan after a paid subscription. Without it an ended subscription is lapsed. */
+  free_plan_chosen?: boolean | null;
+  /** Free plan: the one calculator shown. Required to publish on the free plan. */
+  free_calculator_slug?: string | null;
+  /** States in licensed_states where the LO works under temporary authority. Never labeled licensed. */
+  temporary_authority_states?: readonly string[] | null;
   full_name: string | null;
   individual_nmls_id: string | null;
   company_legal_name: string | null;
@@ -45,7 +69,7 @@ export interface LoProfilePublishFields {
   company_attestation_text: string | null;
 }
 
-/** Active Stripe subscription, or a seeded sample that does not bill. */
+/** Active Stripe subscription, or a seeded sample that does not bill. Paid features only; free pages publish too. */
 export function loSubscriptionAllowsPublish(profile: {
   billing_exempt: boolean;
   subscription_status: string | null;
@@ -95,6 +119,22 @@ function disclosuresCoverStates(profile: LoProfilePublishFields): boolean {
   return true;
 }
 
+function temporaryAuthorityIsSubset(profile: LoProfilePublishFields): boolean {
+  const states = new Set(profile.licensed_states ?? []);
+  return (profile.temporary_authority_states ?? []).every((code) => states.has(code));
+}
+
+function planChecklist(profile: LoProfilePublishFields): PublishChecklistItem[] {
+  const tier = loPlanTier(profile);
+  if (tier === 'lapsed') {
+    return [{ id: 'plan', label: 'Plan is active, or you switched to the free plan', met: false }];
+  }
+  if (tier === 'free') {
+    return [{ id: 'free_calculator', label: 'Your free calculator is chosen', met: freeCalculatorSlug(profile.free_calculator_slug) !== null }];
+  }
+  return [];
+}
+
 /** Items the owner must finish before Publish turns the page on. */
 export function loProfilePublishChecklist(
   profile: LoProfilePublishFields,
@@ -103,19 +143,20 @@ export function loProfilePublishChecklist(
   return [
     {
       id: 'nmls',
-      label: 'NMLS review is verified',
-      met: profile.nmls_manually_verified === true,
+      label: 'NMLS ID is approved by Dett.io',
+      met: loNmlsVerified(profile),
     },
+    ...planChecklist(profile),
     { id: 'full_name', label: 'Name', met: filled(profile.full_name) },
     { id: 'individual_nmls_id', label: 'Individual NMLS ID', met: filled(profile.individual_nmls_id) },
     { id: 'company_legal_name', label: 'Company legal name', met: filled(profile.company_legal_name) },
     { id: 'company_nmls_id', label: 'Company NMLS ID', met: filled(profile.company_nmls_id) },
     { id: 'address', label: 'Address', met: filled(profile.address) },
     { id: 'phone', label: 'Phone', met: filled(profile.phone) },
-    { id: 'states', label: 'At least one licensed state', met: statesAreListable(profile) },
+    { id: 'states', label: 'At least one state', met: statesAreListable(profile) && temporaryAuthorityIsSubset(profile) },
     {
       id: 'disclosures',
-      label: 'A disclosure line for every licensed state',
+      label: 'A disclosure line for every state',
       met: disclosuresCoverStates(profile),
     },
     {
@@ -128,17 +169,12 @@ export function loProfilePublishChecklist(
       label: 'Company approval is confirmed',
       met: companyAttestationIsCurrent(profile),
     },
-    {
-      id: 'subscription',
-      label: 'Subscription is active',
-      met: loSubscriptionAllowsPublish(profile),
-    },
   ];
 }
 
 /**
- * Verification, required fields, disclosures, Affordability, and an active
- * subscription (or billing_exempt). Does not look at the published flag.
+ * Verification, required fields, disclosures, Affordability, and the company
+ * attestation. Free pages qualify. Does not look at the published flag.
  */
 export function isLoProfileReadyToPublish(
   profile: LoProfilePublishFields,

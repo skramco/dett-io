@@ -1,21 +1,9 @@
 import { NextResponse } from 'next/server';
 import { flyerToJson, sanitizeFlyer } from '@/lib/lo/flyer';
-import { publishPropertyPage } from '@/lib/lo/publishPropertyPage';
-import { loSubscriptionAllowsPublish } from '@/lib/lo/profile';
-import { getStripe } from '@/lib/stripe/client';
+import { publishFlyer } from '@/lib/lo/flyerPricing';
+import { loHasFeature, loPlanTier, UPGRADE_PROMPTS } from '@/lib/lo/tier';
 import { checkoutErrorLogFields } from '@/lib/stripe/checkout';
-import {
-  claimTopUp,
-  debitPropertyPage,
-  grantTopUpCredit,
-  insertExemptPropertyPage,
-  loCreditBalanceCents,
-  markTopUpFailed,
-  releaseTopUp,
-  setPendingTopUpIntent,
-} from '@/lib/stripe/ledger';
-import { sendCreditTopUpReceipt } from '@/lib/stripe/receipt';
-import { chargeCreditTopUp } from '@/lib/stripe/topUp';
+import { freeFlyersUsed, insertExemptPropertyPage, loCreditBalanceCents, publishFlyerRow } from '@/lib/stripe/ledger';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
 import { getLoSessionUser } from '@/lib/supabase/server';
 import type { Json } from '@/lib/supabase/types';
@@ -24,6 +12,13 @@ export const dynamic = 'force-dynamic';
 
 const UNAVAILABLE = 'That request did not finish. Try again shortly.';
 
+/**
+ * Publishes one property flyer. Server-enforced rules (ENG-676):
+ * paid plan (or a sample page), an approved NMLS ID, the first 2 flyers free
+ * per NMLS ID across every account, then $2 each from bought credit. No card
+ * is charged here. The database function
+ * lo_publish_flyer() checks the same rules again under a lock.
+ */
 export async function POST(request: Request) {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
@@ -34,7 +29,8 @@ export async function POST(request: Request) {
   } catch {
     body = null;
   }
-  const record = body && typeof body === 'object' ? (body as { flyer?: unknown; respaAttested?: unknown }) : {};
+  const record =
+    body && typeof body === 'object' ? (body as { flyer?: unknown; respaAttested?: unknown }) : {};
   const flyer = sanitizeFlyer(record.flyer);
   if (!flyer) {
     return NextResponse.json({ ok: false, error: 'Add the property address before publishing.' }, { status: 400 });
@@ -55,79 +51,47 @@ export async function POST(request: Request) {
   try {
     const { data: profile, error } = await session.supabase
       .from('lo_profiles')
-      .select('id, email, billing_exempt, subscription_status, slug')
+      .select('id, billing_exempt, subscription_status, free_plan_chosen, slug, published, nmls_verified_id')
       .eq('owner_user_id', session.user.id)
       .maybeSingle();
     if (error) throw error;
     if (!profile) return NextResponse.json({ ok: false, error: 'Claim a page first.' }, { status: 404 });
 
-    const exempt = profile.billing_exempt === true;
-    if (!exempt && !loSubscriptionAllowsPublish({ billing_exempt: false, subscription_status: profile.subscription_status })) {
+    const tier = loPlanTier(profile);
+    if (!loHasFeature(tier, 'flyers')) {
+      return NextResponse.json({ ok: false, error: UPGRADE_PROMPTS.flyers, upgrade: true }, { status: 403 });
+    }
+    if (profile.published !== true) {
+      return NextResponse.json({ ok: false, error: 'Publish your loan officer page first. Flyers live under it.' }, { status: 400 });
+    }
+    const exempt = tier === 'exempt';
+    const nmlsId = profile.nmls_verified_id;
+    if (!exempt && !nmlsId) {
       return NextResponse.json(
-        { ok: false, error: 'Property flyers publish after the subscription is active.' },
+        { ok: false, error: 'Flyers publish after Dett.io approves your NMLS ID. It is pending authorization.' },
         { status: 400 },
       );
     }
 
-    const billing = exempt
-      ? null
-      : await service
-          .from('lo_billing')
-          .select('auto_top_up, stripe_customer_id, stripe_payment_method_id, pending_top_up_intent')
-          .eq('profile_id', profile.id)
-          .maybeSingle();
-    if (billing?.error) throw billing.error;
-
-    const balanceCents = exempt ? 0 : await loCreditBalanceCents(service, profile.id);
-    const stripe = getStripe();
-    const result = await publishPropertyPage(
+    const result = await publishFlyer(
+      { exempt },
       {
-        exempt,
-        balanceCents,
-        autoTopUp: billing?.data?.auto_top_up !== false,
-        attemptKey: `${profile.id}-${balanceCents}-${Date.now()}`,
-      },
-      {
-        claimTopUp: () => claimTopUp(service, profile.id),
-        releaseTopUp: () => releaseTopUp(service, profile.id),
-        chargeTopUp: async (idempotencyKey) => {
-          const customerId = billing?.data?.stripe_customer_id;
-          const paymentMethodId = billing?.data?.stripe_payment_method_id;
-          if (!stripe || !customerId || !paymentMethodId) return null;
-          const charged = await chargeCreditTopUp({
-            stripe,
-            customerId,
-            paymentMethodId,
-            profileId: profile.id,
-            idempotencyKey,
-            pendingIntentId: billing?.data?.pending_top_up_intent,
-            retrievePending: async (id) => {
-              const intent = await stripe.paymentIntents.retrieve(id);
-              return { id: intent.id, status: intent.status };
-            },
-          });
-          if (charged) await setPendingTopUpIntent(service, profile.id, charged.paymentIntentId);
-          return charged;
-        },
-        grantTopUp: async (paymentIntentId) => {
-          await grantTopUpCredit(service, profile.id, paymentIntentId);
-          await setPendingTopUpIntent(service, profile.id, null);
-        },
-        markTopUpFailed: () => markTopUpFailed(service, profile.id),
-        clearTopUpFailed: () => setPendingTopUpIntent(service, profile.id, null),
-        debit: () => debitPropertyPage(service, profile.id, flyerJson),
+        usage: async () => ({
+          freeUsed: await freeFlyersUsed(service, nmlsId!),
+          creditCents: await loCreditBalanceCents(service, profile.id),
+        }),
+        publishFree: () => publishFlyerRow(service, { profileId: profile.id, flyer: flyerJson, kind: 'free' }),
+        publishWithCredit: () => publishFlyerRow(service, { profileId: profile.id, flyer: flyerJson, kind: 'credit' }),
         insertExempt: () => insertExemptPropertyPage(service, profile.id, new Date(), flyerJson),
-        sendReceipt: async () => {
-          const email = profile.email ?? session.user.email;
-          if (!email) return;
-          await sendCreditTopUpReceipt({ to: email, apiKey: process.env.RESEND_API_KEY ?? null });
-        },
       },
     );
-    if (!result.ok) return NextResponse.json(result, { status: 400 });
+    if (!result.ok) return NextResponse.json(result, { status: result.needsCredits ? 402 : 400 });
+
     return NextResponse.json({
       ok: true,
       pageId: result.pageId,
+      charged: result.charged,
+      freeLeft: result.freeLeft,
       path: `/lo/${profile.slug}/p/${result.pageId}`,
     });
   } catch (failure) {

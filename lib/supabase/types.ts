@@ -1,3 +1,6 @@
+export type NmlsCheckResultValue = 'verified' | 'mismatch' | 'not_found' | 'unavailable' | 'duplicate' | 'rejected';
+export type LoPageEventKind = 'page_view' | 'calculator_open' | 'share' | 'lead' | 'flyer_view' | 'qr_scan';
+
 export type Json =
   | string
   | number
@@ -145,6 +148,13 @@ export interface Database {
           company_attested_at: string | null
           company_attestation_text: string | null
           owner_user_id: string | null
+          free_calculator_slug: string | null
+          free_plan_chosen: boolean
+          temporary_authority_states: string[]
+          nmls_verified_id: string | null
+          nmls_verified_at: string | null
+          nmls_check_result: NmlsCheckResultValue | null
+          nmls_checked_at: string | null
         }
         Insert: {
           id?: string
@@ -176,6 +186,13 @@ export interface Database {
           company_attested_at?: string | null
           company_attestation_text?: string | null
           owner_user_id?: string | null
+          free_calculator_slug?: string | null
+          free_plan_chosen?: boolean
+          temporary_authority_states?: string[]
+          nmls_verified_id?: string | null
+          nmls_verified_at?: string | null
+          nmls_check_result?: NmlsCheckResultValue | null
+          nmls_checked_at?: string | null
         }
         Update: {
           id?: string
@@ -207,6 +224,13 @@ export interface Database {
           company_attested_at?: string | null
           company_attestation_text?: string | null
           owner_user_id?: string | null
+          free_calculator_slug?: string | null
+          free_plan_chosen?: boolean
+          temporary_authority_states?: string[]
+          nmls_verified_id?: string | null
+          nmls_verified_at?: string | null
+          nmls_check_result?: NmlsCheckResultValue | null
+          nmls_checked_at?: string | null
         }
         Relationships: []
       }
@@ -425,7 +449,7 @@ export interface Database {
           id: string
           profile_id: string
           amount_cents: number
-          reason: 'opening_pack' | 'top_up' | 'property_page'
+          reason: 'opening_pack' | 'top_up' | 'property_page' | 'credit_pack' | 'admin_adjustment'
           stripe_ref: string | null
           property_page_id: string | null
           created_at: string
@@ -434,7 +458,7 @@ export interface Database {
           id?: string
           profile_id: string
           amount_cents: number
-          reason: 'opening_pack' | 'top_up' | 'property_page'
+          reason: 'opening_pack' | 'top_up' | 'property_page' | 'credit_pack' | 'admin_adjustment'
           stripe_ref?: string | null
           property_page_id?: string | null
           created_at?: string
@@ -443,7 +467,7 @@ export interface Database {
           id?: string
           profile_id?: string
           amount_cents?: number
-          reason?: 'opening_pack' | 'top_up' | 'property_page'
+          reason?: 'opening_pack' | 'top_up' | 'property_page' | 'credit_pack' | 'admin_adjustment'
           stripe_ref?: string | null
           property_page_id?: string | null
           created_at?: string
@@ -473,6 +497,132 @@ export interface Database {
           published_at?: string
           expires_at?: string
           flyer?: Json | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      lo_nmls_checks: {
+        Row: {
+          id: string
+          profile_id: string | null
+          nmls_id: string
+          submitted_name: string
+          result: NmlsCheckResultValue
+          matched_name: string | null
+          source: string
+          checked_at: string
+        }
+        Insert: {
+          id?: string
+          profile_id?: string | null
+          nmls_id: string
+          submitted_name: string
+          result: NmlsCheckResultValue
+          matched_name?: string | null
+          source: string
+          checked_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string | null
+          nmls_id?: string
+          submitted_name?: string
+          result?: NmlsCheckResultValue
+          matched_name?: string | null
+          source?: string
+          checked_at?: string
+        }
+        Relationships: []
+      }
+      lo_flyer_usage: {
+        Row: {
+          id: string
+          nmls_id: string
+          profile_id: string | null
+          property_page_id: string | null
+          charge: 'free' | 'credit'
+          amount_cents: number
+          stripe_ref: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          nmls_id: string
+          profile_id?: string | null
+          property_page_id?: string | null
+          charge: 'free' | 'credit'
+          amount_cents: number
+          stripe_ref?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          nmls_id?: string
+          profile_id?: string | null
+          property_page_id?: string | null
+          charge?: 'free' | 'credit'
+          amount_cents?: number
+          stripe_ref?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      lo_payments: {
+        Row: {
+          id: string
+          profile_id: string | null
+          stripe_ref: string
+          kind: 'subscription' | 'credit_pack'
+          amount_cents: number
+          currency: string
+          paid_at: string
+        }
+        Insert: {
+          id?: string
+          profile_id?: string | null
+          stripe_ref: string
+          kind: 'subscription' | 'credit_pack'
+          amount_cents: number
+          currency?: string
+          paid_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string | null
+          stripe_ref?: string
+          kind?: 'subscription' | 'credit_pack'
+          amount_cents?: number
+          currency?: string
+          paid_at?: string
+        }
+        Relationships: []
+      }
+      lo_page_events: {
+        Row: {
+          id: number
+          profile_id: string
+          kind: LoPageEventKind
+          calculator_slug: string | null
+          property_page_id: string | null
+          source: 'qr' | 'flyer' | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          profile_id: string
+          kind: LoPageEventKind
+          calculator_slug?: string | null
+          property_page_id?: string | null
+          source?: 'qr' | 'flyer' | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          profile_id?: string
+          kind?: LoPageEventKind
+          calculator_slug?: string | null
+          property_page_id?: string | null
+          source?: 'qr' | 'flyer' | null
           created_at?: string
         }
         Relationships: []
@@ -512,24 +662,14 @@ export interface Database {
         }
         Returns: number
       }
-      lo_debit_property_page: {
+      lo_publish_flyer: {
         Args: {
           target_id: string
-          flyer_data?: Json | null
+          flyer_data: Json | null
+          charge_kind: 'free' | 'credit' | 'card'
+          payment_ref?: string | null
         }
         Returns: string
-      }
-      lo_claim_top_up: {
-        Args: {
-          target_id: string
-        }
-        Returns: boolean
-      }
-      lo_release_top_up: {
-        Args: {
-          target_id: string
-        }
-        Returns: undefined
       }
     }
     Enums: {

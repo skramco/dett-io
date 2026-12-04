@@ -76,6 +76,12 @@ function draft(overrides: Partial<LoDraftProfile> = {}): LoDraftProfile {
     subscription_status: 'active',
     company_attested_at: null,
     company_attestation_text: null,
+    free_calculator_slug: 'affordability',
+    free_plan_chosen: false,
+    temporary_authority_states: [],
+    nmls_verified_id: null,
+    nmls_check_result: null,
+    nmls_checked_at: null,
     ...overrides,
   };
 }
@@ -468,21 +474,34 @@ describe('verify then publish', () => {
     expect(again.status).toBe(400);
     expect(memory.saved()?.published).toBe(false);
 
+    // Free plan: no subscription needed, but NMLS approval still is. An ended
+    // paid plan stays private until the LO picks the free plan.
     const lapsed = await setLoPublished(
       'user-1',
-      { published: true },
+      { published: true, company_attested: true },
       memoryStore(draft({ subscription_status: 'canceled' }), readyPicks).store,
     );
     expect(lapsed.status).toBe(400);
-    if (lapsed.body.ok) throw new Error('expected publish to stay off');
-    expect(lapsed.body.error).toMatch(/subscription/i);
-
-    const unpaid = await setLoPublished(
+    const downgraded = await setLoPublished(
       'user-1',
-      { published: true },
+      { published: true, company_attested: true },
+      memoryStore(draft({ subscription_status: 'canceled', free_plan_chosen: true }), readyPicks).store,
+    );
+    expect(downgraded.status).toBe(200);
+
+    const free = await setLoPublished(
+      'user-1',
+      { published: true, company_attested: true },
       memoryStore(draft({ subscription_status: null }), readyPicks).store,
     );
-    expect(unpaid.status).toBe(400);
+    expect(free.status).toBe(200);
+
+    const freeUnverified = await setLoPublished(
+      'user-1',
+      { published: true, company_attested: true },
+      memoryStore(draft({ subscription_status: null, nmls_manually_verified: false }), readyPicks).store,
+    );
+    expect(freeUnverified.status).toBe(400);
 
     const sample = memoryStore(draft({ billing_exempt: true, subscription_status: null }), readyPicks);
     const samplePublished = await setLoPublished('user-1', { published: true, company_attested: true }, sample.store);
@@ -512,7 +531,8 @@ describe('verify then publish', () => {
         checkoutNotice={null}
       />,
     );
-    expect(html).toContain('NMLS pending review');
+    expect(html).toContain('Pending authorization');
+    expect(html).not.toContain('Check my NMLS ID');
     expect(html).toContain('Save draft');
     expect(html).toContain('disabled=""');
     expect(html).toContain('Set up your page');
@@ -524,7 +544,7 @@ describe('verify then publish', () => {
     expect(html.toLowerCase()).not.toContain('guaranteed');
     expect(html.toLowerCase()).not.toContain('you are approved');
     expect(html.toLowerCase()).not.toContain('will close');
-    expect(html).not.toContain('Continue to Stripe');
+    expect(html).not.toContain('Upgrade with Stripe');
 
     const calculators = renderToStaticMarkup(
       <LoEditor
@@ -547,8 +567,8 @@ describe('verify then publish', () => {
         initialStep="plan"
       />,
     );
-    expect(plan).toContain('Checkout opens after NMLS review is verified');
-    expect(plan).not.toContain('Continue to Stripe');
+    expect(plan).toContain('Upgrading opens after Dett.io approves your NMLS ID');
+    expect(plan).not.toContain('Upgrade with Stripe');
 
     const preview = renderToStaticMarkup(
       <LoEditor
@@ -612,10 +632,12 @@ describe('verify then publish', () => {
         initialStep="plan"
       />,
     );
-    expect(html).toContain('Continue to Stripe');
+    expect(html).toContain('Upgrade with Stripe');
     expect(html).toContain('Payment details are entered on Stripe');
     expect(html).toContain('Checkout was canceled');
-    expect(html).toContain('The only plan. No free tier.');
+    expect(html).toContain('No credit card needed');
+    expect(html).not.toContain('No free tier');
+    expect(html).not.toMatch(/auto top-?up|opening credit/i);
     expect(html).toContain('Dett.io is not a lender');
     expect(html).not.toContain('SAMPLE');
     expect(html).not.toContain('$19');
@@ -678,7 +700,9 @@ describe('verify then publish', () => {
     expect(editorSource).not.toContain('maxHeight');
     expect(editorSource).not.toContain("overflow: 'auto'");
     expect(editorSource).not.toMatch(/https?:\/\/www\.nmlsconsumeraccess/i);
-    expect(editorSource).not.toMatch(/fetch\([^)]*nmls/i);
+    // NMLS IDs are approved by hand. The editor never calls an outside NMLS site or the dormant check route.
+    expect(editorSource).not.toMatch(/fetch\(\s*['"`]https?:[^)]*nmls/i);
+    expect(editorSource).not.toContain("fetch('/api/lo/nmls-check'");
     expect(licensingSource).not.toMatch(/fetch\(|openai|anthropic|generativelanguage|nmlsconsumeraccess/i);
     expect(readFileSync(path.join(root, 'lib/lo/profile.ts'), 'utf8')).not.toMatch(/later step/i);
     expect(readFileSync(path.join(root, 'lib/lo/compliance.ts'), 'utf8')).toContain(
@@ -845,14 +869,12 @@ describe('editor shell, preview tray, and sample plan', () => {
   it('keeps locked plan math and accepts only real image bytes', () => {
     expect(planDueToday({ billing: 'monthly', addon: 'none', pickCount: 4, removeBranding: false })).toEqual({
       subscription: 5,
-      credits: 20,
-      total: 25,
+      total: 5,
       addonsMonthly: 0,
     });
     expect(planDueToday({ billing: 'annual', addon: 'all', pickCount: 8, removeBranding: true })).toMatchObject({
       subscription: 54 + 3 + 20,
-      credits: 20,
-      total: 54 + 3 + 20 + 20,
+      total: 54 + 3 + 20,
     });
     expect(suggestCalculatorAddon(6)).toBe('each');
     expect(suggestCalculatorAddon(7)).toBe('all');

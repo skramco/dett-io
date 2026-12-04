@@ -23,7 +23,7 @@ interface LoPageContextValue {
   reportHeadline: (headline: LoShareHeadline) => void;
   reportInputs: (calculatorSlug: string, inputs: ShareInputs) => void;
   shareOpen: boolean;
-  openShare: () => void;
+  openShare: (() => void) | null;
   closeShare: () => void;
 }
 
@@ -89,7 +89,8 @@ export function LoPageProvider({
       reportHeadline,
       reportInputs,
       shareOpen,
-      openShare,
+      // Free pages have no save and share. Buttons that read null hide themselves.
+      openShare: profile.canShare === false ? null : openShare,
       closeShare,
     }),
     [

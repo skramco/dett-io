@@ -1,0 +1,247 @@
+'use client';
+
+import { Box } from '@mui/material';
+import { useMemo, useState } from 'react';
+import { FlowButton, Note, editorColors, editorInputSx } from '@/components/lo/editor/ui';
+import type { AdminOverview, AdminProfileRow, NmlsReviewAction } from '@/lib/admin/admin';
+import type { LoPageStatus } from '@/lib/lo/dashboard';
+
+const STATUS_LABEL: Record<LoPageStatus, string> = {
+  live: 'Live',
+  pending_authorization: 'Pending authorization',
+  not_approved: 'Not approved',
+  plan_ended: 'Plan ended',
+  draft: 'Draft',
+};
+
+type Filter = 'all' | LoPageStatus;
+
+function money(cents: number): string {
+  return `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function day(iso: string | null): string {
+  if (!iso) return '-';
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '-' : date.toISOString().slice(0, 10);
+}
+
+function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <Box sx={{ bgcolor: '#fff', border: `1px solid ${editorColors.line}`, borderRadius: '8px', p: 1.5 }}>
+      <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>{label}</Box>
+      <Box sx={{ fontSize: 22, fontWeight: 700 }}>{value}</Box>
+    </Box>
+  );
+}
+
+const cellSx = { p: '8px 10px', borderBottom: `1px solid ${editorColors.line}`, fontSize: 13, verticalAlign: 'top', whiteSpace: 'nowrap' } as const;
+
+function plan(row: AdminProfileRow): string {
+  if (row.tier === 'exempt') return 'Sample';
+  if (row.tier === 'free') return row.freeCalculator ? `Free (${row.freeCalculator})` : 'Free (no calculator)';
+  if (row.tier === 'lapsed') return `Ended (${row.subscriptionStatus ?? 'none'})`;
+  const period = row.billingPeriod === 'annual' ? 'yearly' : 'monthly';
+  return `Paid, ${period}${row.cancelAtPeriodEnd ? ', ends' : ', renews'} ${day(row.periodEnd)}`;
+}
+
+export function AdminDashboard({ overview }: { overview: AdminOverview }) {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
+  const { totals } = overview;
+
+  const rows = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return overview.rows.filter((row) => {
+      if (filter !== 'all' && row.status !== filter) return false;
+      if (!needle) return true;
+      return [row.slug, row.name, row.accountEmail, row.profileEmail, row.nmlsId, row.company]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(needle));
+    });
+  }, [overview.rows, filter, query]);
+
+  async function review(row: AdminProfileRow, action: NmlsReviewAction) {
+    setBusy(`${row.id}:${action}`);
+    setMessage(null);
+    try {
+      const response = await fetch('/api/admin/nmls', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile_id: row.id, action }),
+      });
+      const json = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (response.ok && json.ok) {
+        window.location.reload();
+        return;
+      }
+      setMessage({ tone: 'warn', text: json.error ?? 'That change did not save.' });
+    } catch {
+      setMessage({ tone: 'warn', text: 'That change did not save.' });
+    }
+    setBusy(null);
+  }
+
+  return (
+    <Box sx={{ bgcolor: editorColors.bg, minHeight: '100vh', px: { xs: 2, sm: 3 }, py: 3, color: editorColors.ink }}>
+      <Box component="h1" sx={{ fontSize: 26, fontWeight: 800, m: 0 }}>
+        Dett.io admin
+      </Box>
+      <Box sx={{ color: editorColors.muted, mb: 2 }}>Every loan officer page. Visits and leads are the last 30 days.</Box>
+
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)', lg: 'repeat(6, 1fr)' }, gap: 1.25, mb: 2.5 }}>
+        <Stat label="Pages" value={totals.pages} />
+        <Stat label="Waiting on you" value={totals.pendingAuthorization} />
+        <Stat label="Live" value={totals.live} />
+        <Stat label="Signups, 30 days" value={totals.signups30} />
+        <Stat label="Paid / free / ended" value={`${totals.paid} / ${totals.free} / ${totals.lapsed}`} />
+        <Stat label="Total paid" value={money(totals.paidCents)} />
+        <Stat label="Credit balances" value={money(totals.creditCents)} />
+        <Stat label="Flyers" value={totals.flyers} />
+        <Stat label="Views, 30 days" value={totals.views30} />
+        <Stat label="Leads, 30 days" value={totals.leads30} />
+      </Box>
+
+      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1.5 }}>
+        <Box
+          component="select"
+          aria-label="Filter by status"
+          value={filter}
+          onChange={(event: React.ChangeEvent<HTMLSelectElement>) => setFilter(event.target.value as Filter)}
+          sx={{ ...editorInputSx, width: 240, height: 40 }}
+        >
+          <option value="all">All statuses</option>
+          {(Object.keys(STATUS_LABEL) as LoPageStatus[]).map((status) => (
+            <option key={status} value={status}>
+              {STATUS_LABEL[status]}
+            </option>
+          ))}
+        </Box>
+        <Box
+          component="input"
+          type="search"
+          aria-label="Search pages"
+          placeholder="Search name, email, NMLS ID, slug"
+          value={query}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)}
+          sx={{ ...editorInputSx, width: 320, maxWidth: '100%', height: 40 }}
+        />
+      </Box>
+      {message ? <Note tone={message.tone}>{message.text}</Note> : null}
+
+      <Box sx={{ overflowX: 'auto', bgcolor: '#fff', border: `1px solid ${editorColors.line}`, borderRadius: '8px', mt: 1.5 }}>
+        <Box component="table" sx={{ borderCollapse: 'collapse', width: '100%' }}>
+          <thead>
+            <tr>
+              {['Page', 'Account', 'NMLS ID', 'Status', 'Plan', 'Paid', 'Credit', 'Flyers', 'Calcs', 'Views', 'Leads', 'States', 'Signed up', 'NMLS review'].map(
+                (label) => (
+                  <Box component="th" key={label} sx={{ ...cellSx, textAlign: 'left', fontWeight: 700, bgcolor: editorColors.bg }}>
+                    {label}
+                  </Box>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <Box component="td" sx={cellSx}>
+                  <Box sx={{ fontWeight: 600 }}>{row.name ?? '(no name)'}</Box>
+                  <Box component="a" href={`/lo/${row.slug}`} target="_blank" rel="noopener" sx={{ color: editorColors.blue }}>
+                    /lo/{row.slug}
+                  </Box>
+                  {row.company ? <Box sx={{ color: editorColors.muted }}>{row.company}</Box> : null}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  <Box>{row.accountEmail ?? '-'}</Box>
+                  {row.profileEmail && row.profileEmail !== row.accountEmail ? (
+                    <Box sx={{ color: editorColors.muted }}>Page: {row.profileEmail}</Box>
+                  ) : null}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {row.nmlsId ? (
+                    <Box
+                      component="a"
+                      href={`https://www.nmlsconsumeraccess.org/EntityDetails.aspx/INDIVIDUAL/${encodeURIComponent(row.nmlsId)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      sx={{ color: editorColors.blue }}
+                    >
+                      {row.nmlsId}
+                    </Box>
+                  ) : (
+                    '-'
+                  )}
+                  <Box sx={{ color: editorColors.muted }}>{row.approved ? 'Approved' : (row.checkResult ?? 'Not reviewed')}</Box>
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {STATUS_LABEL[row.status]}
+                  {row.published ? null : <Box sx={{ color: editorColors.muted }}>Not published</Box>}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {plan(row)}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {money(row.paidCents)}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {money(row.creditCents)}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {row.flyers}
+                  <Box sx={{ color: editorColors.muted }}>{row.freeFlyersUsed} free used</Box>
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {row.calculators}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {row.views30}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {row.leads30}
+                </Box>
+                <Box component="td" sx={{ ...cellSx, whiteSpace: 'normal', minWidth: 120 }}>
+                  {row.states.join(', ') || '-'}
+                  {row.temporaryAuthorityStates.length ? (
+                    <Box sx={{ color: editorColors.muted }}>TA: {row.temporaryAuthorityStates.join(', ')}</Box>
+                  ) : null}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  {day(row.createdAt)}
+                </Box>
+                <Box component="td" sx={cellSx}>
+                  <Box sx={{ display: 'flex', gap: 0.5 }}>
+                    {!row.approved ? (
+                      <FlowButton kind="primary" size="sm" disabled={busy !== null || !row.nmlsId} onClick={() => review(row, 'approve')}>
+                        Approve
+                      </FlowButton>
+                    ) : null}
+                    {!row.approved && row.checkResult !== 'rejected' ? (
+                      <FlowButton kind="secondary" size="sm" disabled={busy !== null} onClick={() => review(row, 'reject')}>
+                        Reject
+                      </FlowButton>
+                    ) : null}
+                    {row.approved ? (
+                      <FlowButton kind="secondary" size="sm" disabled={busy !== null} onClick={() => review(row, 'revoke')}>
+                        Revoke
+                      </FlowButton>
+                    ) : null}
+                  </Box>
+                </Box>
+              </tr>
+            ))}
+            {rows.length === 0 ? (
+              <tr>
+                <Box component="td" colSpan={14} sx={{ ...cellSx, color: editorColors.muted }}>
+                  No pages match.
+                </Box>
+              </tr>
+            ) : null}
+          </tbody>
+        </Box>
+      </Box>
+    </Box>
+  );
+}

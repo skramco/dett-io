@@ -69,7 +69,7 @@ export function LoSetup() {
         suggestions?: string[];
       };
       if (body.ok) {
-        window.location.assign('/lo/edit');
+        window.location.assign('/lo/dashboard');
         return;
       }
       if (body.reason === 'taken') {

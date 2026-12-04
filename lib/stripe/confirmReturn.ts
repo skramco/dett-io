@@ -1,6 +1,6 @@
 import { applySubscriptionSnapshot, linkFromCheckoutSession, snapshotFromSubscription } from '@/lib/stripe/billing';
 import { getStripe } from '@/lib/stripe/client';
-import { grantOpeningCredit, replaceEntitledPicks } from '@/lib/stripe/ledger';
+import { replaceEntitledPicks } from '@/lib/stripe/ledger';
 import { calculatorsFromMetadata, planFromMetadata } from '@/lib/stripe/plan';
 import { createBillingRepository } from '@/lib/stripe/repository';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
@@ -41,9 +41,6 @@ export async function confirmLoCheckoutReturn(userId: string, sessionId: string)
     const plan = sessionPlan ?? subscription.plan;
     if (plan && Object.prototype.hasOwnProperty.call(link.metadata, 'calculators')) {
       await replaceEntitledPicks(service, link.profileId, calculatorsFromMetadata(link.metadata), plan);
-    }
-    if (link.paymentStatus === 'paid' && link.metadata.credit_pack === 'opening' && link.sessionId) {
-      await grantOpeningCredit(service, link.profileId, link.sessionId);
     }
   } catch {
     // Leave the editor usable. A signed webhook can still record the status.

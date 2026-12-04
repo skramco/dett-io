@@ -11,6 +11,12 @@ import {
   type StripeSubscriptionShape,
 } from '@/lib/stripe/billing';
 import { calculatorsFromMetadata, planFromMetadata } from '@/lib/stripe/plan';
+import {
+  creditPackGrantFromSession,
+  invoicePaymentFromEvent,
+  type CreditPackGrant,
+  type InvoicePayment,
+} from '@/lib/stripe/creditPack';
 
 const SUBSCRIPTION_EVENTS = new Set([
   'customer.subscription.created',
@@ -31,10 +37,12 @@ export interface StripeWebhookDeps {
   constructEvent: (payload: string, signature: string, secret: string) => StripeEventShape;
   retrieveSubscription: (id: string) => Promise<StripeSubscriptionShape>;
   repo: BillingRepository;
-  /** Idempotent. Called only for a paid opening credit pack. */
-  grantOpeningCredit?: (input: { profileId: string; sessionId: string }) => Promise<void>;
   /** Replaces picks with the entitled list. Billing-exempt profiles are not sent here. */
   replacePicks?: (profileId: string, picks: readonly LoCalculatorPick[]) => Promise<void>;
+  /** Adds a paid credit pack to the ledger and records the payment. Idempotent. */
+  grantCreditPack?: (grant: CreditPackGrant) => Promise<void>;
+  /** Records a paid subscription invoice for the admin page. Idempotent. */
+  recordInvoice?: (payment: InvoicePayment, profileId: string) => Promise<void>;
 }
 
 function json(body: { ok: false } | { received: true }, status: number): Response {
@@ -67,9 +75,29 @@ export async function handleStripeWebhook(request: Request, deps: StripeWebhookD
 
 export async function dispatchStripeEvent(
   event: StripeEventShape,
-  deps: Pick<StripeWebhookDeps, 'repo' | 'retrieveSubscription' | 'grantOpeningCredit' | 'replacePicks'>,
+  deps: Pick<StripeWebhookDeps, 'repo' | 'retrieveSubscription' | 'replacePicks' | 'grantCreditPack' | 'recordInvoice'>,
 ): Promise<'updated' | 'ignored'> {
   const created = typeof event.created === 'number' && Number.isFinite(event.created) ? event.created : 0;
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
+    const grant = creditPackGrantFromSession(event.data?.object);
+    if (grant) {
+      if (!deps.grantCreditPack) return 'ignored';
+      const owner = await deps.repo.profileOwner(grant.profileId);
+      if (owner === undefined || (grant.ownerUserId && owner !== grant.ownerUserId)) return 'ignored';
+      await deps.grantCreditPack(grant);
+      return 'updated';
+    }
+  }
+  if (event.type === 'invoice.paid') {
+    const payment = invoicePaymentFromEvent(event.data?.object);
+    if (!payment || !deps.recordInvoice) return 'ignored';
+    const bySubscription = payment.subscriptionId ? await deps.repo.findBySubscriptionId(payment.subscriptionId) : null;
+    const byCustomer = !bySubscription && payment.customerId ? await deps.repo.findByCustomerId(payment.customerId) : null;
+    const profileId = bySubscription?.profile_id ?? byCustomer?.profile_id ?? null;
+    if (!profileId) return 'ignored';
+    await deps.recordInvoice(payment, profileId);
+    return 'updated';
+  }
   if (event.type === 'checkout.session.completed') {
     const link = linkFromCheckoutSession(event.data?.object);
     if (!link?.subscriptionId) return 'ignored';
@@ -99,14 +127,6 @@ export async function dispatchStripeEvent(
       const parsed = editorPicksFromList(calculatorsFromMetadata(session.metadata));
       const picks = parsed.ok ? parsed.picks : [];
       await deps.replacePicks(link.profileId, picksForResolvedPlan(picks, plan));
-    }
-    if (
-      link.paymentStatus === 'paid' &&
-      link.metadata.credit_pack === 'opening' &&
-      link.sessionId &&
-      deps.grantOpeningCredit
-    ) {
-      await deps.grantOpeningCredit({ profileId: link.profileId, sessionId: link.sessionId });
     }
     return result;
   }

@@ -4,13 +4,15 @@ import type { LoPickInput } from '@/lib/lo/calculatorNav';
 import { loadLoCalculatorPicks, loadOwnerDraftCalculatorPicks } from '@/lib/lo/loadPicks';
 import { loadPublishableLoProfile, loadOwnerDraftLoProfile } from '@/lib/lo/loadProfile';
 import { resolveLoPageKind } from '@/lib/lo/previewAccess';
+import { loPlanTier, visiblePicksForTier } from '@/lib/lo/tier';
 
 export type LoPageModel =
   | { kind: 'public' | 'preview'; profile: PublicLoProfile; picks: LoPickInput[] }
   | { kind: 'not-found' };
 
 /**
- * Publishable profiles use the anon client.
+ * Publishable profiles use the anon client. A free page shows only the one
+ * calculator the LO picked; the saved paid picks stay stored.
  * Anything else is loaded with the signed-in owner session, or not found.
  */
 export const loadLoPageModel = cache(async (slug: string): Promise<LoPageModel> => {
@@ -25,12 +27,14 @@ export const loadLoPageModel = cache(async (slug: string): Promise<LoPageModel> 
   if (kind === 'public' && publishable) {
     const profile = toPublicLoProfile(publishable);
     if (!profile) return { kind: 'not-found' };
-    const picks = await loadLoCalculatorPicks(publishable.id);
+    const saved = await loadLoCalculatorPicks(publishable.id);
+    const picks = visiblePicksForTier(loPlanTier(publishable), saved, publishable.free_calculator_slug);
     return { kind: 'public', profile, picks };
   }
 
   if (kind === 'preview' && ownerDraft) {
-    const picks = await loadOwnerDraftCalculatorPicks(ownerDraft.id);
+    const saved = await loadOwnerDraftCalculatorPicks(ownerDraft.id);
+    const picks = visiblePicksForTier(loPlanTier(ownerDraft), saved, ownerDraft.free_calculator_slug);
     return { kind: 'preview', profile: toOwnerPreviewProfile(ownerDraft), picks };
   }
 

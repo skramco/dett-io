@@ -86,7 +86,7 @@ describe('Stripe checkout', () => {
     const profile: LoCheckoutProfile = {
     id: profileId,
     email: 'lo@example.com',
-    nmls_manually_verified: true,
+    nmls_verified: true,
     billing_exempt: false,
     subscription_status: null,
   };
@@ -96,17 +96,15 @@ describe('Stripe checkout', () => {
     extraCalculator: 'price_extra',
     allExtras: 'price_all',
     removeBranding: 'price_brand',
-    creditPack: 'price_credits',
   };
   const monthly = resolveLoPlan({
     billing: 'monthly',
     addon: 'none',
     pickCount: 4,
     removeBranding: false,
-    autoTopUp: true,
   });
 
-  it('builds hosted Checkout from the plan and the opening credit pack', () => {
+  it('builds hosted Checkout from the plan, with no credit pack', () => {
     const params = loCheckoutSessionParams({
       profileId,
       ownerUserId: ownerId,
@@ -116,13 +114,9 @@ describe('Stripe checkout', () => {
       plan: monthly,
       catalog,
       calculatorSlugs: ['affordability'],
-      includeOpeningCredit: true,
     });
     expect(params.mode).toBe('subscription');
-    expect(params.line_items).toEqual([
-      { price: 'price_base_month', quantity: 1 },
-      { price: 'price_credits', quantity: 1 },
-    ]);
+    expect(params.line_items).toEqual([{ price: 'price_base_month', quantity: 1 }]);
     expect(params.success_url).toBe('https://dett.io/lo/edit?checkout=success&session_id={CHECKOUT_SESSION_ID}');
     expect(params.cancel_url).toBe('https://dett.io/lo/edit?checkout=cancel');
     expect(params.customer_email).toBe('lo@example.com');
@@ -132,8 +126,8 @@ describe('Stripe checkout', () => {
       owner_user_id: ownerId,
       billing_period: 'monthly',
       calculator_addon: 'none',
-      credit_pack: 'opening',
     });
+    expect(params.metadata).not.toHaveProperty('credit_pack');
     expect(params.subscription_data?.billing_mode).toBeUndefined();
     expect(JSON.stringify(params)).not.toContain('unit_amount');
     expect(JSON.stringify(params)).not.toMatch(/"price":\s*"\d/);
@@ -143,7 +137,6 @@ describe('Stripe checkout', () => {
       addon: 'all',
       pickCount: 8,
       removeBranding: true,
-      autoTopUp: true,
     });
     const mixed = loCheckoutSessionParams({
       profileId,
@@ -154,7 +147,6 @@ describe('Stripe checkout', () => {
       plan: annual,
       catalog,
       calculatorSlugs: ['affordability', 'refinance'],
-      includeOpeningCredit: true,
     });
     expect(mixed.customer).toBe('cus_test_123');
     expect(mixed.customer_email).toBeUndefined();
@@ -162,7 +154,6 @@ describe('Stripe checkout', () => {
       { price: 'price_base_year', quantity: 1 },
       { price: 'price_all', quantity: 1 },
       { price: 'price_brand', quantity: 1 },
-      { price: 'price_credits', quantity: 1 },
     ]);
     expect(mixed.subscription_data?.billing_mode).toEqual({ type: 'flexible' });
   });
@@ -173,7 +164,6 @@ describe('Stripe checkout', () => {
       addon: 'each',
       pickCount: 6,
       removeBranding: false,
-      autoTopUp: false,
     });
     expect(annual.addon).toBe('each');
     expect(annual.extraQuantity).toBe(2);
@@ -201,7 +191,6 @@ describe('Stripe checkout', () => {
       origin: 'https://dett.io',
       plan: monthly,
       calculatorSlugs: ['affordability'],
-      includeOpeningCredit: true,
       createSession,
     };
     const missing = await startLoCheckout({ ...base, catalog: null });
@@ -211,7 +200,7 @@ describe('Stripe checkout', () => {
     const pending = await startLoCheckout({
       ...base,
       catalog,
-      profile: { ...profile, nmls_manually_verified: false },
+      profile: { ...profile, nmls_verified: false },
     });
     expect(pending.status).toBe(400);
     const exempt = await startLoCheckout({
@@ -240,7 +229,6 @@ describe('Stripe checkout', () => {
       origin: 'https://dett.io',
       plan: monthly,
       calculatorSlugs: ['affordability'],
-      includeOpeningCredit: true,
       createSession,
     });
     expect(started).toEqual({
@@ -262,7 +250,6 @@ describe('Stripe checkout', () => {
       origin: 'https://dett.io',
       plan: monthly,
       calculatorSlugs: ['affordability'],
-      includeOpeningCredit: false,
       createSession,
       updateSubscription,
       loadSubscriptionItems: async () => [{ id: 'si_base', priceId: 'price_base_month', quantity: 1 }],
@@ -278,7 +265,6 @@ describe('Stripe checkout', () => {
       addon: 'all',
       pickCount: 8,
       removeBranding: false,
-      autoTopUp: true,
     });
     const updateSubscription = vi.fn(async () => undefined);
     const ensureFlexibleBilling = vi.fn(async () => undefined);
@@ -291,7 +277,6 @@ describe('Stripe checkout', () => {
       origin: 'https://dett.io',
       plan: annual,
       calculatorSlugs: ['affordability'],
-      includeOpeningCredit: false,
       createSession: async () => ({ url: 'https://checkout.stripe.com/c/pay/cs_test' }),
       updateSubscription,
       loadSubscriptionItems: async () => [{ id: 'si_base', priceId: 'price_base_year', quantity: 1 }],

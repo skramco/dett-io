@@ -29,7 +29,11 @@ function trimmedNmls(value: string): string | null {
  * Returns null when a required field is missing or the line would exceed
  * LICENSING_LINE_MAX, so a draft never inserts blanks or an unsavable line.
  */
-export function licensingLineDraft(fields: LicensingLineFields, stateName: string): string | null {
+export function licensingLineDraft(
+  fields: LicensingLineFields,
+  stateName: string,
+  options: { temporaryAuthority?: boolean } = {},
+): string | null {
   const fullName = fields.fullName.trim();
   const legalName = fields.companyLegalName.trim();
   const state = stateName.trim();
@@ -38,7 +42,9 @@ export function licensingLineDraft(fields: LicensingLineFields, stateName: strin
   if (!fullName || !legalName || !state || !companyNmlsId || !individualNmlsId) return null;
 
   const company = companyDisplayName(legalName, fields.companyDba);
-  const line = `${company} (NMLS ID ${companyNmlsId}). ${fullName} (NMLS ID ${individualNmlsId}), licensed in ${state}.`;
+  // A temporary-authority state is never called licensed.
+  const status = options.temporaryAuthority ? `operating under temporary authority in ${state}` : `licensed in ${state}`;
+  const line = `${company} (NMLS ID ${companyNmlsId}). ${fullName} (NMLS ID ${individualNmlsId}), ${status}.`;
   if (line.length > LICENSING_LINE_MAX) return null;
   return line;
 }

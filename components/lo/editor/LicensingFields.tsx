@@ -1,15 +1,17 @@
 'use client';
 
-import { Autocomplete, Box, Chip, Link, TextField } from '@mui/material';
+import { Autocomplete, Box, Checkbox, Chip, FormControlLabel, Link, TextField } from '@mui/material';
 import { NmlsVerifyBadge } from '@/components/lo/NmlsVerifyBadge';
 import { EditorCard, FieldHelp, FieldLabel, FlowButton, Note, editorColors } from '@/components/lo/editor/ui';
 import { nmlsCompanyConsumerAccessUrl, nmlsConsumerAccessUrl } from '@/lib/lo/display';
 import { licenseStateLabel, type LoEditorForm } from '@/lib/lo/editor';
+import { NMLS_RESULT_MESSAGES, NMLS_SUPPORT_EMAIL, type NmlsCheckResult } from '@/lib/lo/nmlsCheck';
 import { filterLicenseStates, US_LICENSE_STATES } from '@/lib/lo/states';
 
 export function LicensingFields({
   form,
   verified,
+  checkResult,
   knownSelected,
   extraStates,
   draftReady,
@@ -17,6 +19,7 @@ export function LicensingFields({
   companyNmls,
   onKnownStates,
   onToggleState,
+  onToggleTemporaryAuthority,
   onSelectAll,
   onClear,
   onFillEmpty,
@@ -28,6 +31,8 @@ export function LicensingFields({
 }: {
   form: LoEditorForm;
   verified: boolean;
+  /** Latest Dett.io decision on the saved NMLS ID and name, or null while pending authorization. */
+  checkResult: NmlsCheckResult | null;
   knownSelected: { code: string; name: string }[];
   extraStates: string[];
   draftReady: boolean;
@@ -35,6 +40,7 @@ export function LicensingFields({
   companyNmls: string | null;
   onKnownStates: (selected: readonly { code: string }[]) => void;
   onToggleState: (code: string) => void;
+  onToggleTemporaryAuthority: (code: string) => void;
   onSelectAll: () => void;
   onClear: () => void;
   onFillEmpty: () => void;
@@ -52,12 +58,14 @@ export function LicensingFields({
       </Box>
       <Box sx={{ color: editorColors.muted, fontSize: 13.5, mb: 1.5 }}>
         {verified
-          ? 'NMLS review is complete. You can publish when the checklist is done.'
-          : 'NMLS review is pending. A reviewer checks NMLS Consumer Access, then marks the record verified. You cannot mark it verified yourself.'}
+          ? 'Dett.io approved your NMLS ID and name. You can publish when the checklist is done.'
+          : `Pending authorization. Dett.io reviews your individual NMLS ID and name against the NMLS record by hand. Your page stays private until it is approved. Changing your NMLS ID or name later needs a new approval. Questions: ${NMLS_SUPPORT_EMAIL}.`}
       </Box>
-      {verified ? null : (
-        <Note tone="warn">NMLS details are checked against NMLS Consumer Access before your page can publish.</Note>
-      )}
+      {!verified && checkResult && checkResult !== 'verified' ? (
+        <Box role="alert">
+          <Note tone="warn">{NMLS_RESULT_MESSAGES[checkResult]}</Note>
+        </Box>
+      ) : null}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mt: 2 }}>
         <Box>
           <FieldLabel htmlFor="lo-individual-nmls">Individual NMLS ID</FieldLabel>
@@ -101,7 +109,8 @@ export function LicensingFields({
       <Box sx={{ mt: 2 }}>
         <FieldLabel>Licensed states</FieldLabel>
         <Box sx={{ color: editorColors.muted, fontSize: 13.5, mb: 1 }}>
-          Choose each state where you are licensed. Search the list or use Select all, then review the licensing line for that state.
+          Choose each state where you can originate. Search the list or use Select all, then review the licensing line for that state.
+          Mark a state as temporary authority if you work there under temporary authority. Your page lists those states apart and never calls them licensed.
         </Box>
         <Autocomplete
           multiple
@@ -148,16 +157,27 @@ export function LicensingFields({
         </FlowButton>
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mt: 1.5 }}>
-        {form.licensed_states.map((code) => (
-          <TextField
-            key={code}
-            size="small"
-            label={`${licenseStateLabel(code)} licensing line`}
-            value={form.state_disclosures[code] ?? ''}
-            onChange={(event) => onDisclosure(code, event.target.value)}
-            fullWidth
-          />
-        ))}
+        {form.licensed_states.map((code) => {
+          const temporary = form.temporary_authority_states.includes(code);
+          return (
+            <Box key={code}>
+              <TextField
+                size="small"
+                label={`${licenseStateLabel(code)} ${temporary ? 'temporary authority' : 'licensing'} line`}
+                value={form.state_disclosures[code] ?? ''}
+                onChange={(event) => onDisclosure(code, event.target.value)}
+                fullWidth
+              />
+              <FormControlLabel
+                sx={{ ml: 0, mt: 0.25, '& .MuiFormControlLabel-label': { fontSize: 13 } }}
+                control={
+                  <Checkbox size="small" checked={temporary} onChange={() => onToggleTemporaryAuthority(code)} />
+                }
+                label={`Temporary authority in ${licenseStateLabel(code)} (not licensed yet)`}
+              />
+            </Box>
+          );
+        })}
       </Box>
       <Box sx={{ mt: 2.5 }}>
         <FieldLabel>Equal housing statement</FieldLabel>

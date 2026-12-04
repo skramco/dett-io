@@ -16,9 +16,11 @@ import {
 import {
   ArrowForward,
   Email,
+  HomeWork,
   IosShare,
   Palette,
   Phone,
+  QrCode2,
   VerifiedUser,
 } from '@mui/icons-material';
 import { Footer } from '@/components/mui/Footer';
@@ -34,8 +36,15 @@ import {
   EXTRA_ALL_DOLLARS,
   EXTRA_CALCULATOR_CAP,
   EXTRA_EACH_DOLLARS,
+  FREE_FLYERS_PER_NMLS,
+  FREE_PLAN_INCLUDED,
+  INCLUDED_CALCULATORS,
+  PAGE_COST_DOLLARS,
+  PROPERTY_PAGE_LIFE_DAYS,
   REMOVE_BRAND_DOLLARS,
 } from '@/lib/lo/editorPlan';
+
+const NO_CARD_LINE = 'Start free. No credit card needed.';
 
 const dottedBackground = {
   backgroundImage: 'radial-gradient(circle, #D1D5DB 1px, transparent 1px)',
@@ -52,8 +61,8 @@ const steps = [
     body: 'Add your profile, licensing, and brand color, then pick the calculators borrowers see.',
   },
   {
-    title: 'Get NMLS-verified and publish',
-    body: 'Pages publish only after NMLS verification. Until then, the page stays private.',
+    title: 'Get NMLS-approved and publish',
+    body: 'Dett.io reviews your NMLS ID and name against the NMLS record when you sign up. Pages publish only after we approve it. Until then, the page stays private.',
   },
 ];
 
@@ -79,8 +88,18 @@ const included = [
     icon: <Email />,
   },
   {
+    title: 'QR codes for your page and flyers',
+    body: 'Download a QR code for your page, and every property flyer gets its own.',
+    icon: <QrCode2 />,
+  },
+  {
+    title: 'Co-branded property flyers',
+    body: `Flyers with the listing agent, your calculators prefilled with the home's numbers, and a QR code. Each flyer lasts ${PROPERTY_PAGE_LIFE_DAYS} days.`,
+    icon: <HomeWork />,
+  },
+  {
     title: 'Embeddable "Powered by Dett.io"',
-    body: 'A small Powered by Dett.io credit stays on the page and on results a borrower saves or shares.',
+    body: 'A small Powered by Dett.io link stays on the page and on results a borrower saves or shares. Free pages always show it.',
     icon: <VerifiedUser />,
   },
 ];
@@ -180,6 +199,9 @@ export default function ForLoanOfficersPage() {
                     dett.io/lo/your-name
                   </Box>
                   <PageActions align="flex-start" />
+                  <Typography variant="body1" sx={{ fontWeight: 700 }}>
+                    {NO_CARD_LINE}
+                  </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 520 }}>
                     {TECHNOLOGY_LINE}
                   </Typography>
@@ -274,7 +296,7 @@ export default function ForLoanOfficersPage() {
                 What&apos;s included
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                The loan officer page includes the pieces below. Calculators on the page stay free for borrowers.
+                Free pages include your photo, name, contact buttons and 1 calculator. The ${BASE_MONTH_DOLLARS} plan adds everything below. Calculators on the page stay free for borrowers.
               </Typography>
             </Stack>
             <Grid container spacing={3}>
@@ -306,32 +328,65 @@ export default function ForLoanOfficersPage() {
                 Pricing
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                One plan for your page. Add-ons are optional.
+                Start free. Upgrade when you want more. Add-ons are optional.
               </Typography>
             </Stack>
 
-            <Card sx={{ p: 1, mb: 3 }}>
-              <CardContent>
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
-                  spacing={2}
-                  sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' } }}
-                >
-                  <Typography variant="h4" component="h3" sx={{ minWidth: 0 }}>
-                    Base plan
-                  </Typography>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography component="p" sx={{ fontSize: { xs: 28, md: 36 }, fontWeight: 700, lineHeight: 1.15, m: 0 }}>
-                      ${BASE_MONTH_DOLLARS}/month
+            <Grid container spacing={3} sx={{ mb: 3 }}>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Card sx={{ height: '100%', p: 1 }}>
+                  <CardContent>
+                    <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+                      <Typography variant="h4" component="h3">
+                        Free
+                      </Typography>
+                      <Typography component="p" sx={{ fontSize: { xs: 28, md: 36 }, fontWeight: 700, lineHeight: 1.15, m: 0 }}>
+                        $0
+                      </Typography>
+                    </Stack>
+                    <Typography variant="body1" sx={{ fontWeight: 700, mt: 1 }}>
+                      No credit card needed.
                     </Typography>
-                    <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
-                      or ${BASE_YEAR_DOLLARS}/year
-                    </Typography>
-                  </Box>
-                </Stack>
-              </CardContent>
-            </Card>
+                    <Box component="ul" sx={{ pl: 2.5, mt: 1.5, mb: 0, color: 'text.secondary' }}>
+                      {FREE_PLAN_INCLUDED.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </Box>
+                  </CardContent>
+                </Card>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Card sx={{ height: '100%', p: 1 }}>
+                  <CardContent>
+                    <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+                      <Typography variant="h4" component="h3">
+                        Base plan
+                      </Typography>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Typography component="p" sx={{ fontSize: { xs: 28, md: 36 }, fontWeight: 700, lineHeight: 1.15, m: 0 }}>
+                          ${BASE_MONTH_DOLLARS}/month
+                        </Typography>
+                        <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
+                          or ${BASE_YEAR_DOLLARS}/year
+                        </Typography>
+                      </Box>
+                    </Stack>
+                    <Box component="ul" sx={{ pl: 2.5, mt: 1.5, mb: 0, color: 'text.secondary' }}>
+                      <li>{INCLUDED_CALCULATORS} calculators of your choice</li>
+                      <li>Save and share for borrowers</li>
+                      <li>Opt-in lead delivery by email</li>
+                      <li>Analytics</li>
+                      <li>QR codes for your page and each flyer</li>
+                      <li>Property flyers ({FREE_FLYERS_PER_NMLS} free, then ${PAGE_COST_DOLLARS} each from credits)</li>
+                    </Box>
+                  </CardContent>
+                </Card>
+              </Grid>
+            </Grid>
 
+            <Typography variant="h4" component="h3" sx={{ mb: 2 }}>
+              Add-ons
+            </Typography>
             <Grid container spacing={3}>
               <Grid size={{ xs: 12, md: 4 }}>
                 <Card sx={{ height: '100%', p: 1 }}>
@@ -357,6 +412,9 @@ export default function ForLoanOfficersPage() {
                     <Typography component="p" sx={{ fontSize: { xs: 22, md: 24 }, fontWeight: 700, lineHeight: 1.3, m: 0 }}>
                       ${REMOVE_BRAND_DOLLARS}/month
                     </Typography>
+                    <Typography variant="body1" color="text.secondary" sx={{ mt: 0.75 }}>
+                      On the ${BASE_MONTH_DOLLARS} plan
+                    </Typography>
                   </CardContent>
                 </Card>
               </Grid>
@@ -364,16 +422,14 @@ export default function ForLoanOfficersPage() {
                 <Card sx={{ height: '100%', p: 1 }}>
                   <CardContent>
                     <Typography variant="h4" component="h3" gutterBottom>
-                      Property pages
+                      Property flyers
                     </Typography>
-                    <Chip
-                      label="Coming soon"
-                      variant="outlined"
-                      sx={{
-                        bgcolor: 'background.paper',
-                        '& .MuiChip-label': { fontWeight: 600 },
-                      }}
-                    />
+                    <Typography component="p" sx={{ fontSize: { xs: 22, md: 24 }, fontWeight: 700, lineHeight: 1.3, m: 0 }}>
+                      ${PAGE_COST_DOLLARS} per flyer
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary" sx={{ mt: 0.75 }}>
+                      Your first {FREE_FLYERS_PER_NMLS} flyers are free. After that, each flyer uses ${PAGE_COST_DOLLARS} of credit you buy in packs. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days.
+                    </Typography>
                   </CardContent>
                 </Card>
               </Grid>
@@ -392,7 +448,7 @@ export default function ForLoanOfficersPage() {
             </Typography>
             <Stack spacing={2}>
               <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-                Pages publish only after NMLS verification.
+                Pages publish only after NMLS approval.
               </Typography>
               <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                 {LO_SUPPLIED_STATE_NOTE}
@@ -427,7 +483,10 @@ export default function ForLoanOfficersPage() {
                 Create your loan officer page
               </Typography>
               <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 520 }}>
-                Claim your link, add your profile, and publish after NMLS verification.
+                Claim your link, add your profile, and publish after NMLS approval.
+              </Typography>
+              <Typography variant="body1" sx={{ fontWeight: 700 }}>
+                {NO_CARD_LINE}
               </Typography>
               <PageActions align="center" />
             </Stack>

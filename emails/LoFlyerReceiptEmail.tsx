@@ -1,22 +1,24 @@
 import { Body, Container, Head, Html, Preview, Text } from '@react-email/components';
 
-interface LoCreditReceiptEmailProps {
+interface LoFlyerReceiptEmailProps {
   amount: string;
+  address: string;
+  days: number;
 }
 
-export default function LoCreditReceiptEmail({ amount }: LoCreditReceiptEmailProps) {
+export default function LoFlyerReceiptEmail({ amount, address, days }: LoFlyerReceiptEmailProps) {
   return (
     <Html>
       <Head />
-      <Preview>{`Receipt: ${amount} in Dett.io property page credits.`}</Preview>
+      <Preview>{`Receipt: ${amount} for a Dett.io property flyer.`}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Text style={wordmark}>dett.io</Text>
-          <Text style={heading}>Credit receipt</Text>
+          <Text style={heading}>Flyer receipt</Text>
           <Text style={copy}>
-            We added {amount} in property page credits to your Dett.io account and charged the card on file.
+            We charged {amount} to the card on file for your property flyer at {address}.
           </Text>
-          <Text style={copy}>Credits stay on the account. They are not refunded if you cancel.</Text>
+          <Text style={copy}>The flyer stays live for {days} days, then its link opens your main page.</Text>
           <Text style={fine}>Dett.io is not a lender. This message is a receipt, not a commitment to lend.</Text>
         </Container>
       </Body>

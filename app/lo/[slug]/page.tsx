@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { LoPageBeacon } from '@/components/lo/LoPageBeacon';
 import { LoPageView } from '@/components/lo/LoPageView';
 import { loadLoPageModel } from '@/lib/lo/loadLoPage';
 
@@ -48,5 +49,11 @@ export default async function LoanOfficerPage({ params }: PageParams) {
   const model = await loadLoPageModel(slug);
   if (model.kind === 'not-found') notFound();
 
-  return <LoPageView profile={model.profile} picks={model.picks} slug={slug} preview={model.kind === 'preview'} />;
+  const preview = model.kind === 'preview';
+  return (
+    <>
+      {preview ? null : <LoPageBeacon slug={slug} kind="page_view" />}
+      <LoPageView profile={model.profile} picks={model.picks} slug={slug} preview={preview} track={!preview} />
+    </>
+  );
 }

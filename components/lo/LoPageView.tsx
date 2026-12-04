@@ -8,6 +8,7 @@ import { DraftPreviewBanner } from '@/components/lo/DraftPreviewBanner';
 import { LoCalculatorWorkspace } from '@/components/lo/LoCalculatorWorkspace';
 import { LoChrome } from '@/components/lo/LoChrome';
 import { LoComplianceFooter } from '@/components/lo/LoComplianceFooter';
+import { sendLoEvent } from '@/components/lo/LoPageBeacon';
 import { LoShellIllustrationLabel } from '@/components/lo/LoIllustrationLabel';
 import { LoTalkStrip } from '@/components/lo/LoTalkStrip';
 import { ProfileHeader } from '@/components/lo/ProfileHeader';
@@ -49,6 +50,7 @@ export function LoPageView({
   shared = null,
   editorHint = false,
   hero = null,
+  track = false,
 }: {
   profile: PublicLoProfile;
   picks: readonly LoPickInput[];
@@ -59,6 +61,8 @@ export function LoPageView({
   editorHint?: boolean;
   /** Shown between the profile header and the calculators, e.g. a property flyer. */
   hero?: ReactNode;
+  /** Public visits only: counts calculators a visitor opens. */
+  track?: boolean;
 }) {
   const theme = useMemo(
     () =>
@@ -95,13 +99,18 @@ export function LoPageView({
                 <SaveResultsButton />
               </Box>
               <LoShellIllustrationLabel profile={profile} />
-              <LoCalculatorWorkspace picks={picks} initialSlug={shared?.calculatorSlug ?? null} editorHint={editorHint} />
+              <LoCalculatorWorkspace
+                picks={picks}
+                initialSlug={shared?.calculatorSlug ?? null}
+                editorHint={editorHint}
+                onOpen={track ? (calculator) => sendLoEvent({ slug, kind: 'calculator_open', calculator }) : undefined}
+              />
               <LoTalkStrip profile={profile} />
             </Box>
           </Box>
 
           <LoComplianceFooter profile={profile} />
-          <ShareSheet />
+          {profile.canShare ? <ShareSheet /> : null}
         </Box>
       </ThemeProvider>
     </LoPageProvider>

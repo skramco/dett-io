@@ -218,7 +218,8 @@ export async function applyBillingUpdate(
     calculator_addon: plan?.addon ?? existing?.calculator_addon ?? 'none',
     extra_calculator_qty: plan?.extraQuantity ?? existing?.extra_calculator_qty ?? 0,
     remove_branding: plan?.removeBranding ?? existing?.remove_branding ?? false,
-    auto_top_up: plan?.autoTopUp ?? existing?.auto_top_up ?? true,
+    // Legacy column. ENG-676 replaced credits and auto top-up with per-flyer pricing.
+    auto_top_up: false,
     stripe_payment_method_id: update.paymentMethodId ?? existing?.stripe_payment_method_id ?? null,
     top_up_failed: existing?.top_up_failed ?? false,
     top_up_started_at: existing?.top_up_started_at ?? null,

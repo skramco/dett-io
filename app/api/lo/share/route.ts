@@ -3,6 +3,7 @@ import { readJsonObject } from '@/lib/lo/auth/readJson';
 import { isLoSlug } from '@/lib/lo/display';
 import { loadLoCalculatorPicks } from '@/lib/lo/loadPicks';
 import { fetchPublishableLoProfile } from '@/lib/lo/loadProfile';
+import { loHasFeature, loPlanTier } from '@/lib/lo/tier';
 import {
   clientIp,
   createShareId,
@@ -12,6 +13,7 @@ import {
   takeRateLimitSlot,
 } from '@/lib/lo/share';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
+import { recordLoEvent } from '@/lib/lo/analyticsServer';
 
 const buckets = new Map<string, number[]>();
 const HOUR_MS = 60 * 60 * 1000;
@@ -34,6 +36,10 @@ export async function POST(request: Request) {
 
   const profile = await fetchPublishableLoProfile(slug);
   if (!profile) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  // Save and share is a paid feature. Free pages hide the button; this is the server check.
+  if (!loHasFeature(loPlanTier(profile), 'save_share')) {
+    return NextResponse.json({ error: 'Not available on this page' }, { status: 403 });
+  }
 
   const picks = await loadLoCalculatorPicks(profile.id);
   if (!picks.some((pick) => pick.slug === calculatorSlug)) {
@@ -52,6 +58,7 @@ export async function POST(request: Request) {
       inputs,
     });
     if (!error) {
+      await recordLoEvent(admin, { profileId: profile.id, kind: 'share', calculatorSlug });
       return NextResponse.json({ id, path: sharePath(slug, id) });
     }
     if (!/duplicate|23505/i.test(error.message)) {

@@ -9,12 +9,14 @@
  * payment details. Set it in Netlify with the others.
  *
  * Price ids, not amounts: base monthly, base annual, extra calculator
- * (licensed per unit), all-extras bundle, remove branding, and the one-time
- * credit pack. Create those Prices in the Stripe Dashboard.
+ * (licensed per unit), all-extras bundle, and remove branding. Create those
+ * Prices in the Stripe Dashboard. Property flyers (two dollars after the first two
+ * free per NMLS ID) spend credit from a one-time credit pack Price,
+ * STRIPE_PRICE_CREDIT_PACK.
  *
  * Webhook endpoint: https://dett.io/api/stripe/webhook
  * Events: checkout.session.completed, customer.subscription.created,
- * customer.subscription.updated, customer.subscription.deleted.
+ * customer.subscription.updated, customer.subscription.deleted, invoice.paid.
  */
 export const STRIPE_ENV_NAMES = [
   'STRIPE_SECRET_KEY',
@@ -34,7 +36,6 @@ export interface StripePriceCatalog {
   extraCalculator: string;
   allExtras: string;
   removeBranding: string;
-  creditPack: string;
 }
 
 export const STRIPE_WEBHOOK_PATH = '/api/stripe/webhook';
@@ -68,9 +69,13 @@ export function readStripePriceCatalog(): StripePriceCatalog | null {
   const extraCalculator = readPrice('STRIPE_PRICE_EXTRA_CALCULATOR');
   const allExtras = readPrice('STRIPE_PRICE_ALL_EXTRAS');
   const removeBranding = readPrice('STRIPE_PRICE_REMOVE_BRANDING');
-  const creditPack = readPrice('STRIPE_PRICE_CREDIT_PACK');
-  if (!baseMonthly || !baseAnnual || !extraCalculator || !allExtras || !removeBranding || !creditPack) return null;
-  return { baseMonthly, baseAnnual, extraCalculator, allExtras, removeBranding, creditPack };
+  if (!baseMonthly || !baseAnnual || !extraCalculator || !allExtras || !removeBranding) return null;
+  return { baseMonthly, baseAnnual, extraCalculator, allExtras, removeBranding };
+}
+
+/** One-time Price for the flyer credit pack (20 dollars). Separate so subscriptions work without it. */
+export function readCreditPackPrice(): string | null {
+  return readPrice('STRIPE_PRICE_CREDIT_PACK');
 }
 
 export function stripeCheckoutConfigured(): boolean {

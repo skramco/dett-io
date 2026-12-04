@@ -16,7 +16,8 @@ const UNAVAILABLE = 'Billing is not available right now. Try again shortly.';
 export interface LoCheckoutProfile {
   id: string;
   email: string | null;
-  nmls_manually_verified: boolean;
+  /** Automated NMLS check passed, or a support override. */
+  nmls_verified: boolean;
   billing_exempt: boolean;
   subscription_status: string | null;
 }
@@ -30,18 +31,16 @@ export function loCheckoutSessionParams(input: {
   plan: ResolvedLoPlan;
   catalog: StripePriceCatalog;
   calculatorSlugs: readonly string[];
-  includeOpeningCredit: boolean;
 }): Stripe.Checkout.SessionCreateParams {
   const metadata = {
     profile_id: input.profileId,
     owner_user_id: input.ownerUserId,
-    credit_pack: input.includeOpeningCredit ? 'opening' : 'none',
     ...planMetadata(input.plan, input.calculatorSlugs),
   };
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: 'subscription',
     client_reference_id: input.profileId,
-    line_items: checkoutLineItems(input.plan, input.catalog, input.includeOpeningCredit),
+    line_items: checkoutLineItems(input.plan, input.catalog),
     success_url: `${input.origin}/lo/edit?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${input.origin}/lo/edit?checkout=cancel`,
     metadata,
@@ -64,7 +63,7 @@ export function loSubscriptionUpdateParams(input: {
   profileId: string;
   ownerUserId: string;
 }): Stripe.SubscriptionUpdateParams {
-  const desired = checkoutLineItems(input.plan, input.catalog, false).map((item) => ({
+  const desired = checkoutLineItems(input.plan, input.catalog).map((item) => ({
     priceId: item.price ?? '',
     quantity: item.quantity ?? 1,
   }));
@@ -91,7 +90,6 @@ export async function startLoCheckout(input: {
   origin: string;
   plan: ResolvedLoPlan | null;
   calculatorSlugs: readonly string[];
-  includeOpeningCredit: boolean;
   createSession: (params: Stripe.Checkout.SessionCreateParams) => Promise<{ url: string | null }>;
   updateSubscription?: (subscriptionId: string, params: Stripe.SubscriptionUpdateParams) => Promise<void>;
   loadSubscriptionItems?: (subscriptionId: string) => Promise<ExistingSubscriptionItem[]>;
@@ -112,8 +110,8 @@ export async function startLoCheckout(input: {
   if (input.profile.billing_exempt) {
     return { status: 400, body: { ok: false, error: 'This page does not need a subscription.' } };
   }
-  if (!input.profile.nmls_manually_verified) {
-    return { status: 400, body: { ok: false, error: 'Checkout opens after NMLS review is verified.' } };
+  if (!input.profile.nmls_verified) {
+    return { status: 400, body: { ok: false, error: 'Checkout opens after Dett.io approves your NMLS ID.' } };
   }
   const active = loSubscriptionAllowsPublish({
     billing_exempt: false,
@@ -151,7 +149,6 @@ export async function startLoCheckout(input: {
       plan: input.plan,
       catalog: input.catalog,
       calculatorSlugs: input.calculatorSlugs,
-      includeOpeningCredit: input.includeOpeningCredit,
     }),
   );
   if (!session.url || !session.url.startsWith('https://')) {
