@@ -316,7 +316,11 @@ export function LoEditor({
       setProfile(body.profile);
       setForm(editorFormFromProfile(body.profile, body.picks ?? picks));
       if (body.attestationCleared) setAttestationCleared(true);
-      setSaved(body.profile.published ? 'Draft saved.' : 'Draft saved. Visitors still see a not-found page.');
+      setSaved(
+        body.profile.published
+          ? 'Changes saved. Your live page is updated. No need to publish again.'
+          : 'Draft saved. Visitors still see a not-found page.',
+      );
       return true;
     } catch {
       setError(UNAVAILABLE);
@@ -475,6 +479,8 @@ export function LoEditor({
     setForm((current) => ({ ...current, state_disclosures: applyLicensingLineTemplate(current) }));
   }
 
+  // A live page updates on every save, so the button says so instead of "Save draft".
+  const saveLabel = profile.published ? 'Save changes' : 'Save draft';
   const onRatio = getContrastRatio(tokens.color, tokens.on);
   const textRatio = getContrastRatio(tokens.text, BRAND_WHITE);
   const onPass = onRatio >= MIN_TEXT_CONTRAST;
@@ -491,7 +497,7 @@ export function LoEditor({
               Preview
             </FlowButton>
             <FlowButton kind="secondary" size="sm" type="button" disabled={pending} onClick={() => void saveDraft()} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
-              Save draft
+              {saveLabel}
             </FlowButton>
             {profile.published ? (
               <FlowButton kind="secondary" size="sm" type="button" disabled={pending} onClick={() => void setPublished(false)}>
@@ -866,7 +872,14 @@ export function LoEditor({
 
             {step === 'preview' ? (
               <Box>
-                <StepHeading title="Preview & publish" sub="Look it over the way a borrower will. Visitors see a not-found page until you publish." />
+                <StepHeading
+                  title="Preview & publish"
+                  sub={
+                    profile.published
+                      ? 'Look it over the way a borrower will. Your page is live, and each save updates it right away.'
+                      : 'Look it over the way a borrower will. Visitors see a not-found page until you publish.'
+                  }
+                />
                 {profile.published && ready ? (
                   <Box sx={{ border: '1.5px solid #9BD3B4', bgcolor: editorColors.okBg, borderRadius: '10px', p: 2.5, mb: 2.5 }}>
                     <Box component="h2" sx={{ m: 0, color: '#0A5C33' }}>Your page is live</Box>
@@ -912,7 +925,9 @@ export function LoEditor({
                   {profile.published && !ready ? (
                     <FieldHelp>The checklist is incomplete. After you save, visitors see a not-found page until it is complete.</FieldHelp>
                   ) : null}
-                  {profile.published && ready ? <FieldHelp>Your page is public at dett.io/lo/{profile.slug}.</FieldHelp> : null}
+                  {profile.published && ready ? (
+                    <FieldHelp>Your page is public at dett.io/lo/{profile.slug}. Saved changes show there right away.</FieldHelp>
+                  ) : null}
                   {!nmlsVerified ? (
                     <FieldHelp>Publishing stays off until Dett.io approves your NMLS ID. It is pending authorization.</FieldHelp>
                   ) : null}
@@ -1011,7 +1026,7 @@ export function LoEditor({
               </FlowButton>
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <FlowButton kind="secondary" type="button" disabled={pending} onClick={() => void saveDraft()} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
-                  Save draft
+                  {saveLabel}
                 </FlowButton>
                 {stepIndex < EDITOR_STEPS.length - 1 ? (
                   <FlowButton type="button" disabled={pending} onClick={() => void continueNext()}>
