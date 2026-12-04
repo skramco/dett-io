@@ -77,6 +77,8 @@ function draft(overrides: Partial<LoDraftProfile> = {}): LoDraftProfile {
     company_attested_at: null,
     company_attestation_text: null,
     free_calculator_slug: 'affordability',
+    free_plan_chosen: false,
+    temporary_authority_states: [],
     nmls_verified_id: null,
     nmls_check_result: null,
     nmls_checked_at: null,
@@ -472,13 +474,20 @@ describe('verify then publish', () => {
     expect(again.status).toBe(400);
     expect(memory.saved()?.published).toBe(false);
 
-    // Free plan: no subscription needed, but NMLS verification still is.
+    // Free plan: no subscription needed, but NMLS approval still is. An ended
+    // paid plan stays private until the LO picks the free plan.
     const lapsed = await setLoPublished(
       'user-1',
       { published: true, company_attested: true },
       memoryStore(draft({ subscription_status: 'canceled' }), readyPicks).store,
     );
-    expect(lapsed.status).toBe(200);
+    expect(lapsed.status).toBe(400);
+    const downgraded = await setLoPublished(
+      'user-1',
+      { published: true, company_attested: true },
+      memoryStore(draft({ subscription_status: 'canceled', free_plan_chosen: true }), readyPicks).store,
+    );
+    expect(downgraded.status).toBe(200);
 
     const free = await setLoPublished(
       'user-1',
@@ -522,8 +531,8 @@ describe('verify then publish', () => {
         checkoutNotice={null}
       />,
     );
-    expect(html).toContain('NMLS not verified yet');
-    expect(html).toContain('Check my NMLS ID');
+    expect(html).toContain('Pending authorization');
+    expect(html).not.toContain('Check my NMLS ID');
     expect(html).toContain('Save draft');
     expect(html).toContain('disabled=""');
     expect(html).toContain('Set up your page');
@@ -558,7 +567,7 @@ describe('verify then publish', () => {
         initialStep="plan"
       />,
     );
-    expect(plan).toContain('Upgrading opens after your NMLS ID is verified');
+    expect(plan).toContain('Upgrading opens after Dett.io approves your NMLS ID');
     expect(plan).not.toContain('Upgrade with Stripe');
 
     const preview = renderToStaticMarkup(
@@ -691,9 +700,9 @@ describe('verify then publish', () => {
     expect(editorSource).not.toContain('maxHeight');
     expect(editorSource).not.toContain("overflow: 'auto'");
     expect(editorSource).not.toMatch(/https?:\/\/www\.nmlsconsumeraccess/i);
-    // The NMLS check runs on the server, never from the browser to an outside site.
+    // NMLS IDs are approved by hand. The editor never calls an outside NMLS site or the dormant check route.
     expect(editorSource).not.toMatch(/fetch\(\s*['"`]https?:[^)]*nmls/i);
-    expect(editorSource).toContain("fetch('/api/lo/nmls-check'");
+    expect(editorSource).not.toContain("fetch('/api/lo/nmls-check'");
     expect(licensingSource).not.toMatch(/fetch\(|openai|anthropic|generativelanguage|nmlsconsumeraccess/i);
     expect(readFileSync(path.join(root, 'lib/lo/profile.ts'), 'utf8')).not.toMatch(/later step/i);
     expect(readFileSync(path.join(root, 'lib/lo/compliance.ts'), 'utf8')).toContain(

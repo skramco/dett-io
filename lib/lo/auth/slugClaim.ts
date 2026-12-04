@@ -48,11 +48,15 @@ export interface LoDraftProfile {
   company_attested_at: string | null;
   /** Read-only exact attestation sentence. Owners cannot write it. */
   company_attestation_text: string | null;
-  /** Free plan: the one calculator the LO picked. Any of the 16. */
-  free_calculator_slug: string;
-  /** Read-only. Set by the automated NMLS check. Cleared when the NMLS ID or name changes. */
+  /** Free plan: the one calculator the LO picked. Any of the 16. Null until they pick. */
+  free_calculator_slug: string | null;
+  /** Read-only. The LO chose the free plan after a paid subscription. */
+  free_plan_chosen: boolean;
+  /** States in licensed_states where the LO works under temporary authority. */
+  temporary_authority_states: string[];
+  /** Read-only. Set when Dett.io approves the NMLS ID. Cleared when the NMLS ID or name changes. */
   nmls_verified_id: string | null;
-  /** Read-only. Latest automated NMLS check result, or null before the first check. */
+  /** Read-only. Latest NMLS decision, or null while pending authorization. */
   nmls_check_result: NmlsCheckResult | null;
   /** Read-only. When the latest NMLS check ran. */
   nmls_checked_at: string | null;
@@ -77,6 +81,7 @@ export interface DraftPatch {
   state_disclosures?: Record<string, string>;
   equal_housing_variant?: EqualHousingVariant;
   free_calculator_slug?: string;
+  temporary_authority_states?: string[];
 }
 
 const STRING_LIMITS = {
@@ -249,6 +254,10 @@ export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
     company_attested_at: row.company_attested_at ?? null,
     company_attestation_text: row.company_attestation_text ?? null,
     free_calculator_slug: freeCalculatorSlug(row.free_calculator_slug),
+    free_plan_chosen: row.free_plan_chosen === true,
+    temporary_authority_states: (row.temporary_authority_states ?? []).filter((code) =>
+      (row.licensed_states ?? []).includes(code),
+    ),
     nmls_verified_id: row.nmls_verified_id ?? null,
     nmls_check_result: row.nmls_check_result ?? null,
     nmls_checked_at: row.nmls_checked_at ?? null,
@@ -319,6 +328,16 @@ export function draftPatchFromBody(body: unknown): { ok: true; patch: DraftPatch
     const parsed = parseDisclosures(record.state_disclosures, patch.licensed_states);
     if (!parsed.ok) return { ok: false, error: 'Shorten each state licensing line and try again.' };
     patch.state_disclosures = parsed.value;
+  }
+
+  if ('temporary_authority_states' in record) {
+    const parsed = parseStates(record.temporary_authority_states);
+    if (!parsed.ok) return { ok: false, error: 'Use two-letter state codes.' };
+    const licensed = patch.licensed_states ? new Set(patch.licensed_states) : null;
+    patch.temporary_authority_states = licensed ? parsed.value.filter((code) => licensed.has(code)) : parsed.value;
+  } else if (patch.licensed_states) {
+    // Keep the stored subset valid when states change without a temporary-authority list.
+    patch.temporary_authority_states = [];
   }
 
   if ('free_calculator_slug' in record) {

@@ -19,6 +19,8 @@ export interface CompanyLicensingFields {
   company_dba: string | null;
   company_nmls_id: string | null;
   licensed_states: readonly string[] | null;
+  /** Temporary-authority states. A change clears the attestation like a state change. */
+  temporary_authority_states?: readonly string[] | null;
 }
 
 function norm(value: string | null | undefined): string {
@@ -35,6 +37,7 @@ export function companyLicensingKey(value: CompanyLicensingFields): string {
     company_dba: norm(value.company_dba),
     company_nmls_id: norm(value.company_nmls_id),
     licensed_states: stateKey(value.licensed_states),
+    temporary_authority_states: stateKey(value.temporary_authority_states),
   });
 }
 
@@ -52,6 +55,8 @@ export function companyLicensingChanged(
     company_dba: 'company_dba' in next ? (next.company_dba ?? null) : previous.company_dba,
     company_nmls_id: 'company_nmls_id' in next ? (next.company_nmls_id ?? null) : previous.company_nmls_id,
     licensed_states: 'licensed_states' in next ? (next.licensed_states ?? []) : previous.licensed_states,
+    temporary_authority_states:
+      'temporary_authority_states' in next ? (next.temporary_authority_states ?? []) : previous.temporary_authority_states,
   };
   return companyLicensingKey(previous) !== companyLicensingKey(merged);
 }

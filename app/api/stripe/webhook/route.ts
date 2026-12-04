@@ -1,5 +1,5 @@
 import Stripe from 'stripe';
-import { replaceCalculatorPicks } from '@/lib/stripe/ledger';
+import { grantCreditPack, recordPayment, replaceCalculatorPicks } from '@/lib/stripe/ledger';
 import { handleStripeWebhook } from '@/lib/stripe/webhook';
 import { getStripe } from '@/lib/stripe/client';
 import { readStripeWebhookSecret } from '@/lib/stripe/env';
@@ -25,6 +25,31 @@ export async function POST(request: Request) {
     replacePicks: service
       ? async (profileId, picks) => {
           await replaceCalculatorPicks(service, profileId, picks);
+        }
+      : undefined,
+    grantCreditPack: service
+      ? async (grant) => {
+          await grantCreditPack(service, { profileId: grant.profileId, sessionId: grant.sessionId, amountCents: grant.amountCents });
+          await recordPayment(service, {
+            profileId: grant.profileId,
+            stripeRef: grant.sessionId,
+            kind: 'credit_pack',
+            amountCents: grant.amountCents,
+            currency: grant.currency,
+            paidAt: grant.paidAt,
+          });
+        }
+      : undefined,
+    recordInvoice: service
+      ? async (payment, profileId) => {
+          await recordPayment(service, {
+            profileId,
+            stripeRef: payment.invoiceId,
+            kind: 'subscription',
+            amountCents: payment.amountCents,
+            currency: payment.currency,
+            paidAt: payment.paidAt,
+          });
         }
       : undefined,
     repo: service

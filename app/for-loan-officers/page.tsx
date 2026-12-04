@@ -61,8 +61,8 @@ const steps = [
     body: 'Add your profile, licensing, and brand color, then pick the calculators borrowers see.',
   },
   {
-    title: 'Get NMLS-verified and publish',
-    body: 'We check your NMLS ID and name once when you sign up. Pages publish only after that check passes. Until then, the page stays private.',
+    title: 'Get NMLS-approved and publish',
+    body: 'Dett.io reviews your NMLS ID and name against the NMLS record when you sign up. Pages publish only after we approve it. Until then, the page stays private.',
   },
 ];
 
@@ -377,7 +377,7 @@ export default function ForLoanOfficersPage() {
                       <li>Opt-in lead delivery by email</li>
                       <li>Analytics</li>
                       <li>QR codes for your page and each flyer</li>
-                      <li>Property flyers ({FREE_FLYERS_PER_NMLS} free, then ${PAGE_COST_DOLLARS} each)</li>
+                      <li>Property flyers ({FREE_FLYERS_PER_NMLS} free, then ${PAGE_COST_DOLLARS} each from credits)</li>
                     </Box>
                   </CardContent>
                 </Card>
@@ -428,7 +428,7 @@ export default function ForLoanOfficersPage() {
                       ${PAGE_COST_DOLLARS} per flyer
                     </Typography>
                     <Typography variant="body1" color="text.secondary" sx={{ mt: 0.75 }}>
-                      Your first {FREE_FLYERS_PER_NMLS} flyers are free. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days.
+                      Your first {FREE_FLYERS_PER_NMLS} flyers are free. After that, each flyer uses ${PAGE_COST_DOLLARS} of credit you buy in packs. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days.
                     </Typography>
                   </CardContent>
                 </Card>
@@ -448,7 +448,7 @@ export default function ForLoanOfficersPage() {
             </Typography>
             <Stack spacing={2}>
               <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8 }}>
-                Pages publish only after NMLS verification.
+                Pages publish only after NMLS approval.
               </Typography>
               <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                 {LO_SUPPLIED_STATE_NOTE}
@@ -483,7 +483,7 @@ export default function ForLoanOfficersPage() {
                 Create your loan officer page
               </Typography>
               <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 520 }}>
-                Claim your link, add your profile, and publish after NMLS verification.
+                Claim your link, add your profile, and publish after NMLS approval.
               </Typography>
               <Typography variant="body1" sx={{ fontWeight: 700 }}>
                 {NO_CARD_LINE}

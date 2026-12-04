@@ -6,11 +6,10 @@ import { resolveLoPlan } from '../lib/lo/editorPlan';
 import { picksForResolvedPlan, showPoweredBy, trimCalculatorPicks } from '../lib/lo/entitlements';
 import { propertyPageAccess, propertyPageExpiresAt, propertyPageRedirectPath } from '../lib/lo/propertyPages';
 import {
-  FLYER_CARD_FAILED,
-  FLYER_SAVE_FAILED,
+  FLYER_NEEDS_CREDITS,
   FlyerQuotaChangedError,
   flyerChargeFor,
-  flyerPriceCents,
+  flyersCovered,
   freeFlyersLeft,
   publishFlyer,
   type PublishFlyerDeps,
@@ -53,49 +52,33 @@ describe('v2 plan resolution', () => {
 
 /**
  * In-memory model of lo_publish_flyer: free flyers counted per NMLS ID in a
- * usage table that outlives profiles, legacy credit per profile, and a card.
+ * usage table that outlives profiles, and bought credit per profile.
  */
 function flyerWorld() {
-  const usage: { nmlsId: string; profileId: string | null; charge: 'free' | 'credit' | 'card'; ref: string | null }[] = [];
+  const usage: { nmlsId: string; profileId: string | null; charge: 'free' | 'credit' }[] = [];
   const credit = new Map<string, number>();
-  const charges: string[] = [];
-  const refunds: string[] = [];
   let nextPage = 0;
-  let cardWorks = true;
-  let saveFails = false;
 
   function depsFor(account: { profileId: string; nmlsId: string; email: string }): PublishFlyerDeps {
     const freeUsed = () => usage.filter((row) => row.nmlsId === account.nmlsId && row.charge === 'free').length;
-    const insert = (charge: 'free' | 'credit' | 'card', ref: string | null) => {
-      usage.push({ nmlsId: account.nmlsId, profileId: account.profileId, charge, ref });
+    const insert = (charge: 'free' | 'credit') => {
+      usage.push({ nmlsId: account.nmlsId, profileId: account.profileId, charge });
       nextPage += 1;
       return `page-${nextPage}`;
     };
     return {
       async usage() {
-        return { freeUsed: freeUsed(), legacyCreditCents: credit.get(account.profileId) ?? 0 };
+        return { freeUsed: freeUsed(), creditCents: credit.get(account.profileId) ?? 0 };
       },
       async publishFree() {
         if (freeUsed() >= 2) throw new FlyerQuotaChangedError();
-        return insert('free', null);
+        return insert('free');
       },
       async publishWithCredit() {
         const balance = credit.get(account.profileId) ?? 0;
         if (balance < 200) throw new FlyerQuotaChangedError();
         credit.set(account.profileId, balance - 200);
-        return insert('credit', null);
-      },
-      async charge(key) {
-        if (!cardWorks) return null;
-        charges.push(key);
-        return { paymentIntentId: `pi_${charges.length}` };
-      },
-      async publishPaid(paymentIntentId) {
-        if (saveFails) throw new Error('insert failed');
-        return insert('card', paymentIntentId);
-      },
-      async refund(paymentIntentId) {
-        refunds.push(paymentIntentId);
+        return insert('credit');
       },
       async insertExempt() {
         nextPage += 1;
@@ -107,115 +90,91 @@ function flyerWorld() {
   return {
     usage,
     credit,
-    charges,
-    refunds,
     depsFor,
     deleteProfile(profileId: string) {
       // lo_flyer_usage.profile_id is ON DELETE SET NULL, so the NMLS count stays.
       for (const row of usage) if (row.profileId === profileId) row.profileId = null;
       credit.delete(profileId);
     },
-    setCard(works: boolean) {
-      cardWorks = works;
-    },
-    setSaveFails(fails: boolean) {
-      saveFails = fails;
-    },
   };
 }
 
 describe('property flyer pricing', () => {
-  it('makes the first two flyers free, then $2 each, spending old credit before the card', () => {
+  it('makes the first two flyers free, then $2 of bought credit each', () => {
     expect(freeFlyersLeft(0)).toBe(2);
     expect(freeFlyersLeft(1)).toBe(1);
     expect(freeFlyersLeft(2)).toBe(0);
     expect(freeFlyersLeft(9)).toBe(0);
-    expect(flyerChargeFor({ freeUsed: 0, legacyCreditCents: 0 })).toBe('free');
-    expect(flyerChargeFor({ freeUsed: 1, legacyCreditCents: 0 })).toBe('free');
-    expect(flyerChargeFor({ freeUsed: 2, legacyCreditCents: 0 })).toBe('card');
-    expect(flyerChargeFor({ freeUsed: 2, legacyCreditCents: 199 })).toBe('card');
-    expect(flyerChargeFor({ freeUsed: 2, legacyCreditCents: 200 })).toBe('credit');
-    expect(flyerChargeFor({ freeUsed: 0, legacyCreditCents: 2000 })).toBe('free');
-    expect(flyerPriceCents('free')).toBe(0);
-    expect(flyerPriceCents('credit')).toBe(0);
-    expect(flyerPriceCents('card')).toBe(200);
+    expect(flyerChargeFor({ freeUsed: 0, creditCents: 0 })).toBe('free');
+    expect(flyerChargeFor({ freeUsed: 1, creditCents: 0 })).toBe('free');
+    expect(flyerChargeFor({ freeUsed: 2, creditCents: 0 })).toBeNull();
+    expect(flyerChargeFor({ freeUsed: 2, creditCents: 199 })).toBeNull();
+    expect(flyerChargeFor({ freeUsed: 2, creditCents: 200 })).toBe('credit');
+    expect(flyerChargeFor({ freeUsed: 0, creditCents: 2000 })).toBe('free');
+    expect(flyersCovered(0)).toBe(0);
+    expect(flyersCovered(199)).toBe(0);
+    expect(flyersCovered(2000)).toBe(10);
   });
 
-  it('charges $2 only on the third flyer and after', async () => {
+  it('asks for credits on the third flyer when the balance is empty', async () => {
     const world = flyerWorld();
     const deps = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'casey@example.com' });
-    const first = await publishFlyer({ exempt: false, attemptKey: 'a1' }, deps);
-    const second = await publishFlyer({ exempt: false, attemptKey: 'a2' }, deps);
-    const third = await publishFlyer({ exempt: false, attemptKey: 'a3' }, deps);
-    expect(first).toMatchObject({ ok: true, charged: 'free', freeLeft: 1 });
-    expect(second).toMatchObject({ ok: true, charged: 'free', freeLeft: 0 });
-    expect(third).toMatchObject({ ok: true, charged: 'card', freeLeft: 0 });
-    expect(world.charges).toEqual(['a3']);
+    expect(await publishFlyer({ exempt: false }, deps)).toMatchObject({ ok: true, charged: 'free', freeLeft: 1 });
+    expect(await publishFlyer({ exempt: false }, deps)).toMatchObject({ ok: true, charged: 'free', freeLeft: 0 });
+    expect(await publishFlyer({ exempt: false }, deps)).toEqual({ ok: false, error: FLYER_NEEDS_CREDITS, needsCredits: true });
+    expect(world.usage).toHaveLength(2);
   });
 
-  it('spends a legacy credit balance before charging the card', async () => {
+  it('spends $2 of credit per flyer after the free ones, and stops when it runs out', async () => {
     const world = flyerWorld();
     world.credit.set('p1', 450);
     const deps = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'casey@example.com' });
-    await publishFlyer({ exempt: false, attemptKey: 'a1' }, deps);
-    await publishFlyer({ exempt: false, attemptKey: 'a2' }, deps);
-    expect(await publishFlyer({ exempt: false, attemptKey: 'a3' }, deps)).toMatchObject({ charged: 'credit' });
-    expect(await publishFlyer({ exempt: false, attemptKey: 'a4' }, deps)).toMatchObject({ charged: 'credit' });
+    await publishFlyer({ exempt: false }, deps);
+    await publishFlyer({ exempt: false }, deps);
+    expect(world.credit.get('p1')).toBe(450);
+    expect(await publishFlyer({ exempt: false }, deps)).toMatchObject({ charged: 'credit' });
+    expect(await publishFlyer({ exempt: false }, deps)).toMatchObject({ charged: 'credit' });
     expect(world.credit.get('p1')).toBe(50);
-    expect(await publishFlyer({ exempt: false, attemptKey: 'a5' }, deps)).toMatchObject({ charged: 'card' });
-    expect(world.charges).toEqual(['a5']);
-  });
-
-  it('does not publish when the card fails, and refunds when the flyer cannot be saved', async () => {
-    const world = flyerWorld();
-    const deps = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'casey@example.com' });
-    await publishFlyer({ exempt: false, attemptKey: 'a1' }, deps);
-    await publishFlyer({ exempt: false, attemptKey: 'a2' }, deps);
-    world.setCard(false);
-    expect(await publishFlyer({ exempt: false, attemptKey: 'a3' }, deps)).toEqual({ ok: false, error: FLYER_CARD_FAILED });
-    expect(world.usage).toHaveLength(2);
-    world.setCard(true);
-    world.setSaveFails(true);
-    expect(await publishFlyer({ exempt: false, attemptKey: 'a4' }, deps)).toEqual({ ok: false, error: FLYER_SAVE_FAILED });
-    expect(world.refunds).toEqual(['pi_1']);
-    expect(world.usage).toHaveLength(2);
+    expect(await publishFlyer({ exempt: false }, deps)).toMatchObject({ ok: false, needsCredits: true });
+    expect(world.credit.get('p1')).toBe(50);
   });
 
   it('never charges or counts an exempt sample page', async () => {
     const world = flyerWorld();
     const deps = world.depsFor({ profileId: 'sample', nmlsId: '0000001', email: 'sample@example.com' });
     for (let i = 0; i < 4; i += 1) {
-      expect(await publishFlyer({ exempt: true, attemptKey: `s${i}` }, deps)).toMatchObject({ ok: true, charged: 'exempt' });
+      expect(await publishFlyer({ exempt: true }, deps)).toMatchObject({ ok: true, charged: 'exempt' });
     }
-    expect(world.charges).toEqual([]);
     expect(world.usage).toEqual([]);
   });
 
   it('keys free flyers by NMLS ID, so a changed email or a new account does not reset them', async () => {
     const world = flyerWorld();
     const original = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'casey@example.com' });
-    await publishFlyer({ exempt: false, attemptKey: 'a1' }, original);
-    await publishFlyer({ exempt: false, attemptKey: 'a2' }, original);
+    await publishFlyer({ exempt: false }, original);
+    await publishFlyer({ exempt: false }, original);
 
     // Same account, new email: still no free flyers left.
     const newEmail = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'casey.new@example.com' });
-    expect(await publishFlyer({ exempt: false, attemptKey: 'a3' }, newEmail)).toMatchObject({ charged: 'card' });
+    expect(await publishFlyer({ exempt: false }, newEmail)).toMatchObject({ needsCredits: true });
 
-    // The account is deleted and a new account later verifies the same NMLS ID.
+    // The account is deleted and a new account later gets the same NMLS ID approved.
     world.deleteProfile('p1');
     const second = world.depsFor({ profileId: 'p2', nmlsId: '1234567', email: 'other@example.com' });
-    expect(await publishFlyer({ exempt: false, attemptKey: 'b1' }, second)).toMatchObject({ charged: 'card' });
-    expect(world.charges).toEqual(['a3', 'b1']);
+    expect(await publishFlyer({ exempt: false }, second)).toMatchObject({ needsCredits: true });
+    world.credit.set('p2', 200);
+    expect(await publishFlyer({ exempt: false }, second)).toMatchObject({ charged: 'credit' });
 
     // A different NMLS ID gets its own two.
     const someoneElse = world.depsFor({ profileId: 'p3', nmlsId: '7654321', email: 'casey@example.com' });
-    expect(await publishFlyer({ exempt: false, attemptKey: 'c1' }, someoneElse)).toMatchObject({ charged: 'free' });
+    expect(await publishFlyer({ exempt: false }, someoneElse)).toMatchObject({ charged: 'free' });
   });
 
   it('re-prices when two accounts race for the last free flyer', async () => {
     const world = flyerWorld();
+    world.credit.set('p1', 200);
     const a = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'a@example.com' });
-    await publishFlyer({ exempt: false, attemptKey: 'a1' }, a);
+    await publishFlyer({ exempt: false }, a);
     // Stale usage read: the deps say one free flyer is left, but another request takes it first.
     const raced: PublishFlyerDeps = {
       ...a,
@@ -225,14 +184,15 @@ describe('property flyer pricing', () => {
           calls += 1;
           if (calls === 1) {
             await a.publishFree();
-            return { freeUsed: 1, legacyCreditCents: 0 };
+            return { freeUsed: 1, creditCents: 200 };
           }
           return a.usage();
         };
       })(),
     };
-    expect(await publishFlyer({ exempt: false, attemptKey: 'a3' }, raced)).toMatchObject({ ok: true, charged: 'card' });
+    expect(await publishFlyer({ exempt: false }, raced)).toMatchObject({ ok: true, charged: 'credit' });
     expect(world.usage.filter((row) => row.charge === 'free')).toHaveLength(2);
+    expect(world.credit.get('p1')).toBe(0);
   });
 
   it('enforces the same rule in the pasteable SQL, keyed and locked by NMLS ID', () => {

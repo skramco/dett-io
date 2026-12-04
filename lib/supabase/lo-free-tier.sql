@@ -1,5 +1,6 @@
--- ENG-676 free LO plan, $2 property flyers keyed by NMLS ID, and the
--- one-time automated NMLS check.
+-- ENG-676 free LO plan, flyers paid from bought credits (first 2 free per
+-- NMLS ID), manual NMLS approval, cancel and downgrade, temporary authority,
+-- payments and page analytics.
 -- Paste this file into the Supabase SQL editor after lo-billing.sql,
 -- lo-attestation.sql and lo-flyers.sql. Safe to run more than once.
 -- It must be the LAST file that defines lo_profiles_lock_owner_fields and
@@ -7,41 +8,49 @@
 -- lo-attestation.sql or lo-billing.sql later, paste this file again.
 --
 -- What changes:
--- 1. Free plan. A page no longer needs an active subscription to publish.
---    It still needs NMLS verification, every checklist field, Affordability
---    stored first, and the company attestation. A lapsed subscription now
---    falls back to the free plan instead of hiding the page. The free page
---    shows one calculator, free_calculator_slug, chosen by the LO. The saved
---    paid picks stay stored for when the LO subscribes again.
--- 2. NMLS check. The app runs one lookup against a licensed NMLS feed at
---    sign-up and writes nmls_verified_id, nmls_verified_at, nmls_check_result
---    and nmls_checked_at with the service role. Owners cannot write them.
---    Changing the individual NMLS ID or the name clears the verification and
---    unpublishes the page. One verified NMLS ID backs at most one profile.
---    nmls_manually_verified stays as the support override.
---    lo_nmls_checks keeps one row per lookup: the NMLS ID, the submitted name,
---    the matched name, the result and the date. Nothing else is stored.
--- 3. Flyers. lo_flyer_usage records every flyer against the verified NMLS ID.
---    The first 2 per NMLS ID are free, for the life of that ID, whatever the
---    account or email. Then each flyer is a $2 card charge. Legacy credit
---    from the old $20 pack is spent first. Rows survive profile deletion.
+-- 1. Plans. A page with no subscription is on the free plan and can publish
+--    with one calculator, free_calculator_slug, that the LO must choose (no
+--    default). An active subscription is the paid plan. A canceled
+--    subscription stays active until the paid period ends. After that the
+--    page is lapsed and not public, unless the LO chose the free plan
+--    (free_plan_chosen). Saved paid picks stay stored.
+-- 2. NMLS approval. Dett.io approves each NMLS ID by hand from /admin. The
+--    app writes nmls_verified_id, nmls_verified_at, nmls_check_result and
+--    nmls_checked_at with the service role. Owners cannot write them.
+--    Changing the individual NMLS ID or the name clears the approval and
+--    unpublishes the page. One approved NMLS ID backs at most one profile.
+--    lo_nmls_checks keeps one row per decision: the NMLS ID, the submitted
+--    name, the result and the date. Nothing else is stored.
+-- 3. Flyers. lo_flyer_usage records every flyer against the approved NMLS
+--    ID. The first 2 per NMLS ID are free, for the life of that ID, whatever
+--    the account or email. Then each flyer spends 200 cents of credit the LO
+--    bought ($20 credit pack). Rows survive profile deletion.
 --    lo_publish_flyer() enforces this under a lock on the NMLS ID.
--- 4. Credits. The auto top-up functions are dropped. lo_credit_ledger stays
---    read-only history; any positive balance is spent on flyers before a card
---    charge. auto_top_up, top_up_* and pending_top_up_intent columns are left
---    in place and no longer used.
+-- 4. Credits. lo_credit_ledger gains the 'credit_pack' reason. Old balances
+--    stay and are spent the same way. Auto top-up is gone.
+-- 5. Temporary authority. temporary_authority_states marks states in
+--    licensed_states where the LO works under temporary authority. The page
+--    never calls those states licensed.
+-- 6. lo_payments records each Stripe payment for the admin page.
+--    lo_page_events counts page views and actions for analytics. No IP
+--    address, user agent or borrower data is stored.
 --
--- Support override (verifies without a lookup). Run on its own, set both values:
+-- Support override (approves without the admin page). Run on its own, set the slug:
 -- UPDATE lo_profiles
--- SET nmls_manually_verified = TRUE,
---     nmls_verified_id = btrim(individual_nmls_id),
+-- SET nmls_verified_id = btrim(individual_nmls_id),
 --     nmls_verified_at = NOW(),
 --     nmls_check_result = 'verified',
 --     nmls_checked_at = NOW()
 -- WHERE slug = 'REPLACE_WITH_SLUG';
 
 ALTER TABLE public.lo_profiles
-  ADD COLUMN IF NOT EXISTS free_calculator_slug TEXT NOT NULL DEFAULT 'affordability';
+  ADD COLUMN IF NOT EXISTS free_calculator_slug TEXT;
+ALTER TABLE public.lo_profiles ALTER COLUMN free_calculator_slug DROP NOT NULL;
+ALTER TABLE public.lo_profiles ALTER COLUMN free_calculator_slug DROP DEFAULT;
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS free_plan_chosen BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.lo_profiles
+  ADD COLUMN IF NOT EXISTS temporary_authority_states TEXT[] NOT NULL DEFAULT '{}';
 ALTER TABLE public.lo_profiles
   ADD COLUMN IF NOT EXISTS nmls_verified_id TEXT;
 ALTER TABLE public.lo_profiles
@@ -53,7 +62,14 @@ ALTER TABLE public.lo_profiles
 
 ALTER TABLE public.lo_profiles DROP CONSTRAINT IF EXISTS lo_profiles_free_calculator_slug_format;
 ALTER TABLE public.lo_profiles
-  ADD CONSTRAINT lo_profiles_free_calculator_slug_format CHECK (free_calculator_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$');
+  ADD CONSTRAINT lo_profiles_free_calculator_slug_format CHECK (
+    free_calculator_slug IS NULL OR free_calculator_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+  );
+ALTER TABLE public.lo_profiles DROP CONSTRAINT IF EXISTS lo_profiles_temporary_authority_subset;
+ALTER TABLE public.lo_profiles
+  ADD CONSTRAINT lo_profiles_temporary_authority_subset CHECK (
+    temporary_authority_states <@ coalesce(licensed_states, ARRAY[]::text[])
+  );
 ALTER TABLE public.lo_profiles DROP CONSTRAINT IF EXISTS lo_profiles_nmls_verified_id_format;
 ALTER TABLE public.lo_profiles
   ADD CONSTRAINT lo_profiles_nmls_verified_id_format CHECK (nmls_verified_id IS NULL OR nmls_verified_id ~ '^\d{1,12}$');
@@ -61,7 +77,7 @@ ALTER TABLE public.lo_profiles DROP CONSTRAINT IF EXISTS lo_profiles_nmls_check_
 ALTER TABLE public.lo_profiles
   ADD CONSTRAINT lo_profiles_nmls_check_result_values CHECK (
     nmls_check_result IS NULL
-    OR nmls_check_result IN ('verified', 'mismatch', 'not_found', 'unavailable', 'duplicate')
+    OR nmls_check_result IN ('verified', 'mismatch', 'not_found', 'unavailable', 'duplicate', 'rejected')
   );
 
 -- Pages Mark already verified by hand keep working: copy their NMLS ID into
@@ -118,12 +134,18 @@ CREATE TABLE IF NOT EXISTS lo_nmls_checks (
   checked_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
   CONSTRAINT lo_nmls_checks_nmls_format CHECK (nmls_id ~ '^\d{1,12}$'),
   CONSTRAINT lo_nmls_checks_result_values CHECK (
-    result IN ('verified', 'mismatch', 'not_found', 'unavailable', 'duplicate')
+    result IN ('verified', 'mismatch', 'not_found', 'unavailable', 'duplicate', 'rejected')
   ),
   CONSTRAINT lo_nmls_checks_name_length CHECK (char_length(submitted_name) <= 120),
   CONSTRAINT lo_nmls_checks_matched_length CHECK (matched_name IS NULL OR char_length(matched_name) <= 120),
   CONSTRAINT lo_nmls_checks_source_length CHECK (char_length(source) <= 60)
 );
+
+ALTER TABLE lo_nmls_checks DROP CONSTRAINT IF EXISTS lo_nmls_checks_result_values;
+ALTER TABLE lo_nmls_checks
+  ADD CONSTRAINT lo_nmls_checks_result_values CHECK (
+    result IN ('verified', 'mismatch', 'not_found', 'unavailable', 'duplicate', 'rejected')
+  );
 
 CREATE INDEX IF NOT EXISTS lo_nmls_checks_profile_idx
   ON lo_nmls_checks (profile_id, checked_at DESC);
@@ -138,12 +160,80 @@ CREATE TABLE IF NOT EXISTS lo_flyer_usage (
   stripe_ref TEXT,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
   CONSTRAINT lo_flyer_usage_nmls_format CHECK (nmls_id ~ '^\d{1,12}$'),
-  CONSTRAINT lo_flyer_usage_charge_values CHECK (charge IN ('free', 'credit', 'card')),
-  CONSTRAINT lo_flyer_usage_amount CHECK (
-    (charge = 'card' AND amount_cents = 200 AND stripe_ref IS NOT NULL)
-    OR (charge IN ('free', 'credit') AND amount_cents = 0 AND stripe_ref IS NULL)
-  )
+  CONSTRAINT lo_flyer_usage_charge_values CHECK (charge IN ('free', 'credit')),
+  CONSTRAINT lo_flyer_usage_amount CHECK (amount_cents IN (0, 200) AND stripe_ref IS NULL)
 );
+ALTER TABLE lo_flyer_usage DROP CONSTRAINT IF EXISTS lo_flyer_usage_charge_values;
+ALTER TABLE lo_flyer_usage ADD CONSTRAINT lo_flyer_usage_charge_values CHECK (charge IN ('free', 'credit'));
+ALTER TABLE lo_flyer_usage DROP CONSTRAINT IF EXISTS lo_flyer_usage_amount;
+ALTER TABLE lo_flyer_usage ADD CONSTRAINT lo_flyer_usage_amount CHECK (
+  (charge = 'free' AND amount_cents = 0) OR (charge = 'credit' AND amount_cents = 200)
+);
+
+-- Bought credit packs join the ledger. Old reasons stay valid for history.
+ALTER TABLE lo_credit_ledger DROP CONSTRAINT IF EXISTS lo_credit_ledger_reason;
+ALTER TABLE lo_credit_ledger
+  ADD CONSTRAINT lo_credit_ledger_reason CHECK (
+    reason IN ('opening_pack', 'top_up', 'property_page', 'credit_pack', 'admin_adjustment')
+  );
+
+-- Every Stripe payment, for the admin page. Written by the webhook.
+CREATE TABLE IF NOT EXISTS lo_payments (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  profile_id UUID REFERENCES lo_profiles(id) ON DELETE SET NULL,
+  stripe_ref TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'usd',
+  paid_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  CONSTRAINT lo_payments_kind CHECK (kind IN ('subscription', 'credit_pack')),
+  CONSTRAINT lo_payments_amount CHECK (amount_cents >= 0),
+  CONSTRAINT lo_payments_ref_format CHECK (stripe_ref ~ '^[A-Za-z0-9_]{1,255}$')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS lo_payments_stripe_ref_key ON lo_payments (stripe_ref);
+CREATE INDEX IF NOT EXISTS lo_payments_profile_idx ON lo_payments (profile_id, paid_at DESC);
+
+-- Page analytics. One row per event. No IP, user agent, or borrower data.
+CREATE TABLE IF NOT EXISTS lo_page_events (
+  id BIGSERIAL PRIMARY KEY,
+  profile_id UUID NOT NULL REFERENCES lo_profiles(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  calculator_slug TEXT,
+  property_page_id UUID REFERENCES lo_property_pages(id) ON DELETE SET NULL,
+  source TEXT,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  CONSTRAINT lo_page_events_kind CHECK (
+    kind IN ('page_view', 'calculator_open', 'share', 'lead', 'flyer_view', 'qr_scan')
+  ),
+  CONSTRAINT lo_page_events_slug_format CHECK (
+    calculator_slug IS NULL OR calculator_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+  ),
+  CONSTRAINT lo_page_events_source CHECK (source IS NULL OR source IN ('qr', 'flyer'))
+);
+CREATE INDEX IF NOT EXISTS lo_page_events_profile_idx ON lo_page_events (profile_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS lo_page_events_created_idx ON lo_page_events (created_at DESC);
+
+-- Plan rule shared by the publish check and the owner lock.
+-- Free: no subscription, or the LO chose the free plan. Needs a chosen calculator.
+-- Paid: an active subscription. Exempt: seeded samples. Anything else is lapsed.
+CREATE OR REPLACE FUNCTION lo_profile_plan_ready(
+  p_billing_exempt BOOLEAN,
+  p_subscription_status TEXT,
+  p_free_plan_chosen BOOLEAN,
+  p_free_calculator_slug TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE sql
+IMMUTABLE
+SET search_path = pg_temp
+AS $$
+  SELECT p_billing_exempt IS TRUE
+    OR p_subscription_status = 'active'
+    OR (
+      (p_subscription_status IS NULL OR p_free_plan_chosen IS TRUE)
+      AND btrim(coalesce(p_free_calculator_slug, '')) <> ''
+    );
+$$;
 
 CREATE INDEX IF NOT EXISTS lo_flyer_usage_nmls_idx
   ON lo_flyer_usage (nmls_id, charge);
@@ -175,6 +265,7 @@ AS $$
         p.state_disclosures
       )
       AND lo_profile_has_affordability_first(p.id)
+      AND lo_profile_plan_ready(p.billing_exempt, p.subscription_status, p.free_plan_chosen, p.free_calculator_slug)
   );
 $$;
 
@@ -199,6 +290,7 @@ BEGIN
       NEW.nmls_verified_at := NULL;
       NEW.nmls_check_result := NULL;
       NEW.nmls_checked_at := NULL;
+      NEW.free_plan_chosen := FALSE;
     ELSE
       NEW.owner_user_id := OLD.owner_user_id;
       NEW.nmls_manually_verified := OLD.nmls_manually_verified;
@@ -211,6 +303,7 @@ BEGIN
       NEW.nmls_verified_at := OLD.nmls_verified_at;
       NEW.nmls_check_result := OLD.nmls_check_result;
       NEW.nmls_checked_at := OLD.nmls_checked_at;
+      NEW.free_plan_chosen := OLD.free_plan_chosen;
       -- A new NMLS ID or name needs a new check. The page goes private.
       IF btrim(coalesce(NEW.individual_nmls_id, ''))
            IS DISTINCT FROM btrim(coalesce(OLD.individual_nmls_id, ''))
@@ -243,6 +336,13 @@ BEGIN
              FROM unnest(coalesce(OLD.licensed_states, ARRAY[]::text[])) AS licensed(raw_code)
            ) AS previous_states
          )
+         OR (
+           SELECT coalesce(array_agg(DISTINCT code ORDER BY code), ARRAY[]::text[])
+           FROM unnest(coalesce(NEW.temporary_authority_states, ARRAY[]::text[])) AS ta(code)
+         ) IS DISTINCT FROM (
+           SELECT coalesce(array_agg(DISTINCT code ORDER BY code), ARRAY[]::text[])
+           FROM unnest(coalesce(OLD.temporary_authority_states, ARRAY[]::text[])) AS ta(code)
+         )
       THEN
         NEW.company_attested_at := NULL;
         NEW.company_attestation_text := NULL;
@@ -262,7 +362,8 @@ BEGIN
             NEW.phone,
             NEW.licensed_states,
             NEW.state_disclosures
-          ) OR NOT lo_profile_has_affordability_first(NEW.id) THEN
+          ) OR NOT lo_profile_has_affordability_first(NEW.id)
+          OR NOT lo_profile_plan_ready(NEW.billing_exempt, NEW.subscription_status, NEW.free_plan_chosen, NEW.free_calculator_slug) THEN
           RAISE EXCEPTION 'This page is not ready to publish'
             USING ERRCODE = '42501';
         END IF;
@@ -279,16 +380,15 @@ CREATE TRIGGER lo_profiles_lock_owner_fields
   FOR EACH ROW
   EXECUTE FUNCTION lo_profiles_lock_owner_fields();
 
--- Publishes one flyer for a paid, NMLS-verified profile.
+-- Publishes one flyer for a paid, NMLS-approved profile.
 -- charge_kind 'free': refuses (LF001) when this NMLS ID used its 2 free flyers.
--- charge_kind 'credit': spends 200 cents of legacy credit; refuses (LF001) when short.
--- charge_kind 'card': needs the succeeded $2 PaymentIntent id.
+-- charge_kind 'credit': spends 200 cents of bought credit; refuses (LF001) when short.
 -- The advisory lock serializes flyers for one NMLS ID across every profile.
+DROP FUNCTION IF EXISTS lo_publish_flyer(UUID, JSONB, TEXT, TEXT);
 CREATE OR REPLACE FUNCTION lo_publish_flyer(
   target_id UUID,
   flyer_data JSONB,
-  charge_kind TEXT,
-  payment_ref TEXT DEFAULT NULL
+  charge_kind TEXT
 )
 RETURNS UUID
 LANGUAGE plpgsql
@@ -318,7 +418,7 @@ BEGIN
     RAISE EXCEPTION 'flyers need the paid plan' USING ERRCODE = 'P0001';
   END IF;
   IF nmls IS NULL OR nmls !~ '^\d{1,12}$' THEN
-    RAISE EXCEPTION 'nmls not verified' USING ERRCODE = 'P0001';
+    RAISE EXCEPTION 'nmls not approved' USING ERRCODE = 'P0001';
   END IF;
 
   PERFORM pg_advisory_xact_lock(hashtextextended('lo_flyer_nmls:' || nmls, 0));
@@ -335,11 +435,7 @@ BEGIN
     FROM public.lo_credit_ledger
     WHERE profile_id = target_id;
     IF bal < 200 THEN
-      RAISE EXCEPTION 'legacy credit used' USING ERRCODE = 'LF001';
-    END IF;
-  ELSIF charge_kind = 'card' THEN
-    IF payment_ref IS NULL OR payment_ref !~ '^pi_[A-Za-z0-9_]+$' THEN
-      RAISE EXCEPTION 'payment missing' USING ERRCODE = '22023';
+      RAISE EXCEPTION 'not enough credit' USING ERRCODE = 'LF001';
     END IF;
   ELSE
     RAISE EXCEPTION 'unknown charge kind' USING ERRCODE = '22023';
@@ -352,20 +448,13 @@ BEGIN
     INSERT INTO public.lo_credit_ledger (profile_id, amount_cents, reason, property_page_id)
     VALUES (target_id, -200, 'property_page', page_id);
   END IF;
-  INSERT INTO public.lo_flyer_usage (nmls_id, profile_id, property_page_id, charge, amount_cents, stripe_ref)
-  VALUES (
-    nmls,
-    target_id,
-    page_id,
-    charge_kind,
-    CASE WHEN charge_kind = 'card' THEN 200 ELSE 0 END,
-    CASE WHEN charge_kind = 'card' THEN payment_ref ELSE NULL END
-  );
+  INSERT INTO public.lo_flyer_usage (nmls_id, profile_id, property_page_id, charge, amount_cents)
+  VALUES (nmls, target_id, page_id, charge_kind, CASE WHEN charge_kind = 'credit' THEN 200 ELSE 0 END);
   RETURN page_id;
 END;
 $$;
 
--- The credit-pack era is over. Flyers go through lo_publish_flyer only.
+-- Auto top-up is gone. Flyers go through lo_publish_flyer only.
 DROP FUNCTION IF EXISTS lo_debit_property_page(UUID, JSONB);
 DROP FUNCTION IF EXISTS lo_debit_property_page(UUID);
 DROP FUNCTION IF EXISTS lo_claim_top_up(UUID);
@@ -374,6 +463,15 @@ UPDATE public.lo_billing SET auto_top_up = FALSE WHERE auto_top_up IS TRUE;
 
 ALTER TABLE lo_nmls_checks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE lo_flyer_usage ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lo_payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lo_page_events ENABLE ROW LEVEL SECURITY;
+
+-- Payments and analytics are read on the server with the service role.
+REVOKE ALL ON TABLE lo_payments FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE lo_payments TO service_role;
+REVOKE ALL ON TABLE lo_page_events FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE lo_page_events TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE lo_page_events_id_seq TO service_role;
 
 DROP POLICY IF EXISTS "Owners select own nmls checks" ON lo_nmls_checks;
 CREATE POLICY "Owners select own nmls checks"
@@ -396,5 +494,7 @@ REVOKE ALL ON FUNCTION lo_profile_is_publishable(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_profile_is_publishable(UUID) TO anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION lo_profiles_lock_owner_fields() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_profiles_lock_owner_fields() TO authenticated, service_role;
-REVOKE ALL ON FUNCTION lo_publish_flyer(UUID, JSONB, TEXT, TEXT) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION lo_publish_flyer(UUID, JSONB, TEXT, TEXT) TO service_role;
+REVOKE ALL ON FUNCTION lo_publish_flyer(UUID, JSONB, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_publish_flyer(UUID, JSONB, TEXT) TO service_role;
+REVOKE ALL ON FUNCTION lo_profile_plan_ready(BOOLEAN, TEXT, BOOLEAN, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_profile_plan_ready(BOOLEAN, TEXT, BOOLEAN, TEXT) TO anon, authenticated, service_role;

@@ -373,7 +373,7 @@ function SubscriptionActions({
         </Box>
       ) : null}
       {!nmlsVerified && !profile.billing_exempt ? (
-        <Box sx={{ fontSize: 14, mb: 1 }}>Upgrading opens after your NMLS ID is verified in Profile.</Box>
+        <Box sx={{ fontSize: 14, mb: 1 }}>Upgrading opens after Dett.io approves your NMLS ID. It is pending authorization.</Box>
       ) : null}
       {nmlsVerified && !subscriptionActive && checkoutAvailable && !profile.billing_exempt ? (
         <FlowButton type="button" kind="primary" disabled={pending} onClick={onCheckout} sx={{ width: '100%' }}>

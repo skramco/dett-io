@@ -22,7 +22,7 @@ export function FreeCalculatorPicker({
           Your calculator
         </Box>
         <Box sx={{ color: editorColors.muted, mt: 0.5, maxWidth: 640 }}>
-          The free plan shows one calculator. Pick the one your borrowers need most. You can change it later.
+          The free plan shows one calculator. Pick the one your borrowers need most. You must pick one to publish, and you can change it later.
         </Box>
       </Box>
       <EditorCard title="Pick 1 of 16" sub="Borrowers see only this calculator on your page.">
@@ -55,6 +55,7 @@ export function FreeCalculatorPicker({
           })}
         </Box>
       </EditorCard>
+      {value ? null : <Note tone="warn">Pick one calculator. Your page cannot publish without one.</Note>}
       <Note tone="info">{UPGRADE_PROMPTS.extra_calculators}</Note>
       <FlowButton kind="secondary" size="sm" type="button" onClick={onUpgrade}>
         See the $5 plan

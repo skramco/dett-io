@@ -49,6 +49,7 @@ function BrandMark({ logoUrl }: { logoUrl: string | null }) {
 
 export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
   const states = profile.licensedStates.join(', ');
+  const temporary = profile.temporaryAuthorityStates.join(', ');
   const role = profile.tagline ? `${profile.title} · ${profile.tagline}` : profile.title;
   const showMark = Boolean(profile.companyLine || profile.logoUrl);
 
@@ -143,6 +144,7 @@ export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
           {profile.nmlsId ? <CredentialChip label="NMLS ID" value={profile.nmlsId} href={profile.nmlsUrl} /> : null}
           {profile.companyNmlsId ? <CredentialChip label="Company NMLS" value={profile.companyNmlsId} /> : null}
           {states ? <CredentialChip label="Licensed in" value={states} /> : null}
+          {temporary ? <CredentialChip label="Temporary authority in" value={temporary} /> : null}
         </Box>
 
         <Box

@@ -21,7 +21,7 @@ export default async function LoClaimPage() {
     .eq('owner_user_id', session.user.id)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (data) redirect('/lo/edit');
+  if (data) redirect('/lo/dashboard');
 
   return (
     <LoFlowFrame>

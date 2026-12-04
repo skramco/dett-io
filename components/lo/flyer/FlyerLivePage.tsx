@@ -23,6 +23,7 @@ import {
 import { LoPageProvider } from '@/lib/lo/pageContext';
 import { loPropertyPageUrl } from '@/lib/lo/publicUrls';
 import { qrCodeSvg } from '@/lib/qr/qrCode';
+import { withQrSource } from '@/lib/lo/analytics';
 import { formatCurrency } from '@/lib/format';
 import { RATE_SOURCE, RATES_AS_OF_LABEL } from '@/lib/rates/defaultRates';
 import { createDettTheme } from '@/lib/theme/createDettTheme';
@@ -212,7 +213,7 @@ export function FlyerLivePage({
   useEffect(() => {
     let live = true;
     const timer = window.setTimeout(() => {
-      qrCodeSvg(shareUrl, { margin: 0 }).then(
+      qrCodeSvg(withQrSource(shareUrl), { margin: 0 }).then(
         (svg) => {
           if (live) setQrSvg(svg);
         },

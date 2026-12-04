@@ -33,8 +33,10 @@ export interface LoEditorForm {
   equal_housing_variant: EqualHousingVariant;
   /** Catalog slugs in display order. Affordability is always first. Paid and exempt pages. */
   calculators: string[];
-  /** Free plan: the one calculator shown. Any of the 16. */
+  /** Free plan: the one calculator shown. Any of the 16. Empty until the LO picks one. */
   free_calculator: string;
+  /** Selected states where the LO works under temporary authority. Never labeled licensed. */
+  temporary_authority_states: string[];
 }
 
 export interface PickWritePlan {
@@ -163,7 +165,8 @@ export function editorFormFromProfile(
     calculators: (parsed.ok ? parsed.picks : [{ calculator_slug: AFFORDABILITY_CALCULATOR_SLUG, sort_order: 0 }]).map(
       (pick) => pick.calculator_slug,
     ),
-    free_calculator: profile.free_calculator_slug,
+    free_calculator: profile.free_calculator_slug ?? '',
+    temporary_authority_states: profile.temporary_authority_states.filter((code) => profile.licensed_states.includes(code)),
   };
 }
 
@@ -188,7 +191,8 @@ export function editorFormToBody(form: LoEditorForm): Record<string, unknown> {
     state_disclosures: form.state_disclosures,
     equal_housing_variant: form.equal_housing_variant,
     calculators: form.calculators,
-    free_calculator_slug: form.free_calculator,
+    temporary_authority_states: form.temporary_authority_states.filter((code) => form.licensed_states.includes(code)),
+    ...(form.free_calculator ? { free_calculator_slug: form.free_calculator } : {}),
   };
 }
 
@@ -201,6 +205,7 @@ export function publishFieldsFromEditor(
     published: boolean;
     billing_exempt: boolean;
     subscription_status: string | null;
+    free_plan_chosen?: boolean;
     company_attested_at: string | null;
     company_attestation_text: string | null;
   },
@@ -216,6 +221,9 @@ export function publishFieldsFromEditor(
     published: flags.published,
     billing_exempt: flags.billing_exempt,
     subscription_status: flags.subscription_status,
+    free_plan_chosen: flags.free_plan_chosen ?? false,
+    free_calculator_slug: emptyToNull(form.free_calculator),
+    temporary_authority_states: form.temporary_authority_states.filter((code) => form.licensed_states.includes(code)),
     full_name: emptyToNull(form.full_name),
     individual_nmls_id: normalizeNmlsId(form.individual_nmls_id),
     company_legal_name: emptyToNull(form.company_legal_name),
@@ -230,17 +238,22 @@ export function publishFieldsFromEditor(
 }
 
 /** Company and licensing values the way a draft save stores them. */
-export function editorLicensingSnapshot(form: Pick<LoEditorForm, 'company_legal_name' | 'company_dba' | 'company_nmls_id' | 'licensed_states'>): {
+export function editorLicensingSnapshot(
+  form: Pick<LoEditorForm, 'company_legal_name' | 'company_dba' | 'company_nmls_id' | 'licensed_states'> &
+    Partial<Pick<LoEditorForm, 'temporary_authority_states'>>,
+): {
   company_legal_name: string | null;
   company_dba: string | null;
   company_nmls_id: string | null;
   licensed_states: string[];
+  temporary_authority_states: string[];
 } {
   return {
     company_legal_name: emptyToNull(form.company_legal_name),
     company_dba: emptyToNull(form.company_dba),
     company_nmls_id: normalizeNmlsId(form.company_nmls_id),
     licensed_states: [...form.licensed_states],
+    temporary_authority_states: [...(form.temporary_authority_states ?? [])].sort(),
   };
 }
 
@@ -272,7 +285,32 @@ export function canDraftLicensingLines(
 }
 
 export function licensingDraftForState(form: LoEditorForm, code: string): string | null {
-  return licensingLineDraft(licensingFieldsFromForm(form), licenseStateLabel(code));
+  return licensingLineDraft(licensingFieldsFromForm(form), licenseStateLabel(code), {
+    temporaryAuthority: form.temporary_authority_states.includes(code),
+  });
+}
+
+/**
+ * Marks or unmarks a selected state as temporary authority. A line that
+ * still matches the generated draft is rewritten so it never says licensed
+ * for a temporary-authority state. Hand-written lines are left alone.
+ */
+export function toggleTemporaryAuthority(form: LoEditorForm, code: string): LoEditorForm {
+  if (!form.licensed_states.includes(code)) return form;
+  const on = form.temporary_authority_states.includes(code);
+  const before = licensingDraftForState(form, code);
+  const next: LoEditorForm = {
+    ...form,
+    temporary_authority_states: on
+      ? form.temporary_authority_states.filter((item) => item !== code)
+      : [...form.temporary_authority_states, code],
+  };
+  const current = form.state_disclosures[code];
+  if (blankDisclosure(current) || (before !== null && current?.trim() === before)) {
+    const draft = licensingDraftForState(next, code);
+    if (draft) next.state_disclosures = { ...form.state_disclosures, [code]: draft };
+  }
+  return next;
 }
 
 /** Writes a draft only into blank lines for states that are already selected. */
@@ -314,7 +352,11 @@ export function selectAllLicenseStates(states: readonly string[]): string[] {
 export function withLicensedStates(form: LoEditorForm, licensedStates: readonly string[]): LoEditorForm {
   const previous = new Set(form.licensed_states);
   const state_disclosures = { ...form.state_disclosures };
-  const nextForm = { ...form, licensed_states: [...licensedStates] };
+  const nextForm = {
+    ...form,
+    licensed_states: [...licensedStates],
+    temporary_authority_states: form.temporary_authority_states.filter((code) => licensedStates.includes(code)),
+  };
   if (canDraftLicensingLines(nextForm)) {
     for (const code of licensedStates) {
       if (previous.has(code) || !blankDisclosure(state_disclosures[code])) continue;
@@ -366,7 +408,9 @@ export function editorPreviewProfile(form: LoEditorForm, profile: LoDraftProfile
   return toOwnerPreviewProfile({
     nmls_manually_verified: profile.nmls_manually_verified,
     nmls_verified_id: profile.nmls_verified_id,
-    free_calculator_slug: form.free_calculator,
+    free_calculator_slug: form.free_calculator || null,
+    free_plan_chosen: profile.free_plan_chosen,
+    temporary_authority_states: form.temporary_authority_states,
     published: profile.published,
     billing_exempt: profile.billing_exempt,
     subscription_status: profile.subscription_status,

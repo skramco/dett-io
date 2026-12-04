@@ -44,7 +44,7 @@ describe('for loan officers landing page', () => {
     expect(page).toContain('How it works');
     expect(page).toContain('Sign in and claim your link');
     expect(page).toContain('Add your profile and pick calculators');
-    expect(page).toContain('Get NMLS-verified and publish');
+    expect(page).toContain('Get NMLS-approved and publish');
     expect(page).toContain('Your photo, logo and brand color');
     expect(page).toContain('Call, Email and Get pre-approved buttons');
     expect(page).toContain('Save and share for borrowers');
@@ -53,7 +53,7 @@ describe('for loan officers landing page', () => {
     expect(page).toContain('Pricing');
     expect(page).toContain('Base plan');
     expect(page).toContain('Create your page');
-    expect(page).toContain('Pages publish only after NMLS verification.');
+    expect(page).toContain('Pages publish only after NMLS approval.');
     expect(page).toContain('{LO_SUPPLIED_STATE_NOTE}');
     expect(page).toContain('{TECHNOLOGY_LINE}');
     expect(page).toContain('{NOT_A_COMMITMENT_LINE}');

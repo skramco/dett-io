@@ -11,12 +11,12 @@
  * Price ids, not amounts: base monthly, base annual, extra calculator
  * (licensed per unit), all-extras bundle, and remove branding. Create those
  * Prices in the Stripe Dashboard. Property flyers (two dollars after the first two
- * free per NMLS ID) are one-off PaymentIntents and need no Price id.
- * STRIPE_PRICE_CREDIT_PACK is no longer read (ENG-676 removed credits).
+ * free per NMLS ID) spend credit from a one-time credit pack Price,
+ * STRIPE_PRICE_CREDIT_PACK.
  *
  * Webhook endpoint: https://dett.io/api/stripe/webhook
  * Events: checkout.session.completed, customer.subscription.created,
- * customer.subscription.updated, customer.subscription.deleted.
+ * customer.subscription.updated, customer.subscription.deleted, invoice.paid.
  */
 export const STRIPE_ENV_NAMES = [
   'STRIPE_SECRET_KEY',
@@ -27,6 +27,7 @@ export const STRIPE_ENV_NAMES = [
   'STRIPE_PRICE_EXTRA_CALCULATOR',
   'STRIPE_PRICE_ALL_EXTRAS',
   'STRIPE_PRICE_REMOVE_BRANDING',
+  'STRIPE_PRICE_CREDIT_PACK',
 ] as const;
 
 export interface StripePriceCatalog {
@@ -70,6 +71,11 @@ export function readStripePriceCatalog(): StripePriceCatalog | null {
   const removeBranding = readPrice('STRIPE_PRICE_REMOVE_BRANDING');
   if (!baseMonthly || !baseAnnual || !extraCalculator || !allExtras || !removeBranding) return null;
   return { baseMonthly, baseAnnual, extraCalculator, allExtras, removeBranding };
+}
+
+/** One-time Price for the flyer credit pack (20 dollars). Separate so subscriptions work without it. */
+export function readCreditPackPrice(): string | null {
+  return readPrice('STRIPE_PRICE_CREDIT_PACK');
 }
 
 export function stripeCheckoutConfigured(): boolean {

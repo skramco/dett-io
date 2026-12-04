@@ -16,6 +16,7 @@ import {
   freeCalculatorSlug,
   loHasFeature,
   loPlanTier,
+  loTierCanPublish,
   UPGRADE_PROMPTS,
   visiblePicksForTier,
   type LoPaidFeature,
@@ -42,10 +43,15 @@ const savedPicks = [
 ];
 
 describe('free plan limits', () => {
-  it('derives the tier from billing, and a lapsed subscription falls back to free', () => {
+  it('derives the tier from billing: an ended paid plan is lapsed until the LO picks the free plan', () => {
     expect(loPlanTier({ billing_exempt: false, subscription_status: null })).toBe('free');
-    expect(loPlanTier({ billing_exempt: false, subscription_status: 'canceled' })).toBe('free');
-    expect(loPlanTier({ billing_exempt: false, subscription_status: 'past_due' })).toBe('free');
+    expect(loPlanTier({ billing_exempt: false, subscription_status: 'canceled' })).toBe('lapsed');
+    expect(loPlanTier({ billing_exempt: false, subscription_status: 'past_due' })).toBe('lapsed');
+    expect(loPlanTier({ billing_exempt: false, subscription_status: 'canceled', free_plan_chosen: true })).toBe('free');
+    // A pending downgrade keeps the paid plan until Stripe ends it.
+    expect(loPlanTier({ billing_exempt: false, subscription_status: 'active', free_plan_chosen: true })).toBe('paid');
+    expect(loTierCanPublish('lapsed')).toBe(false);
+    expect(loTierCanPublish('free')).toBe(true);
     expect(loPlanTier({ billing_exempt: false, subscription_status: 'active' })).toBe('paid');
     expect(loPlanTier({ billing_exempt: true, subscription_status: null })).toBe('exempt');
   });
@@ -54,8 +60,11 @@ describe('free plan limits', () => {
     for (const slug of EMBED_CALCULATOR_SLUGS) {
       expect(visiblePicksForTier('free', savedPicks, slug)).toEqual([{ slug, sortOrder: 0 }]);
     }
-    expect(visiblePicksForTier('free', savedPicks, 'not-real')).toEqual([{ slug: 'affordability', sortOrder: 0 }]);
-    expect(visiblePicksForTier('free', [], null)).toHaveLength(1);
+    // No default: a free page with no valid pick shows no calculator and cannot publish.
+    expect(visiblePicksForTier('free', savedPicks, 'not-real')).toEqual([]);
+    expect(visiblePicksForTier('free', [], null)).toEqual([]);
+    expect(freeCalculatorSlug(null)).toBeNull();
+    expect(visiblePicksForTier('lapsed', savedPicks, 'refinance')).toEqual([]);
     expect(freeCalculatorSlug('  refinance ')).toBe('refinance');
     // Saved paid picks come back when the LO subscribes again.
     expect(visiblePicksForTier('paid', savedPicks, 'refinance')).toEqual(savedPicks);
@@ -64,7 +73,7 @@ describe('free plan limits', () => {
 
   it('keeps Powered by Dett.io on every free page', () => {
     expect(read('lib/lo/display.ts')).toMatch(/plan === 'free'\s*\?\s*true/);
-    expect(read('components/lo/LoEditor.tsx')).toContain("tier === 'free' ? true : !removeBranding");
+    expect(read('components/lo/LoEditor.tsx')).toContain("tier === 'free' || tier === 'lapsed' ? true : !removeBranding");
   });
 });
 

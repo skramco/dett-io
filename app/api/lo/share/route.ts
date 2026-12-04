@@ -13,6 +13,7 @@ import {
   takeRateLimitSlot,
 } from '@/lib/lo/share';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
+import { recordLoEvent } from '@/lib/lo/analyticsServer';
 
 const buckets = new Map<string, number[]>();
 const HOUR_MS = 60 * 60 * 1000;
@@ -57,6 +58,7 @@ export async function POST(request: Request) {
       inputs,
     });
     if (!error) {
+      await recordLoEvent(admin, { profileId: profile.id, kind: 'share', calculatorSlug });
       return NextResponse.json({ id, path: sharePath(slug, id) });
     }
     if (!/duplicate|23505/i.test(error.message)) {

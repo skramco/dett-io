@@ -9,7 +9,7 @@ import type { Database, Json } from '@/lib/supabase/types';
 
 type Client = SupabaseClient<Database>;
 
-/** Legacy credit left from the old $20 pack. Spent on flyers before a card charge. */
+/** Credit balance in cents: bought credit packs, old packs, and adjustments, minus flyers. */
 export async function loCreditBalanceCents(service: Client, profileId: string): Promise<number> {
   const { data, error } = await service.from('lo_credit_ledger').select('amount_cents').eq('profile_id', profileId);
   if (error) throw new Error('credit lookup failed');
@@ -49,22 +49,66 @@ export async function freeFlyersUsed(service: Client, nmlsId: string): Promise<n
 }
 
 /**
- * Runs lo_publish_flyer(). LF001 means the free flyers or legacy credit ran
+ * Runs lo_publish_flyer(). LF001 means the free flyers or the credit ran
  * out between the read and the write, so the caller prices the flyer again.
  */
 export async function publishFlyerRow(
   service: Client,
-  input: { profileId: string; flyer: Json; kind: FlyerChargeKind; paymentRef?: string | null },
+  input: { profileId: string; flyer: Json; kind: FlyerChargeKind },
 ): Promise<string> {
   const { data, error } = await service.rpc('lo_publish_flyer', {
     target_id: input.profileId,
     flyer_data: input.flyer,
     charge_kind: input.kind,
-    payment_ref: input.paymentRef ?? null,
   });
   if (error?.code === 'LF001') throw new FlyerQuotaChangedError();
   if (error || typeof data !== 'string') throw new Error('flyer save failed');
   return data;
+}
+
+/**
+ * Adds a bought credit pack to the ledger. Idempotent on the Checkout
+ * Session id, so the webhook and the success return can both call it.
+ */
+export async function grantCreditPack(
+  service: Client,
+  input: { profileId: string; sessionId: string; amountCents: number },
+): Promise<'granted' | 'duplicate'> {
+  const { error } = await service.from('lo_credit_ledger').insert({
+    profile_id: input.profileId,
+    amount_cents: input.amountCents,
+    reason: 'credit_pack',
+    stripe_ref: input.sessionId,
+  });
+  if (error?.code === '23505') return 'duplicate';
+  if (error) throw new Error('credit grant failed');
+  return 'granted';
+}
+
+/** Records one Stripe payment for the admin page. Idempotent on the Stripe id. */
+export async function recordPayment(
+  service: Client,
+  input: {
+    profileId: string | null;
+    stripeRef: string;
+    kind: 'subscription' | 'credit_pack';
+    amountCents: number;
+    currency: string;
+    paidAt: string;
+  },
+): Promise<void> {
+  const { error } = await service.from('lo_payments').upsert(
+    {
+      profile_id: input.profileId,
+      stripe_ref: input.stripeRef,
+      kind: input.kind,
+      amount_cents: input.amountCents,
+      currency: input.currency,
+      paid_at: input.paidAt,
+    },
+    { onConflict: 'stripe_ref', ignoreDuplicates: true },
+  );
+  if (error) throw new Error('payment record failed');
 }
 
 /** Service-role pick replace. Affordability stays. Used after a paid plan change. */

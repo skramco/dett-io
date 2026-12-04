@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { FlyerHero } from '@/components/lo/FlyerHero';
+import { LoPageBeacon } from '@/components/lo/LoPageBeacon';
 import { LoPageView } from '@/components/lo/LoPageView';
 import { FlyerLivePage } from '@/components/lo/flyer/FlyerLivePage';
 import { flyerCalculatorInputs } from '@/lib/lo/flyer';
@@ -38,20 +39,26 @@ export default async function PropertyFlyerPage({ params }: PageParams) {
   const flyer = model.flyer;
   if (flyer && flyer.listPrice !== null && flyer.listPrice > 0) {
     return (
-      <FlyerLivePage
+      <>
+        <LoPageBeacon slug={slug} kind="flyer_view" pageId={model.pageId} />
+        <FlyerLivePage
         flyer={flyer}
         price={flyer.listPrice}
         profile={model.profile}
         picks={model.picks}
         slug={slug}
         pageId={model.pageId}
-      />
+        />
+      </>
     );
   }
 
   // Flyers published before list prices were required keep the older layout.
   return (
+    <>
+    <LoPageBeacon slug={slug} kind="flyer_view" pageId={model.pageId} />
     <LoPageView
+      track
       profile={model.profile}
       picks={model.picks}
       slug={slug}
@@ -60,5 +67,6 @@ export default async function PropertyFlyerPage({ params }: PageParams) {
         flyer ? <FlyerHero flyer={flyer} profile={model.profile} throughDate={flyerThroughDate(model.expiresAt)} /> : null
       }
     />
+    </>
   );
 }

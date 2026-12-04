@@ -8,6 +8,7 @@ import { LicensingFields } from '@/components/lo/editor/LicensingFields';
 import { LoLivePreview } from '@/components/lo/editor/LoLivePreview';
 import { LoTopBar } from '@/components/lo/editor/LoTopBar';
 import { QrCodePanel } from '@/components/lo/QrCodePanel';
+import { withQrSource } from '@/lib/lo/analytics';
 import { FreeCalculatorPicker } from '@/components/lo/editor/FreeCalculatorPicker';
 import { PlanStep } from '@/components/lo/editor/PlanStep';
 import {
@@ -42,6 +43,7 @@ import {
   preapprovalLinkState,
   publishFieldsFromEditor,
   selectAllLicenseStates,
+  toggleTemporaryAuthority,
   withLicensedStates,
   type LoEditorForm,
 } from '@/lib/lo/editor';
@@ -138,8 +140,6 @@ export function LoEditor({
     () => initialPlan?.addon ?? suggestCalculatorAddon(initialPicks.length),
   );
   const [removeBranding, setRemoveBranding] = useState(initialProfile.hide_powered_by === true);
-  const [nmlsMessage, setNmlsMessage] = useState<string | null>(null);
-  const [nmlsPending, setNmlsPending] = useState(false);
   const [companyAttested, setCompanyAttested] = useState(false);
   const [approvalSnapshot, setApprovalSnapshot] = useState<string | null>(null);
   const [attestationCleared, setAttestationCleared] = useState(false);
@@ -209,11 +209,13 @@ export function LoEditor({
     slug: profile.slug,
     profile: {
       ...editorPreviewProfile(form, profile),
-      showPoweredBy: profile.billing_exempt || tier === 'free' ? true : !removeBranding,
+      showPoweredBy: profile.billing_exempt || tier === 'free' || tier === 'lapsed' ? true : !removeBranding,
     },
     picks:
       tier === 'free'
-        ? [{ slug: form.free_calculator, sortOrder: 0 }]
+        ? form.free_calculator
+          ? [{ slug: form.free_calculator, sortOrder: 0 }]
+          : []
         : picks.map((pick) => ({ slug: pick.calculator_slug, sortOrder: pick.sort_order })),
     showDraftBanner: !profile.published,
   };
@@ -311,44 +313,12 @@ export function LoEditor({
       setForm(editorFormFromProfile(body.profile, body.picks ?? picks));
       if (body.attestationCleared) setAttestationCleared(true);
       setSaved(body.profile.published ? 'Draft saved.' : 'Draft saved. Visitors still see a not-found page.');
-      if (shouldAutoCheckNmls(body.profile)) void runNmlsCheck(false);
       return true;
     } catch {
       setError(UNAVAILABLE);
       return false;
     } finally {
       setPending(false);
-    }
-  }
-
-  /** The one automatic check: name and NMLS ID saved, never checked, not verified. Retries are manual. */
-  function shouldAutoCheckNmls(next: LoDraftProfile): boolean {
-    if (next.billing_exempt || loNmlsVerified(next) || next.nmls_check_result !== null) return false;
-    return Boolean(next.individual_nmls_id?.trim()) && (next.full_name ?? '').trim().split(/\s+/).length >= 2;
-  }
-
-  async function runNmlsCheck(saveFirst: boolean) {
-    if (saveFirst) {
-      const didSave = await saveDraft();
-      if (!didSave) return;
-    }
-    setNmlsMessage(null);
-    setNmlsPending(true);
-    try {
-      const response = await fetch('/api/lo/nmls-check', { method: 'POST' });
-      const body = (await response.json()) as {
-        ok?: boolean;
-        result?: NmlsCheckResult;
-        message?: string;
-        error?: string;
-        profile?: LoDraftProfile;
-      };
-      if (body.profile) setProfile(body.profile);
-      setNmlsMessage(body.ok ? (body.message ?? null) : (body.error ?? UNAVAILABLE));
-    } catch {
-      setNmlsMessage(UNAVAILABLE);
-    } finally {
-      setNmlsPending(false);
     }
   }
 
@@ -651,6 +621,20 @@ export function LoEditor({
 
         <Box component="main" sx={{ p: { xs: '18px 14px 0', sm: '28px 32px 0' }, minWidth: 0 }}>
           <Box sx={{ maxWidth: 1120, mx: 'auto' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+              <FlowButton kind="text" size="sm" href="/lo/dashboard">
+                Dashboard
+              </FlowButton>
+            </Box>
+            {tier === 'lapsed' ? (
+              <Note tone="warn">
+                Your paid plan ended, so your page is private. Resubscribe in Plan, or switch to the free plan from your{' '}
+                <Box component="a" href="/lo/dashboard#plan" sx={{ color: editorColors.blue, fontWeight: 600 }}>
+                  dashboard
+                </Box>
+                .
+              </Note>
+            ) : null}
             {saved ? <Note tone="ok">{saved}</Note> : null}
             {error ? (
               <Box role="alert" sx={{ color: editorColors.bad, fontWeight: 600, mb: 2 }}>
@@ -682,9 +666,6 @@ export function LoEditor({
                 removeAsset={removeAsset}
                 verified={savedNmlsVerified && nameUnchanged && (profile.individual_nmls_id ?? '') === form.individual_nmls_id.trim()}
                 checkResult={profile.nmls_check_result}
-                checkMessage={nmlsMessage}
-                checkPending={nmlsPending || pending}
-                onCheck={() => void runNmlsCheck(true)}
                 knownSelected={knownSelected}
                 extraStates={extraStates}
                 draftReady={draftReady}
@@ -692,6 +673,7 @@ export function LoEditor({
                 companyNmls={companyNmls}
                 onKnownStates={setKnownStates}
                 onToggleState={toggleState}
+                onToggleTemporaryAuthority={(code) => setForm((current) => toggleTemporaryAuthority(current, code))}
                 onSelectAll={() => setForm((current) => withLicensedStates(current, selectAllLicenseStates(current.licensed_states)))}
                 onClear={() => setForm((current) => withLicensedStates(current, []))}
                 onFillEmpty={() => setForm((current) => ({ ...current, state_disclosures: fillEmptyStateDisclosures(current) }))}
@@ -905,7 +887,7 @@ export function LoEditor({
                   ) : null}
                   {profile.published && ready ? <FieldHelp>Your page is public at dett.io/lo/{profile.slug}.</FieldHelp> : null}
                   {!nmlsVerified ? (
-                    <FieldHelp>Publishing stays off until your NMLS ID is verified. Run or retry the check in Profile.</FieldHelp>
+                    <FieldHelp>Publishing stays off until Dett.io approves your NMLS ID. It is pending authorization.</FieldHelp>
                   ) : null}
                   <Box
                     component="label"
@@ -942,7 +924,7 @@ export function LoEditor({
                   }
                 >
                   {paid ? (
-                    <QrCodePanel url={loPageUrl(profile.slug)} fileBase={`dett-${profile.slug}`} />
+                    <QrCodePanel url={withQrSource(loPageUrl(profile.slug))} fileBase={`dett-${profile.slug}`} />
                   ) : (
                     <FlowButton kind="secondary" size="sm" type="button" onClick={() => go('plan')}>
                       {`See the $${BASE_MONTH_DOLLARS} plan`}
@@ -1062,9 +1044,6 @@ function ProfileStep({
   removeAsset,
   verified,
   checkResult,
-  checkMessage,
-  checkPending,
-  onCheck,
   knownSelected,
   extraStates,
   draftReady,
@@ -1072,6 +1051,7 @@ function ProfileStep({
   companyNmls,
   onKnownStates,
   onToggleState,
+  onToggleTemporaryAuthority,
   onSelectAll,
   onClear,
   onFillEmpty,
@@ -1085,9 +1065,6 @@ function ProfileStep({
   removeAsset: (kind: 'photo' | 'logo') => void;
   verified: boolean;
   checkResult: NmlsCheckResult | null;
-  checkMessage: string | null;
-  checkPending: boolean;
-  onCheck: () => void;
   knownSelected: { code: string; name: string }[];
   extraStates: string[];
   draftReady: boolean;
@@ -1095,6 +1072,7 @@ function ProfileStep({
   companyNmls: string | null;
   onKnownStates: (selected: readonly { code: string }[]) => void;
   onToggleState: (code: string) => void;
+  onToggleTemporaryAuthority: (code: string) => void;
   onSelectAll: () => void;
   onClear: () => void;
   onFillEmpty: () => void;
@@ -1165,9 +1143,6 @@ function ProfileStep({
         form={form}
         verified={verified}
         checkResult={checkResult}
-        checkMessage={checkMessage}
-        checkPending={checkPending}
-        onCheck={onCheck}
         knownSelected={knownSelected}
         extraStates={extraStates}
         draftReady={draftReady}
@@ -1175,6 +1150,7 @@ function ProfileStep({
         companyNmls={companyNmls}
         onKnownStates={onKnownStates}
         onToggleState={onToggleState}
+        onToggleTemporaryAuthority={onToggleTemporaryAuthority}
         onSelectAll={onSelectAll}
         onClear={onClear}
         onFillEmpty={onFillEmpty}

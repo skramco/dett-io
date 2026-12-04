@@ -98,6 +98,8 @@ const profile: LoDraftProfile = {
   company_attested_at: null,
   company_attestation_text: null,
   free_calculator_slug: 'affordability',
+  free_plan_chosen: false,
+  temporary_authority_states: [],
   nmls_verified_id: null,
   nmls_check_result: null,
   nmls_checked_at: null,

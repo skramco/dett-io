@@ -1,3 +1,4 @@
+import { withQrSource } from '@/lib/lo/analytics';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { FlyerPrintSheet } from '@/components/lo/flyer/FlyerPrintSheet';
@@ -36,7 +37,7 @@ export default async function PrintableFlyerPage({ params }: PageParams) {
   const { flyer, profile } = model;
   const scenario = defaultFlyerScenario(flyer);
   const result = computeFlyerScenario(model.flyer.listPrice, scenario, flyer.address);
-  const qrSvg = await qrCodeSvg(loPropertyPageUrl(slug, model.pageId), { margin: 0 });
+  const qrSvg = await qrCodeSvg(withQrSource(loPropertyPageUrl(slug, model.pageId)), { margin: 0 });
 
   return (
     <main className="flyer-print-frame">

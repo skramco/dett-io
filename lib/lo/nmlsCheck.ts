@@ -1,5 +1,7 @@
 /**
- * ENG-676 one-time NMLS check at sign-up.
+ * ENG-676 automated NMLS check. NOT CALLED TODAY: Dett.io approves each
+ * NMLS ID by hand from /admin. This module is kept as the hook for later
+ * automation once a licensed feed is in place.
  *
  * Source: a licensed NMLS data feed behind NMLS_LOOKUP_URL (for example an
  * NMLS B2B ACCESS subscription, or a vendor licensed to resell it). The
@@ -13,7 +15,7 @@
  * the submitted name, the matched name and the result are stored.
  */
 
-export type NmlsCheckResult = 'verified' | 'mismatch' | 'not_found' | 'unavailable' | 'duplicate';
+export type NmlsCheckResult = 'verified' | 'mismatch' | 'not_found' | 'unavailable' | 'duplicate' | 'rejected';
 
 export interface NmlsRecord {
   nmlsId: string;
@@ -133,6 +135,7 @@ export const NMLS_RESULT_MESSAGES: Record<NmlsCheckResult, string> = {
   mismatch: `The name on your NMLS record does not match the name on your page. Use your name as it appears on NMLS, then retry. If it still does not match, email ${NMLS_SUPPORT_EMAIL}. Your page stays private.`,
   not_found: `We could not find an individual NMLS record for that ID. Check the number, then retry, or email ${NMLS_SUPPORT_EMAIL}. Your page stays private.`,
   unavailable: `We could not complete the NMLS check right now. Your page stays private. Retry later, or email ${NMLS_SUPPORT_EMAIL}.`,
+  rejected: `Dett.io could not approve this NMLS ID. Your page stays private. Check your name and NMLS ID match your NMLS record, save, and email ${NMLS_SUPPORT_EMAIL}.`,
   duplicate: `This NMLS ID already backs another Dett.io page. One NMLS ID can back one page. Email ${NMLS_SUPPORT_EMAIL} if that is a mistake. Your page stays private.`,
 };
 

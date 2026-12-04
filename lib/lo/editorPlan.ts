@@ -16,8 +16,12 @@ export const EXTRA_ALL_DOLLARS = 3;
 export const REMOVE_BRAND_DOLLARS = 20;
 /** Price of one property flyer after the free ones are used. */
 export const PAGE_COST_DOLLARS = 2;
-/** PaymentIntent amount for one paid flyer. 100 cents = $1. */
+/** Credit spent on one flyer after the free ones. 100 cents = $1. */
 export const PAGE_COST_CENTS = 200;
+/** One credit pack, bought on Stripe Checkout. Covers CREDIT_PACK_FLYERS flyers. */
+export const CREDIT_PACK_DOLLARS = 20;
+export const CREDIT_PACK_CENTS = 2000;
+export const CREDIT_PACK_FLYERS = CREDIT_PACK_CENTS / PAGE_COST_CENTS;
 /** Free flyers per NMLS ID, for the life of that NMLS ID. Never per account or email. */
 export const FREE_FLYERS_PER_NMLS = 2;
 export const PROPERTY_PAGE_LIFE_DAYS = 45;
@@ -41,7 +45,7 @@ export const BASE_PLAN_INCLUDED = [
   'Opt-in lead delivery by email',
   'Analytics',
   'QR codes for your page and each property flyer',
-  `Property flyers: first ${FREE_FLYERS_PER_NMLS} free, then $${PAGE_COST_DOLLARS} each`,
+  `Property flyers: first ${FREE_FLYERS_PER_NMLS} free, then $${PAGE_COST_DOLLARS} each from credits`,
   'Dett.io branding on ("Powered by Dett.io")',
 ] as const;
 

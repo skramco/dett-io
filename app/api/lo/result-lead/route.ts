@@ -1,5 +1,6 @@
 import { render } from '@react-email/render';
 import { NextResponse } from 'next/server';
+import { recordLoEvent } from '@/lib/lo/analyticsServer';
 import { Resend } from 'resend';
 import LoResultLeadEmail from '@/emails/LoResultLeadEmail';
 import { readJsonObject } from '@/lib/lo/auth/readJson';
@@ -82,6 +83,7 @@ export async function POST(request: Request) {
     console.error('Result lead insert failed');
     return NextResponse.json({ error: 'Unavailable' }, { status: 503 });
   }
+  await recordLoEvent(admin, { profileId: profileRow.id, kind: 'lead' });
 
   const loEmail = profile.email ? cleanSingleLine(profile.email, 120) : '';
   const apiKey = process.env.RESEND_API_KEY;

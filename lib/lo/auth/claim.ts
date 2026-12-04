@@ -59,6 +59,9 @@ export function draftToPublishFields(profile: LoDraftProfile): LoProfilePublishF
     published: profile.published,
     billing_exempt: profile.billing_exempt,
     subscription_status: profile.subscription_status,
+    free_plan_chosen: profile.free_plan_chosen,
+    free_calculator_slug: profile.free_calculator_slug,
+    temporary_authority_states: profile.temporary_authority_states,
     full_name: profile.full_name,
     individual_nmls_id: profile.individual_nmls_id,
     company_legal_name: profile.company_legal_name,
@@ -162,7 +165,8 @@ export async function saveLoDraft(userId: string, body: unknown, store: ClaimSto
   }
   // Free pages show only free_calculator_slug. Their saved paid picks are
   // left as they are so they come back on upgrade; a free LO cannot add more.
-  if (parsed.picks && loPlanTier(profile) !== 'free') {
+  const tier = loPlanTier(profile);
+  if (parsed.picks && (tier === 'paid' || tier === 'exempt')) {
     const allowance = await store.calculatorAllowance(profile.id);
     if (allowance.enforce && parsed.picks.length > allowance.maxPicks) {
       return {

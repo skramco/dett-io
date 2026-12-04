@@ -1,13 +1,16 @@
 import { EMBED_CALCULATOR_SLUGS } from '../embed/catalog';
 import { companyAttestationIsCurrent } from './attestation';
 import type { Json } from '../supabase/types';
+import { freeCalculatorSlug, loPlanTier } from './tier';
 
 /**
  * Publish rule for /lo/<slug>. Mirrors lo_profile_is_publishable() in
  * lib/supabase/lo-free-tier.sql. ENG-676: free and paid pages both publish;
- * the plan only limits features. NMLS verification is never skipped: the
- * one-time automated check (lib/lo/nmlsCheck.ts) sets nmls_verified_id, and
- * nmls_manually_verified stays as the support override.
+ * the plan only limits features. A lapsed paid page does not publish.
+ * NMLS verification is never skipped: Dett.io approves each NMLS ID by hand
+ * from /admin, which sets nmls_verified_id. The automated check in
+ * lib/lo/nmlsCheck.ts is kept for later and is not called today.
+ * nmls_manually_verified stays as a support override.
  * published is a separate owner action and defaults to false.
  * The public NMLS Consumer Access site is never scraped or fetched. The
  * check uses a licensed feed, and the page links to the public record.
@@ -44,8 +47,14 @@ export interface LoProfilePublishFields {
   published: boolean;
   /** Seeded sample pages stay public without a Stripe subscription. */
   billing_exempt: boolean;
-  /** Stripe subscription status. Only `active` publishes a non-exempt page. */
+  /** Stripe subscription status. `active` is the paid plan. Null is the free plan. */
   subscription_status: string | null;
+  /** The LO chose the free plan after a paid subscription. Without it an ended subscription is lapsed. */
+  free_plan_chosen?: boolean | null;
+  /** Free plan: the one calculator shown. Required to publish on the free plan. */
+  free_calculator_slug?: string | null;
+  /** States in licensed_states where the LO works under temporary authority. Never labeled licensed. */
+  temporary_authority_states?: readonly string[] | null;
   full_name: string | null;
   individual_nmls_id: string | null;
   company_legal_name: string | null;
@@ -110,6 +119,22 @@ function disclosuresCoverStates(profile: LoProfilePublishFields): boolean {
   return true;
 }
 
+function temporaryAuthorityIsSubset(profile: LoProfilePublishFields): boolean {
+  const states = new Set(profile.licensed_states ?? []);
+  return (profile.temporary_authority_states ?? []).every((code) => states.has(code));
+}
+
+function planChecklist(profile: LoProfilePublishFields): PublishChecklistItem[] {
+  const tier = loPlanTier(profile);
+  if (tier === 'lapsed') {
+    return [{ id: 'plan', label: 'Plan is active, or you switched to the free plan', met: false }];
+  }
+  if (tier === 'free') {
+    return [{ id: 'free_calculator', label: 'Your free calculator is chosen', met: freeCalculatorSlug(profile.free_calculator_slug) !== null }];
+  }
+  return [];
+}
+
 /** Items the owner must finish before Publish turns the page on. */
 export function loProfilePublishChecklist(
   profile: LoProfilePublishFields,
@@ -118,19 +143,20 @@ export function loProfilePublishChecklist(
   return [
     {
       id: 'nmls',
-      label: 'NMLS ID is verified',
+      label: 'NMLS ID is approved by Dett.io',
       met: loNmlsVerified(profile),
     },
+    ...planChecklist(profile),
     { id: 'full_name', label: 'Name', met: filled(profile.full_name) },
     { id: 'individual_nmls_id', label: 'Individual NMLS ID', met: filled(profile.individual_nmls_id) },
     { id: 'company_legal_name', label: 'Company legal name', met: filled(profile.company_legal_name) },
     { id: 'company_nmls_id', label: 'Company NMLS ID', met: filled(profile.company_nmls_id) },
     { id: 'address', label: 'Address', met: filled(profile.address) },
     { id: 'phone', label: 'Phone', met: filled(profile.phone) },
-    { id: 'states', label: 'At least one licensed state', met: statesAreListable(profile) },
+    { id: 'states', label: 'At least one state', met: statesAreListable(profile) && temporaryAuthorityIsSubset(profile) },
     {
       id: 'disclosures',
-      label: 'A disclosure line for every licensed state',
+      label: 'A disclosure line for every state',
       met: disclosuresCoverStates(profile),
     },
     {

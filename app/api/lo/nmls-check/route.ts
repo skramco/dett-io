@@ -56,13 +56,19 @@ function createNmlsCheckStore(service: SupabaseClient<Database>): NmlsCheckStore
 }
 
 /**
- * Runs the one-time NMLS check for the signed-in LO. The editor calls it once
- * after the name and NMLS ID are first saved, and again only when the LO
- * presses Retry. Public page views never reach this route.
+ * Dormant hook for automated checks. Today Dett.io approves NMLS IDs by hand
+ * from /admin, and this route answers "pending authorization" until a
+ * licensed feed is configured (NMLS_LOOKUP_URL and NMLS_LOOKUP_TOKEN).
  */
 export async function POST() {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
+  if (!nmlsLookupFromEnv()) {
+    return NextResponse.json(
+      { ok: false, error: 'Your NMLS ID is pending authorization. Dett.io reviews it by hand.' },
+      { status: 409 },
+    );
+  }
   const service = createServiceRoleClient();
   if (!service) return NextResponse.json({ ok: false, error: UNAVAILABLE }, { status: 503 });
 

@@ -111,7 +111,7 @@ export async function startLoCheckout(input: {
     return { status: 400, body: { ok: false, error: 'This page does not need a subscription.' } };
   }
   if (!input.profile.nmls_verified) {
-    return { status: 400, body: { ok: false, error: 'Checkout opens after your NMLS ID is verified.' } };
+    return { status: 400, body: { ok: false, error: 'Checkout opens after Dett.io approves your NMLS ID.' } };
   }
   const active = loSubscriptionAllowsPublish({
     billing_exempt: false,

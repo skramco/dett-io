@@ -56,11 +56,26 @@ describe('LO profile publish rule', () => {
     expect(isLoProfilePublishable(completeProfile(), publicPicks)).toBe(true);
   });
 
-  it('publishes free pages without a subscription and keeps seeded samples public', () => {
-    for (const status of [null, 'past_due', 'canceled', 'unpaid', 'trialing'] as const) {
-      expect(isLoProfilePublishable(completeProfile({ subscription_status: status }), publicPicks)).toBe(true);
+  it('publishes free pages once a calculator is chosen, keeps ended plans private, and keeps seeded samples public', () => {
+    const free = { subscription_status: null, free_calculator_slug: 'refinance' };
+    expect(isLoProfilePublishable(completeProfile(free), publicPicks)).toBe(true);
+    // The free plan has no default calculator.
+    expect(isLoProfilePublishable(completeProfile({ subscription_status: null, free_calculator_slug: null }), publicPicks)).toBe(false);
+    for (const status of ['past_due', 'canceled', 'unpaid', 'trialing'] as const) {
+      expect(isLoProfilePublishable(completeProfile({ subscription_status: status }), publicPicks)).toBe(false);
+      expect(
+        isLoProfilePublishable(
+          completeProfile({ subscription_status: status, free_plan_chosen: true, free_calculator_slug: 'refinance' }),
+          publicPicks,
+        ),
+      ).toBe(true);
     }
-    expect(isLoProfileReadyToPublish(completeProfile({ subscription_status: 'canceled' }), publicPicks)).toBe(true);
+    expect(
+      isLoProfileReadyToPublish(
+        completeProfile({ subscription_status: 'canceled', free_plan_chosen: true, free_calculator_slug: 'va' }),
+        publicPicks,
+      ),
+    ).toBe(true);
     // Free pages still need NMLS verification.
     expect(
       isLoProfilePublishable(
@@ -70,7 +85,7 @@ describe('LO profile publish rule', () => {
     ).toBe(false);
     expect(
       isLoProfilePublishable(
-        completeProfile({ subscription_status: null, nmls_manually_verified: false, nmls_verified_id: '0000001' }),
+        completeProfile({ subscription_status: null, free_calculator_slug: 'va', nmls_manually_verified: false, nmls_verified_id: '0000001' }),
         publicPicks,
       ),
     ).toBe(true);

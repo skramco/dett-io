@@ -78,10 +78,13 @@ export function LoCalculatorWorkspace({
   picks,
   initialSlug = null,
   editorHint = false,
+  onOpen,
 }: {
   picks: readonly LoPickInput[];
   initialSlug?: string | null;
   editorHint?: boolean;
+  /** Called when a visitor picks a calculator. Analytics only. */
+  onOpen?: (slug: string) => void;
 }) {
   const calculators = useMemo(() => toNavCalculators(picks), [picks]);
   const slugs = useMemo(() => calculators.map((calculator) => calculator.slug), [calculators]);
@@ -119,6 +122,7 @@ export function LoCalculatorWorkspace({
 
   const selectCalculator = (slug: string) => {
     if (!slugs.includes(slug)) return;
+    if (slug !== model.activeSlug) onOpen?.(slug);
     setPreferInitial(false);
     focusSlug.current = slug;
     const next = hrefForActiveCalculator(window.location.href, slug);
