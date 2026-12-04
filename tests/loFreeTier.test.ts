@@ -82,7 +82,7 @@ describe('paid feature gating', () => {
       expect(loHasFeature('free', feature)).toBe(false);
       expect(loHasFeature('paid', feature)).toBe(true);
       expect(loHasFeature('exempt', feature)).toBe(true);
-      expect(UPGRADE_PROMPTS[feature]).toMatch(/\$5 plan|Removing it/);
+      expect(UPGRADE_PROMPTS[feature]).toMatch(/Solo Originator plan|Removing it/);
       expect(UPGRADE_PROMPTS[feature]).not.toMatch(/[—–]|plain english/i);
     }
     expect(UPGRADE_PROMPTS.flyers).toContain('first 2 property flyers are free on any plan');

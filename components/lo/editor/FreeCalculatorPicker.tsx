@@ -58,7 +58,7 @@ export function FreeCalculatorPicker({
       {value ? null : <Note tone="warn">Pick one calculator. Your page cannot publish without one.</Note>}
       <Note tone="info">{UPGRADE_PROMPTS.extra_calculators}</Note>
       <FlowButton kind="secondary" size="sm" type="button" onClick={onUpgrade}>
-        See the $5 plan
+        See the Solo Originator plan
       </FlowButton>
     </Box>
   );

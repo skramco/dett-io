@@ -297,7 +297,7 @@ export default function ForLoanOfficersPage() {
                 What&apos;s included
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                Free pages include your photo, name, contact buttons and 1 calculator. The ${BASE_MONTH_DOLLARS} plan adds everything below. Calculators on the page stay free for borrowers.
+                Free pages include your photo, name, contact buttons and 1 calculator. The Solo Originator plan (${BASE_MONTH_DOLLARS}/mo) adds everything below. Calculators on the page stay free for borrowers.
               </Typography>
             </Stack>
             <Grid container spacing={3}>
@@ -414,7 +414,7 @@ export default function ForLoanOfficersPage() {
                       ${REMOVE_BRAND_DOLLARS}/month
                     </Typography>
                     <Typography variant="body1" color="text.secondary" sx={{ mt: 0.75 }}>
-                      On the ${BASE_MONTH_DOLLARS} plan
+                      On the Solo Originator plan
                     </Typography>
                   </CardContent>
                 </Card>

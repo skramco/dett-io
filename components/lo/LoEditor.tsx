@@ -89,7 +89,7 @@ export const EDITOR_STEPS = [
   { id: 'branding', label: 'Branding', hint: 'One brand color' },
   { id: 'calculators', label: 'Calculators', hint: 'Tabs borrowers see' },
   { id: 'leads', label: 'Lead settings', hint: 'Apply link and email' },
-  { id: 'plan', label: 'Plan', hint: `Free or $${BASE_MONTH_DOLLARS} plan, add-ons` },
+  { id: 'plan', label: 'Plan', hint: `Free or ${SOLO_PLAN_NAME}, add-ons` },
   { id: 'preview', label: 'Preview & publish', hint: 'Borrower view' },
 ] as const;
 
@@ -964,7 +964,7 @@ export function LoEditor({
                     </FlowButton>
                   ) : (
                     <FlowButton kind="secondary" size="sm" type="button" onClick={() => go('plan')}>
-                      {`See the $${BASE_MONTH_DOLLARS} plan`}
+                      {`See the ${SOLO_PLAN_NAME} plan`}
                     </FlowButton>
                   )}
                 </EditorCard>
