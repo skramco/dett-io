@@ -351,7 +351,7 @@ export function LoDashboard({
         </EditorCard>
       </Box>
 
-      <EditorCard title="Visits" sub={analytics ? `Last ${analytics.days} days.` : undefined}>
+      <EditorCard title="Visits" sub="Last 30 days.">
         {analytics ? (
           <>
             <Box sx={statGridSx}>
@@ -380,7 +380,10 @@ export function LoDashboard({
           </>
         ) : (
           <>
-            <Box sx={{ fontSize: 14.5 }}>{UPGRADE_PROMPTS.analytics}</Box>
+            <Box sx={statGridSx}>
+              <Stat label="Page visits, last 30 days" value={data.pageViews30 ?? '-'} />
+            </Box>
+            <Box sx={{ fontSize: 14.5, mt: 2 }}>{UPGRADE_PROMPTS.analytics}</Box>
             {tier === 'free' ? (
               <Box sx={{ mt: 1.5 }}>
                 <FlowButton kind="secondary" size="sm" href="/lo/edit#plan">

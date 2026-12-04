@@ -2,6 +2,7 @@
 
 import { Email, OpenInNew, Phone } from '@mui/icons-material';
 import { Box, Button, Typography } from '@mui/material';
+import { DEFAULT_PREAPPROVAL_LABEL } from '@/lib/lo/preapprovalLabel';
 
 const buttonSx = {
   height: 46,
@@ -15,11 +16,13 @@ export function ContactActions({
   phoneHref,
   emailHref,
   preapprovalUrl,
+  preapprovalLabel = DEFAULT_PREAPPROVAL_LABEL,
   companyLegalName,
 }: {
   phoneHref: string | null;
   emailHref: string | null;
   preapprovalUrl: string | null;
+  preapprovalLabel?: string;
   companyLegalName: string;
 }) {
   if (!phoneHref && !emailHref && !preapprovalUrl) return null;
@@ -37,7 +40,7 @@ export function ContactActions({
           aria-describedby="lo-preapproval-note"
           sx={{ ...buttonSx, width: '100%' }}
         >
-          Get pre-approved
+          {preapprovalLabel}
         </Button>
       ) : null}
       {phoneHref || emailHref ? (

@@ -1,3 +1,4 @@
+import { parsePreapprovalLabel } from '@/lib/lo/preapprovalLabel';
 import { isLoSlug, safeHttpUrl } from '@/lib/lo/display';
 import type { NmlsCheckResult } from '@/lib/lo/nmlsCheck';
 import {
@@ -30,6 +31,8 @@ export interface LoDraftProfile {
   phone: string | null;
   email: string | null;
   preapproval_url: string | null;
+  /** Apply button text. Null means the default. */
+  preapproval_label?: string | null;
   primary_color: string | null;
   licensed_states: string[];
   state_disclosures: Record<string, string>;
@@ -76,6 +79,7 @@ export interface DraftPatch {
   phone?: string | null;
   email?: string | null;
   preapproval_url?: string | null;
+  preapproval_label?: string | null;
   primary_color?: string | null;
   licensed_states?: string[];
   state_disclosures?: Record<string, string>;
@@ -242,6 +246,7 @@ export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
     phone: row.phone,
     email: row.email,
     preapproval_url: row.preapproval_url,
+    preapproval_label: row.preapproval_label ?? null,
     primary_color: row.primary_color,
     licensed_states: row.licensed_states ?? [],
     state_disclosures: disclosureRecord(row.state_disclosures),
@@ -313,6 +318,11 @@ export function draftPatchFromBody(body: unknown): { ok: true; patch: DraftPatch
     const parsed = optionalHttpUrl(record.preapproval_url);
     if (!parsed.ok) return { ok: false, error: 'Enter an http or https link, or leave it blank.' };
     patch.preapproval_url = parsed.value;
+  }
+  if ('preapproval_label' in record) {
+    const parsed = parsePreapprovalLabel(record.preapproval_label);
+    if (!parsed.ok) return { ok: false, error: parsed.error };
+    patch.preapproval_label = parsed.value;
   }
   if ('primary_color' in record) {
     const parsed = optionalColor(record.primary_color);

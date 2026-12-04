@@ -685,7 +685,7 @@ export function FlyerLivePage({
                     {[profile.phone, profile.email].filter(Boolean).join(' · ')}
                   </Box>
                 </Box>
-                <ContactActions phoneHref={null} emailHref={null} preapprovalUrl={profile.preapprovalUrl} companyLegalName={profile.companyLegalName} />
+                <ContactActions phoneHref={null} emailHref={null} preapprovalUrl={profile.preapprovalUrl} preapprovalLabel={profile.preapprovalLabel} companyLegalName={profile.companyLegalName} />
               </Box>
               {flyer.realtor ? (
                 <Box sx={{ ...card, display: 'flex', gap: 2, alignItems: 'center' }}>

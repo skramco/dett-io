@@ -27,6 +27,8 @@ export interface LoEditorForm {
   phone: string;
   email: string;
   preapproval_url: string;
+  /** Apply button text. Blank means the default. */
+  preapproval_label: string;
   primary_color: string;
   licensed_states: string[];
   state_disclosures: Record<string, string>;
@@ -158,6 +160,7 @@ export function editorFormFromProfile(
     phone: profile.phone ?? '',
     email: profile.email ?? '',
     preapproval_url: profile.preapproval_url ?? '',
+    preapproval_label: profile.preapproval_label ?? '',
     primary_color: parseBrandHex(profile.primary_color) ?? '',
     licensed_states: [...profile.licensed_states],
     state_disclosures: disclosures,
@@ -186,6 +189,8 @@ export function editorFormToBody(form: LoEditorForm): Record<string, unknown> {
     phone: form.phone,
     email: form.email,
     preapproval_url: form.preapproval_url,
+    // Sent only when set, so pages that keep the default never write the column.
+    ...(form.preapproval_label.trim() ? { preapproval_label: form.preapproval_label } : {}),
     primary_color: form.primary_color,
     licensed_states: form.licensed_states,
     state_disclosures: form.state_disclosures,
@@ -426,6 +431,7 @@ export function editorPreviewProfile(form: LoEditorForm, profile: LoDraftProfile
     phone: form.phone,
     email: form.email,
     preapproval_url: preapprovalLinkState(form.preapproval_url) === 'good' ? form.preapproval_url : null,
+    preapproval_label: form.preapproval_label,
     primary_color: form.primary_color,
     licensed_states: form.licensed_states,
     address: form.address,

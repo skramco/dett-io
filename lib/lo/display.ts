@@ -1,3 +1,4 @@
+import { preapprovalLabel } from '@/lib/lo/preapprovalLabel';
 import { showPoweredBy } from '@/lib/lo/entitlements';
 import { loNmlsVerified, type EqualHousingVariant } from '@/lib/lo/profile';
 import { loHasFeature, loPlanTier, loTierCanPublish, type LoPlanTier } from '@/lib/lo/tier';
@@ -48,6 +49,7 @@ export interface LoProfileHeaderSource {
   phone: string | null;
   email: string | null;
   preapproval_url: string | null;
+  preapproval_label?: string | null;
   primary_color: string | null;
   licensed_states: readonly string[] | null;
   address: string | null;
@@ -83,6 +85,8 @@ export interface PublicLoProfile {
   email: string | null;
   emailHref: string | null;
   preapprovalUrl: string | null;
+  /** Apply button text, the LO's own or "Get pre-approved". */
+  preapprovalLabel: string;
   primaryColor: string;
   /** False only when Remove branding is on an active subscription. Always true on free pages. */
   showPoweredBy: boolean;
@@ -250,6 +254,7 @@ export function toOwnerPreviewProfile(profile: LoProfileHeaderSource): PublicLoP
     email: filled(profile.email) ? profile.email.trim() : null,
     emailHref: emailMailtoHref(profile.email),
     preapprovalUrl: safeHttpUrl(profile.preapproval_url),
+    preapprovalLabel: preapprovalLabel(profile.preapproval_label),
     primaryColor: parseBrandHex(profile.primary_color) ?? BRAND_COLOR_FALLBACK,
     ...planFields(profile),
   };
@@ -287,6 +292,7 @@ export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfi
     email: filled(profile.email) ? profile.email.trim() : null,
     emailHref: emailMailtoHref(profile.email),
     preapprovalUrl: safeHttpUrl(profile.preapproval_url),
+    preapprovalLabel: preapprovalLabel(profile.preapproval_label),
     primaryColor: parseBrandHex(profile.primary_color) ?? BRAND_COLOR_FALLBACK,
     ...planFields(profile),
   };

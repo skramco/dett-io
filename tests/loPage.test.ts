@@ -81,6 +81,7 @@ function row(overrides: Partial<LoProfileRow> = {}): LoProfileRow {
     company_attestation_text: null,
     free_calculator_slug: 'affordability',
     free_plan_chosen: false,
+    preapproval_label: null,
     temporary_authority_states: [],
     nmls_verified_id: null,
     nmls_check_result: null,

@@ -67,6 +67,7 @@ import {
 } from '@/lib/lo/profile';
 import { loHasFeature, loPlanTier, UPGRADE_PROMPTS } from '@/lib/lo/tier';
 import { loPageUrl } from '@/lib/lo/publicUrls';
+import { DEFAULT_PREAPPROVAL_LABEL, PREAPPROVAL_LABEL_MAX, parsePreapprovalLabel } from '@/lib/lo/preapprovalLabel';
 import { leadConsentText, leadOptInLabel } from '@/lib/lo/share';
 import { US_LICENSE_STATE_CODES, US_LICENSE_STATES } from '@/lib/lo/states';
 import { BRAND_INK, BRAND_WHITE, MIN_TEXT_CONTRAST, brandColorTokens, parseBrandHex } from '@/lib/theme/contrast';
@@ -201,6 +202,7 @@ export function LoEditor({
   const individualNmls = normalizeNmlsId(form.individual_nmls_id);
   const companyNmls = normalizeNmlsId(form.company_nmls_id);
   const applyState = preapprovalLinkState(form.preapproval_url);
+  const labelCheck = parsePreapprovalLabel(form.preapproval_label);
   const stepIndex = EDITOR_STEPS.findIndex((item) => item.id === step);
   const pageLabel = form.full_name.trim() ? `${form.full_name.trim()}'s page` : profile.slug;
   const publishDisabled = pending || !ready || profile.published;
@@ -781,7 +783,7 @@ export function LoEditor({
               <Box>
                 <StepHeading title="Lead settings" sub="Borrowers choose what to share. Nothing reaches you unless they opt in." />
                 {!loHasFeature(tier, 'lead_email') ? <Note tone="info">{UPGRADE_PROMPTS.lead_email} {UPGRADE_PROMPTS.save_share}</Note> : null}
-                <EditorCard title="Get pre-approved button" sub="Send borrowers to your own application page. Included on every plan. It is a link, not an approval.">
+                <EditorCard title="Apply button" sub="Send borrowers to your own application page. Included on every plan. It is a link, not an approval.">
                   <FieldLabel htmlFor="apply-url">Your apply URL</FieldLabel>
                   <Box
                     component="input"
@@ -802,6 +804,26 @@ export function LoEditor({
                       Enter a full web address starting with https://. An http link can still be saved.
                     </Box>
                   ) : null}
+                  <Box sx={{ mt: 2 }}>
+                    <FieldLabel htmlFor="apply-label">Button text</FieldLabel>
+                    <Box
+                      component="input"
+                      id="apply-label"
+                      type="text"
+                      maxLength={PREAPPROVAL_LABEL_MAX}
+                      placeholder={DEFAULT_PREAPPROVAL_LABEL}
+                      value={form.preapproval_label}
+                      aria-invalid={!labelCheck.ok}
+                      aria-describedby="apply-label-help"
+                      onChange={(event) => setField('preapproval_label', event.target.value)}
+                      sx={{ ...editorInputSx, borderColor: labelCheck.ok ? '#CDD2DB' : editorColors.bad }}
+                    />
+                    <FieldHelp id="apply-label-help">
+                      {labelCheck.ok
+                        ? `Leave blank for "${DEFAULT_PREAPPROVAL_LABEL}". For example: Apply now. Borrowers always see that it is not an approval or a commitment to lend.`
+                        : labelCheck.error}
+                    </FieldHelp>
+                  </Box>
                 </EditorCard>
                 <EditorCard title="Borrower consent wording">
                   <FieldHelp>Borrowers see this unchecked. You cannot edit the wording.</FieldHelp>

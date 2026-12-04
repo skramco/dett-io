@@ -33,6 +33,7 @@ export const FREE_PLAN_INCLUDED = [
   'Your photo and name',
   'Call, Email and Get pre-approved buttons',
   '1 calculator of your choice from the full list of 16',
+  'Page visits for the last 30 days',
   '"Powered by Dett.io" footer link (always on)',
 ] as const;
 
@@ -43,7 +44,7 @@ export const BASE_PLAN_INCLUDED = [
   'Call, Email and Get pre-approved buttons',
   'Save and share for borrowers',
   'Opt-in lead delivery by email',
-  'Analytics',
+  'Full analytics: trends, calculator use, leads, QR and flyer scans',
   'QR codes for your page and each property flyer',
   `Property flyers: first ${FREE_FLYERS_PER_NMLS} free, then $${PAGE_COST_DOLLARS} each from credits`,
   'Dett.io branding on ("Powered by Dett.io")',

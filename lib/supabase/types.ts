@@ -136,6 +136,7 @@ export interface Database {
           phone: string | null
           email: string | null
           preapproval_url: string | null
+          preapproval_label: string | null
           primary_color: string | null
           licensed_states: string[]
           state_disclosures: Json
@@ -174,6 +175,7 @@ export interface Database {
           phone?: string | null
           email?: string | null
           preapproval_url?: string | null
+          preapproval_label?: string | null
           primary_color?: string | null
           licensed_states?: string[]
           state_disclosures?: Json
@@ -212,6 +214,7 @@ export interface Database {
           phone?: string | null
           email?: string | null
           preapproval_url?: string | null
+          preapproval_label?: string | null
           primary_color?: string | null
           licensed_states?: string[]
           state_disclosures?: Json

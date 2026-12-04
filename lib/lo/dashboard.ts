@@ -45,8 +45,10 @@ export interface LoDashboardData {
   freeFlyersLeft: number | null;
   activeFlyers: number;
   totalFlyers: number;
-  /** Null on the free plan: analytics is a paid feature. */
+  /** Full analytics. Null on the free plan: the full view is a paid feature. */
   analytics: LoAnalyticsSummary | null;
+  /** Page visits in the last 30 days, the basic view every plan gets. Null if it could not be read. */
+  pageViews30: number | null;
 }
 
 /**
@@ -61,7 +63,8 @@ export async function loadLoDashboard(
   const profile = toLoDraftProfile(row);
   const tier = loPlanTier(profile);
   const since = new Date(deps.now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const [picksResult, billingResult, ledgerResult, flyersResult, usageResult, eventsResult] = await Promise.all([
+  const fullAnalytics = loHasFeature(tier, 'analytics');
+  const [picksResult, billingResult, ledgerResult, flyersResult, usageResult, eventsResult, viewsResult] = await Promise.all([
     deps.user
       .from('lo_profile_calculators')
       .select('calculator_slug, sort_order')
@@ -81,7 +84,7 @@ export async function loadLoDashboard(
           .eq('nmls_id', profile.nmls_verified_id)
           .eq('charge', 'free')
       : Promise.resolve(null),
-    deps.service && loHasFeature(tier, 'analytics')
+    deps.service && fullAnalytics
       ? deps.service
           .from('lo_page_events')
           .select('kind, calculator_slug, property_page_id, source, created_at')
@@ -89,6 +92,15 @@ export async function loadLoDashboard(
           .gte('created_at', since)
           .order('created_at', { ascending: false })
           .limit(20000)
+      : Promise.resolve(null),
+    // Free plan: only the visit count, never the rows.
+    deps.service && !fullAnalytics
+      ? deps.service
+          .from('lo_page_events')
+          .select('id', { count: 'exact', head: true })
+          .eq('profile_id', profile.id)
+          .eq('kind', 'page_view')
+          .gte('created_at', since)
       : Promise.resolve(null),
   ]);
 
@@ -99,6 +111,7 @@ export async function loadLoDashboard(
   const ready = isLoProfileReadyToPublish(draftToPublishFields(profile), picks);
   const nowIso = deps.now.toISOString();
   const flyers = flyersResult.data ?? [];
+  const analytics = eventsResult && !eventsResult.error ? summarizeLoEvents(eventsResult.data ?? [], deps.now) : null;
 
   return {
     profile,
@@ -118,6 +131,7 @@ export async function loadLoDashboard(
     freeFlyersLeft: usageResult && !usageResult.error ? freeFlyersLeft(usageResult.count ?? 0) : null,
     activeFlyers: flyers.filter((flyer) => flyer.expires_at > nowIso).length,
     totalFlyers: flyers.length,
-    analytics: eventsResult && !eventsResult.error ? summarizeLoEvents(eventsResult.data ?? [], deps.now) : null,
+    analytics,
+    pageViews30: analytics ? analytics.pageViews : viewsResult && !viewsResult.error ? (viewsResult.count ?? 0) : null,
   };
 }

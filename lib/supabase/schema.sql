@@ -207,6 +207,7 @@ CREATE TABLE IF NOT EXISTS lo_profiles (
   phone TEXT,
   email TEXT,
   preapproval_url TEXT,
+  preapproval_label TEXT CHECK (preapproval_label IS NULL OR char_length(preapproval_label) BETWEEN 1 AND 30),
   primary_color TEXT,
   licensed_states TEXT[] NOT NULL DEFAULT '{}',
   -- State code -> licensing-line text. Public rows need one non-empty line

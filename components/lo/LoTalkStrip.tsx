@@ -36,7 +36,7 @@ export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
           aria-describedby="lo-preapproval-note"
           sx={{ height: 46, borderRadius: '6px', flex: 'none' }}
         >
-          Get pre-approved
+          {profile.preapprovalLabel}
         </Button>
       ) : (
         <Box sx={{ display: 'flex', gap: 1.25, flex: 'none' }}>

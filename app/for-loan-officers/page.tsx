@@ -375,7 +375,7 @@ export default function ForLoanOfficersPage() {
                       <li>{INCLUDED_CALCULATORS} calculators of your choice</li>
                       <li>Save and share for borrowers</li>
                       <li>Opt-in lead delivery by email</li>
-                      <li>Analytics</li>
+                      <li>Full analytics: trends, calculator use, leads, QR and flyer scans</li>
                       <li>QR codes for your page and each flyer</li>
                       <li>Property flyers ({FREE_FLYERS_PER_NMLS} free, then ${PAGE_COST_DOLLARS} each from credits)</li>
                     </Box>
