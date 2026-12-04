@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { blockWhileActing } from '@/lib/admin/acting';
 import { readJsonObject } from '@/lib/lo/auth/readJson';
 import { parseSubscriptionAction, planSubscriptionChange } from '@/lib/lo/subscriptionChange';
 import { loPlanTier } from '@/lib/lo/tier';
@@ -17,6 +18,8 @@ const UNAVAILABLE = 'That change did not go through. Try again shortly.';
 export async function POST(request: Request) {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
+  const blocked = await blockWhileActing(session.user, 'plan_change');
+  if (blocked) return blocked;
   const body = await readJsonObject(request);
   const action = parseSubscriptionAction(body?.action);
   if (!action) return NextResponse.json({ ok: false, error: 'Choose a plan change.' }, { status: 400 });

@@ -600,6 +600,33 @@ export interface Database {
         }
         Relationships: []
       }
+      lo_admin_audit: {
+        Row: {
+          id: number
+          admin_email: string
+          profile_id: string | null
+          action: string
+          detail: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          admin_email: string
+          profile_id?: string | null
+          action: string
+          detail?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          admin_email?: string
+          profile_id?: string | null
+          action?: string
+          detail?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       lo_page_events: {
         Row: {
           id: number

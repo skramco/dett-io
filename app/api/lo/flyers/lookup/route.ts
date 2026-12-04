@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { recordAdminAction } from '@/lib/admin/acting';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
 import { flyerAccessForProfile } from '@/lib/lo/flyerAccessServer';
 import { lookupFlyerDraft } from '@/lib/lo/flyerLookup';
@@ -14,6 +15,7 @@ const UNAVAILABLE = 'That lookup did not finish. Try again shortly, or enter the
 export async function POST(request: Request) {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
+  await recordAdminAction(session.user, 'flyer_lookup');
 
   let address = '';
   try {

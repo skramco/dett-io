@@ -45,7 +45,16 @@ function plan(row: AdminProfileRow): string {
   return `Paid, ${period}${row.cancelAtPeriodEnd ? ', ends' : ', renews'} ${day(row.periodEnd)}`;
 }
 
-export function AdminDashboard({ overview }: { overview: AdminOverview }) {
+export interface AdminAuditRow {
+  id: number;
+  admin_email: string;
+  profile_id: string | null;
+  action: string;
+  detail: string | null;
+  created_at: string;
+}
+
+export function AdminDashboard({ overview, audit = null }: { overview: AdminOverview; audit?: AdminAuditRow[] | null }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -62,6 +71,27 @@ export function AdminDashboard({ overview }: { overview: AdminOverview }) {
         .some((value) => String(value).toLowerCase().includes(needle));
     });
   }, [overview.rows, filter, query]);
+
+  async function editAs(row: AdminProfileRow) {
+    setBusy(`${row.id}:act`);
+    setMessage(null);
+    try {
+      const response = await fetch('/api/admin/act-as', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile_id: row.id }),
+      });
+      const json = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; redirect?: string };
+      if (response.ok && json.ok) {
+        window.location.assign(json.redirect ?? '/lo/edit');
+        return;
+      }
+      setMessage({ tone: 'warn', text: json.error ?? 'Could not open that page.' });
+    } catch {
+      setMessage({ tone: 'warn', text: 'Could not open that page.' });
+    }
+    setBusy(null);
+  }
 
   async function review(row: AdminProfileRow, action: NmlsReviewAction) {
     setBusy(`${row.id}:${action}`);
@@ -135,7 +165,7 @@ export function AdminDashboard({ overview }: { overview: AdminOverview }) {
         <Box component="table" sx={{ borderCollapse: 'collapse', width: '100%' }}>
           <thead>
             <tr>
-              {['Page', 'Account', 'NMLS ID', 'Status', 'Plan', 'Paid', 'Credit', 'Flyers', 'Calcs', 'Views', 'Leads', 'States', 'Signed up', 'NMLS review'].map(
+              {['Page', 'Account', 'NMLS ID', 'Status', 'Plan', 'Paid', 'Credit', 'Flyers', 'Calcs', 'Views', 'Leads', 'States', 'Signed up', 'NMLS review', 'Support'].map(
                 (label) => (
                   <Box component="th" key={label} sx={{ ...cellSx, textAlign: 'left', fontWeight: 700, bgcolor: editorColors.bg }}>
                     {label}
@@ -230,11 +260,22 @@ export function AdminDashboard({ overview }: { overview: AdminOverview }) {
                     ) : null}
                   </Box>
                 </Box>
+                <Box component="td" sx={cellSx}>
+                  <FlowButton
+                    kind="secondary"
+                    size="sm"
+                    disabled={busy !== null || !row.hasOwner}
+                    title={row.hasOwner ? 'Open the editor as this loan officer. Every save is logged.' : 'This page has no owner account.'}
+                    onClick={() => editAs(row)}
+                  >
+                    Edit as LO
+                  </FlowButton>
+                </Box>
               </tr>
             ))}
             {rows.length === 0 ? (
               <tr>
-                <Box component="td" colSpan={14} sx={{ ...cellSx, color: editorColors.muted }}>
+                <Box component="td" colSpan={15} sx={{ ...cellSx, color: editorColors.muted }}>
                   No pages match.
                 </Box>
               </tr>
@@ -242,6 +283,36 @@ export function AdminDashboard({ overview }: { overview: AdminOverview }) {
           </tbody>
         </Box>
       </Box>
+
+      <Box component="h2" sx={{ fontSize: 18, fontWeight: 700, mt: 4, mb: 1 }}>
+        Support log
+      </Box>
+      <Box sx={{ color: editorColors.muted, fontSize: 13, mb: 1 }}>
+        Every Edit as LO session, every save made as an LO, and every action that was refused. Newest first.
+      </Box>
+      {audit === null ? (
+        <Note tone="info">The support log is not set up yet. Paste lib/supabase/lo-admin-audit.sql in Supabase.</Note>
+      ) : audit.length === 0 ? (
+        <Box sx={{ color: editorColors.muted, fontSize: 14 }}>Nothing logged yet.</Box>
+      ) : (
+        <Box sx={{ overflowX: 'auto', bgcolor: '#fff', border: `1px solid ${editorColors.line}`, borderRadius: '8px' }}>
+          <Box component="table" sx={{ borderCollapse: 'collapse', width: '100%' }}>
+            <tbody>
+              {audit.map((entry) => {
+                const page = overview.rows.find((row) => row.id === entry.profile_id);
+                return (
+                  <tr key={entry.id}>
+                    <Box component="td" sx={cellSx}>{new Date(entry.created_at).toISOString().replace('T', ' ').slice(0, 16)}</Box>
+                    <Box component="td" sx={cellSx}>{entry.admin_email}</Box>
+                    <Box component="td" sx={cellSx}>{page ? `/lo/${page.slug}` : (entry.detail ?? '-')}</Box>
+                    <Box component="td" sx={cellSx}>{entry.action}</Box>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Box>
+        </Box>
+      )}
     </Box>
   );
 }

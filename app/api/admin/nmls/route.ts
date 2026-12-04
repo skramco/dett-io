@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { isAdminEmail, parseNmlsReviewAction, planNmlsReview } from '@/lib/admin/admin';
 import { readJsonObject } from '@/lib/lo/auth/readJson';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
-import { getLoSessionUser } from '@/lib/supabase/server';
+import { getRealLoSessionUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Admin only: approve, reject, or revoke an LO's NMLS ID. */
 export async function POST(request: Request) {
-  const session = await getLoSessionUser();
+  const session = await getRealLoSessionUser();
   if (!session || !isAdminEmail(session.user.email)) return NextResponse.json({ ok: false }, { status: 404 });
   const body = await readJsonObject(request);
   const action = parseNmlsReviewAction(body?.action);

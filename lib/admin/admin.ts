@@ -4,23 +4,7 @@ import { loNmlsVerified } from '@/lib/lo/profile';
 import { loPlanTier, type LoPlanTier } from '@/lib/lo/tier';
 import type { Database } from '@/lib/supabase/types';
 
-/**
- * ENG-676 Dett.io admin. Access is by email: DETT_ADMIN_EMAILS holds a
- * comma separated list. The signed-in account email must be on it. With
- * the variable unset, nobody is an admin.
- */
-export function adminEmails(raw: string | undefined = process.env.DETT_ADMIN_EMAILS): string[] {
-  return (raw ?? '')
-    .split(',')
-    .map((email) => email.trim().toLowerCase())
-    .filter((email) => email.includes('@'));
-}
-
-export function isAdminEmail(email: string | null | undefined, raw?: string): boolean {
-  const normalized = (email ?? '').trim().toLowerCase();
-  if (!normalized) return false;
-  return adminEmails(raw).includes(normalized);
-}
+export { adminEmails, isAdminEmail } from '@/lib/admin/access';
 
 export type NmlsReviewAction = 'approve' | 'reject' | 'revoke';
 
@@ -76,6 +60,8 @@ export interface AdminProfileRow {
   createdAt: string;
   profileEmail: string | null;
   accountEmail: string | null;
+  /** False for seeded pages with no owner account. Those cannot be edited as an LO. */
+  hasOwner: boolean;
   nmlsId: string | null;
   company: string | null;
   states: string[];
@@ -163,6 +149,7 @@ export function buildAdminOverview(input: {
       createdAt: profile.created_at,
       profileEmail: profile.email,
       accountEmail: profile.owner_user_id ? (input.accountEmails.get(profile.owner_user_id) ?? null) : null,
+      hasOwner: Boolean(profile.owner_user_id),
       nmlsId: profile.individual_nmls_id,
       company: profile.company_dba || profile.company_legal_name,
       states: profile.licensed_states ?? [],

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { recordAdminAction } from '@/lib/admin/acting';
 import { flyerAccessForProfile } from '@/lib/lo/flyerAccessServer';
 import { UPGRADE_PROMPTS } from '@/lib/lo/tier';
 import { LO_ASSET_MAX_BYTES, LO_ASSETS_BUCKET, extensionForImage, sniffImageType } from '@/lib/lo/assets';
@@ -18,6 +19,7 @@ const BAD_FILE = 'Choose a JPG, PNG, or WebP under 5 MB.';
 export async function POST(request: Request) {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
+  await recordAdminAction(session.user, 'flyer_photo');
   const service = createServiceRoleClient();
   if (!service) return NextResponse.json({ ok: false, error: UNAVAILABLE }, { status: 503 });
 
