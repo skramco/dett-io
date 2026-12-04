@@ -2,11 +2,19 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TECHNOLOGY_LINE } from '../lib/lo/compliance';
-import { creditNeedsFollowUpTopUp, creditPublishDecision } from '../lib/lo/credits';
 import { resolveLoPlan } from '../lib/lo/editorPlan';
 import { picksForResolvedPlan, showPoweredBy, trimCalculatorPicks } from '../lib/lo/entitlements';
 import { propertyPageAccess, propertyPageExpiresAt, propertyPageRedirectPath } from '../lib/lo/propertyPages';
-import { publishPropertyPage } from '../lib/lo/publishPropertyPage';
+import {
+  FLYER_CARD_FAILED,
+  FLYER_SAVE_FAILED,
+  FlyerQuotaChangedError,
+  flyerChargeFor,
+  flyerPriceCents,
+  freeFlyersLeft,
+  publishFlyer,
+  type PublishFlyerDeps,
+} from '../lib/lo/flyerPricing';
 import type { LoCalculatorPick } from '../lib/lo/profile';
 
 const root = path.join(__dirname, '..');
@@ -17,14 +25,14 @@ function picks(slugs: string[]): LoCalculatorPick[] {
 
 describe('v2 plan resolution', () => {
   it('switches to all extras at 3 and leaves a none selection for the caller to trim', () => {
-    expect(resolveLoPlan({ billing: 'monthly', addon: 'each', pickCount: 7, removeBranding: false, autoTopUp: true }).addon).toBe('all');
-    expect(resolveLoPlan({ billing: 'monthly', addon: 'each', pickCount: 6, removeBranding: false, autoTopUp: true })).toMatchObject({
+    expect(resolveLoPlan({ billing: 'monthly', addon: 'each', pickCount: 7, removeBranding: false }).addon).toBe('all');
+    expect(resolveLoPlan({ billing: 'monthly', addon: 'each', pickCount: 6, removeBranding: false })).toMatchObject({
       addon: 'each',
       extraQuantity: 2,
     });
-    expect(resolveLoPlan({ billing: 'monthly', addon: 'each', pickCount: 4, removeBranding: false, autoTopUp: true }).addon).toBe('none');
-    expect(resolveLoPlan({ billing: 'annual', addon: 'all', pickCount: 4, removeBranding: false, autoTopUp: true }).addon).toBe('all');
-    expect(resolveLoPlan({ billing: 'monthly', addon: 'none', pickCount: 8, removeBranding: false, autoTopUp: true }).addon).toBe('none');
+    expect(resolveLoPlan({ billing: 'monthly', addon: 'each', pickCount: 4, removeBranding: false }).addon).toBe('none');
+    expect(resolveLoPlan({ billing: 'annual', addon: 'all', pickCount: 4, removeBranding: false }).addon).toBe('all');
+    expect(resolveLoPlan({ billing: 'monthly', addon: 'none', pickCount: 8, removeBranding: false }).addon).toBe('none');
   });
 
   it('keeps the first 4 picks with Affordability first', () => {
@@ -38,82 +46,205 @@ describe('v2 plan resolution', () => {
       'mortgage-cost',
       'down-payment',
     ]);
-    const plan = resolveLoPlan({ billing: 'monthly', addon: 'none', pickCount: 8, removeBranding: false, autoTopUp: true });
+    const plan = resolveLoPlan({ billing: 'monthly', addon: 'none', pickCount: 8, removeBranding: false });
     expect(picksForResolvedPlan(picks(['rent-vs-buy', 'affordability', 'refinance']), plan)).toHaveLength(3);
   });
 });
 
-describe('property-page credits', () => {
-  it('tops up below $15, debits when covered, and blocks a failed charge', () => {
-    expect(creditPublishDecision({ balanceCents: 1499, autoTopUp: true })).toBe('top_up');
-    expect(creditPublishDecision({ balanceCents: 1500, autoTopUp: true })).toBe('debit');
-    expect(creditPublishDecision({ balanceCents: 199, autoTopUp: false })).toBe('insufficient');
-    expect(creditPublishDecision({ balanceCents: 200, autoTopUp: false })).toBe('debit');
-    expect(creditNeedsFollowUpTopUp(1300, true)).toBe(true);
-    expect(creditNeedsFollowUpTopUp(1500, true)).toBe(false);
+/**
+ * In-memory model of lo_publish_flyer: free flyers counted per NMLS ID in a
+ * usage table that outlives profiles, legacy credit per profile, and a card.
+ */
+function flyerWorld() {
+  const usage: { nmlsId: string; profileId: string | null; charge: 'free' | 'credit' | 'card'; ref: string | null }[] = [];
+  const credit = new Map<string, number>();
+  const charges: string[] = [];
+  const refunds: string[] = [];
+  let nextPage = 0;
+  let cardWorks = true;
+  let saveFails = false;
+
+  function depsFor(account: { profileId: string; nmlsId: string; email: string }): PublishFlyerDeps {
+    const freeUsed = () => usage.filter((row) => row.nmlsId === account.nmlsId && row.charge === 'free').length;
+    const insert = (charge: 'free' | 'credit' | 'card', ref: string | null) => {
+      usage.push({ nmlsId: account.nmlsId, profileId: account.profileId, charge, ref });
+      nextPage += 1;
+      return `page-${nextPage}`;
+    };
+    return {
+      async usage() {
+        return { freeUsed: freeUsed(), legacyCreditCents: credit.get(account.profileId) ?? 0 };
+      },
+      async publishFree() {
+        if (freeUsed() >= 2) throw new FlyerQuotaChangedError();
+        return insert('free', null);
+      },
+      async publishWithCredit() {
+        const balance = credit.get(account.profileId) ?? 0;
+        if (balance < 200) throw new FlyerQuotaChangedError();
+        credit.set(account.profileId, balance - 200);
+        return insert('credit', null);
+      },
+      async charge(key) {
+        if (!cardWorks) return null;
+        charges.push(key);
+        return { paymentIntentId: `pi_${charges.length}` };
+      },
+      async publishPaid(paymentIntentId) {
+        if (saveFails) throw new Error('insert failed');
+        return insert('card', paymentIntentId);
+      },
+      async refund(paymentIntentId) {
+        refunds.push(paymentIntentId);
+      },
+      async insertExempt() {
+        nextPage += 1;
+        return `page-${nextPage}`;
+      },
+    };
+  }
+
+  return {
+    usage,
+    credit,
+    charges,
+    refunds,
+    depsFor,
+    deleteProfile(profileId: string) {
+      // lo_flyer_usage.profile_id is ON DELETE SET NULL, so the NMLS count stays.
+      for (const row of usage) if (row.profileId === profileId) row.profileId = null;
+      credit.delete(profileId);
+    },
+    setCard(works: boolean) {
+      cardWorks = works;
+    },
+    setSaveFails(fails: boolean) {
+      saveFails = fails;
+    },
+  };
+}
+
+describe('property flyer pricing', () => {
+  it('makes the first two flyers free, then $2 each, spending old credit before the card', () => {
+    expect(freeFlyersLeft(0)).toBe(2);
+    expect(freeFlyersLeft(1)).toBe(1);
+    expect(freeFlyersLeft(2)).toBe(0);
+    expect(freeFlyersLeft(9)).toBe(0);
+    expect(flyerChargeFor({ freeUsed: 0, legacyCreditCents: 0 })).toBe('free');
+    expect(flyerChargeFor({ freeUsed: 1, legacyCreditCents: 0 })).toBe('free');
+    expect(flyerChargeFor({ freeUsed: 2, legacyCreditCents: 0 })).toBe('card');
+    expect(flyerChargeFor({ freeUsed: 2, legacyCreditCents: 199 })).toBe('card');
+    expect(flyerChargeFor({ freeUsed: 2, legacyCreditCents: 200 })).toBe('credit');
+    expect(flyerChargeFor({ freeUsed: 0, legacyCreditCents: 2000 })).toBe('free');
+    expect(flyerPriceCents('free')).toBe(0);
+    expect(flyerPriceCents('credit')).toBe(0);
+    expect(flyerPriceCents('card')).toBe(200);
   });
 
-  it('does not publish when the top-up charge fails and still publishes for an exempt page', async () => {
-    const calls: string[] = [];
-    const blocked = await publishPropertyPage(
-      { exempt: false, balanceCents: 100, autoTopUp: true, attemptKey: 'a' },
-      {
-        claimTopUp: async () => true,
-        releaseTopUp: async () => {
-          calls.push('release');
-        },
-        chargeTopUp: async () => null,
-        grantTopUp: async () => {
-          calls.push('grant');
-        },
-        markTopUpFailed: async () => {
-          calls.push('failed');
-        },
-        clearTopUpFailed: async () => undefined,
-        debit: async () => {
-          calls.push('debit');
-          return 'page';
-        },
-        insertExempt: async () => 'exempt-page',
-        sendReceipt: async () => undefined,
-      },
-    );
-    expect(blocked.ok).toBe(false);
-    expect(calls).toEqual(['failed', 'release']);
-
-    const exempt = await publishPropertyPage(
-      { exempt: true, balanceCents: 0, autoTopUp: false, attemptKey: 'b' },
-      {
-        claimTopUp: async () => false,
-        releaseTopUp: async () => undefined,
-        chargeTopUp: async () => null,
-        grantTopUp: async () => undefined,
-        markTopUpFailed: async () => undefined,
-        clearTopUpFailed: async () => undefined,
-        debit: async () => 'should-not',
-        insertExempt: async () => 'exempt-page',
-        sendReceipt: async () => undefined,
-      },
-    );
-    expect(exempt).toEqual({ ok: true, pageId: 'exempt-page' });
+  it('charges $2 only on the third flyer and after', async () => {
+    const world = flyerWorld();
+    const deps = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'casey@example.com' });
+    const first = await publishFlyer({ exempt: false, attemptKey: 'a1' }, deps);
+    const second = await publishFlyer({ exempt: false, attemptKey: 'a2' }, deps);
+    const third = await publishFlyer({ exempt: false, attemptKey: 'a3' }, deps);
+    expect(first).toMatchObject({ ok: true, charged: 'free', freeLeft: 1 });
+    expect(second).toMatchObject({ ok: true, charged: 'free', freeLeft: 0 });
+    expect(third).toMatchObject({ ok: true, charged: 'card', freeLeft: 0 });
+    expect(world.charges).toEqual(['a3']);
   });
 
-  it('keeps a published page when the follow-up top-up fails', async () => {
-    const page = await publishPropertyPage(
-      { exempt: false, balanceCents: 1500, autoTopUp: true, attemptKey: 'c' },
-      {
-        claimTopUp: async () => true,
-        releaseTopUp: async () => undefined,
-        chargeTopUp: async () => null,
-        grantTopUp: async () => undefined,
-        markTopUpFailed: async () => undefined,
-        clearTopUpFailed: async () => undefined,
-        debit: async () => 'page-1',
-        insertExempt: async () => 'nope',
-        sendReceipt: async () => undefined,
-      },
-    );
-    expect(page).toEqual({ ok: true, pageId: 'page-1' });
+  it('spends a legacy credit balance before charging the card', async () => {
+    const world = flyerWorld();
+    world.credit.set('p1', 450);
+    const deps = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'casey@example.com' });
+    await publishFlyer({ exempt: false, attemptKey: 'a1' }, deps);
+    await publishFlyer({ exempt: false, attemptKey: 'a2' }, deps);
+    expect(await publishFlyer({ exempt: false, attemptKey: 'a3' }, deps)).toMatchObject({ charged: 'credit' });
+    expect(await publishFlyer({ exempt: false, attemptKey: 'a4' }, deps)).toMatchObject({ charged: 'credit' });
+    expect(world.credit.get('p1')).toBe(50);
+    expect(await publishFlyer({ exempt: false, attemptKey: 'a5' }, deps)).toMatchObject({ charged: 'card' });
+    expect(world.charges).toEqual(['a5']);
+  });
+
+  it('does not publish when the card fails, and refunds when the flyer cannot be saved', async () => {
+    const world = flyerWorld();
+    const deps = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'casey@example.com' });
+    await publishFlyer({ exempt: false, attemptKey: 'a1' }, deps);
+    await publishFlyer({ exempt: false, attemptKey: 'a2' }, deps);
+    world.setCard(false);
+    expect(await publishFlyer({ exempt: false, attemptKey: 'a3' }, deps)).toEqual({ ok: false, error: FLYER_CARD_FAILED });
+    expect(world.usage).toHaveLength(2);
+    world.setCard(true);
+    world.setSaveFails(true);
+    expect(await publishFlyer({ exempt: false, attemptKey: 'a4' }, deps)).toEqual({ ok: false, error: FLYER_SAVE_FAILED });
+    expect(world.refunds).toEqual(['pi_1']);
+    expect(world.usage).toHaveLength(2);
+  });
+
+  it('never charges or counts an exempt sample page', async () => {
+    const world = flyerWorld();
+    const deps = world.depsFor({ profileId: 'sample', nmlsId: '0000001', email: 'sample@example.com' });
+    for (let i = 0; i < 4; i += 1) {
+      expect(await publishFlyer({ exempt: true, attemptKey: `s${i}` }, deps)).toMatchObject({ ok: true, charged: 'exempt' });
+    }
+    expect(world.charges).toEqual([]);
+    expect(world.usage).toEqual([]);
+  });
+
+  it('keys free flyers by NMLS ID, so a changed email or a new account does not reset them', async () => {
+    const world = flyerWorld();
+    const original = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'casey@example.com' });
+    await publishFlyer({ exempt: false, attemptKey: 'a1' }, original);
+    await publishFlyer({ exempt: false, attemptKey: 'a2' }, original);
+
+    // Same account, new email: still no free flyers left.
+    const newEmail = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'casey.new@example.com' });
+    expect(await publishFlyer({ exempt: false, attemptKey: 'a3' }, newEmail)).toMatchObject({ charged: 'card' });
+
+    // The account is deleted and a new account later verifies the same NMLS ID.
+    world.deleteProfile('p1');
+    const second = world.depsFor({ profileId: 'p2', nmlsId: '1234567', email: 'other@example.com' });
+    expect(await publishFlyer({ exempt: false, attemptKey: 'b1' }, second)).toMatchObject({ charged: 'card' });
+    expect(world.charges).toEqual(['a3', 'b1']);
+
+    // A different NMLS ID gets its own two.
+    const someoneElse = world.depsFor({ profileId: 'p3', nmlsId: '7654321', email: 'casey@example.com' });
+    expect(await publishFlyer({ exempt: false, attemptKey: 'c1' }, someoneElse)).toMatchObject({ charged: 'free' });
+  });
+
+  it('re-prices when two accounts race for the last free flyer', async () => {
+    const world = flyerWorld();
+    const a = world.depsFor({ profileId: 'p1', nmlsId: '1234567', email: 'a@example.com' });
+    await publishFlyer({ exempt: false, attemptKey: 'a1' }, a);
+    // Stale usage read: the deps say one free flyer is left, but another request takes it first.
+    const raced: PublishFlyerDeps = {
+      ...a,
+      usage: (() => {
+        let calls = 0;
+        return async () => {
+          calls += 1;
+          if (calls === 1) {
+            await a.publishFree();
+            return { freeUsed: 1, legacyCreditCents: 0 };
+          }
+          return a.usage();
+        };
+      })(),
+    };
+    expect(await publishFlyer({ exempt: false, attemptKey: 'a3' }, raced)).toMatchObject({ ok: true, charged: 'card' });
+    expect(world.usage.filter((row) => row.charge === 'free')).toHaveLength(2);
+  });
+
+  it('enforces the same rule in the pasteable SQL, keyed and locked by NMLS ID', () => {
+    const sql = readFileSync(path.join(root, 'lib/supabase/lo-free-tier.sql'), 'utf8');
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS lo_flyer_usage');
+    expect(sql).toContain('profile_id UUID REFERENCES lo_profiles(id) ON DELETE SET NULL');
+    expect(sql).toContain("pg_advisory_xact_lock(hashtextextended('lo_flyer_nmls:' || nmls, 0))");
+    expect(sql).toContain("WHERE nmls_id = nmls AND charge = 'free'");
+    expect(sql).toContain('IF used >= 2 THEN');
+    expect(sql).toContain('CREATE UNIQUE INDEX IF NOT EXISTS lo_profiles_nmls_verified_id_key');
+    expect(sql).toContain('DROP FUNCTION IF EXISTS lo_claim_top_up');
+    expect(sql).not.toMatch(/[—–]/);
   });
 });
 

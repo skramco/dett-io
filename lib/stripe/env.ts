@@ -10,7 +10,7 @@
  *
  * Price ids, not amounts: base monthly, base annual, extra calculator
  * (licensed per unit), all-extras bundle, and remove branding. Create those
- * Prices in the Stripe Dashboard. Property flyers ($2 after the first two
+ * Prices in the Stripe Dashboard. Property flyers (two dollars after the first two
  * free per NMLS ID) are one-off PaymentIntents and need no Price id.
  * STRIPE_PRICE_CREDIT_PACK is no longer read (ENG-676 removed credits).
  *

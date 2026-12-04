@@ -29,8 +29,8 @@ export function loPlanTier(profile: {
 }
 
 /** Every paid feature is off on the free plan and on for paid and exempt pages. */
-export function loHasFeature(tier: LoPlanTier, _feature: LoPaidFeature): boolean {
-  return tier !== 'free';
+export function loHasFeature(tier: LoPlanTier, feature: LoPaidFeature): boolean {
+  return tier !== 'free' && feature in UPGRADE_PROMPTS;
 }
 
 /** Short upgrade prompts shown where a free LO reaches a paid feature. */

@@ -56,20 +56,30 @@ describe('LO profile publish rule', () => {
     expect(isLoProfilePublishable(completeProfile(), publicPicks)).toBe(true);
   });
 
-  it('requires an active subscription and keeps seeded samples public', () => {
-    expect(isLoProfilePublishable(completeProfile({ subscription_status: null }), publicPicks)).toBe(false);
-    expect(isLoProfilePublishable(completeProfile({ subscription_status: 'past_due' }), publicPicks)).toBe(
-      false,
-    );
-    expect(isLoProfilePublishable(completeProfile({ subscription_status: 'canceled' }), publicPicks)).toBe(
-      false,
-    );
-    expect(isLoProfilePublishable(completeProfile({ subscription_status: 'unpaid' }), publicPicks)).toBe(false);
-    expect(isLoProfilePublishable(completeProfile({ subscription_status: 'trialing' }), publicPicks)).toBe(
-      false,
-    );
+  it('publishes free pages without a subscription and keeps seeded samples public', () => {
+    for (const status of [null, 'past_due', 'canceled', 'unpaid', 'trialing'] as const) {
+      expect(isLoProfilePublishable(completeProfile({ subscription_status: status }), publicPicks)).toBe(true);
+    }
+    expect(isLoProfileReadyToPublish(completeProfile({ subscription_status: 'canceled' }), publicPicks)).toBe(true);
+    // Free pages still need NMLS verification.
     expect(
-      isLoProfileReadyToPublish(completeProfile({ subscription_status: 'canceled' }), publicPicks),
+      isLoProfilePublishable(
+        completeProfile({ subscription_status: null, nmls_manually_verified: false, nmls_verified_id: null }),
+        publicPicks,
+      ),
+    ).toBe(false);
+    expect(
+      isLoProfilePublishable(
+        completeProfile({ subscription_status: null, nmls_manually_verified: false, nmls_verified_id: '0000001' }),
+        publicPicks,
+      ),
+    ).toBe(true);
+    // A verified id that no longer matches the profile's NMLS ID does not count.
+    expect(
+      isLoProfilePublishable(
+        completeProfile({ subscription_status: null, nmls_manually_verified: false, nmls_verified_id: '0000009' }),
+        publicPicks,
+      ),
     ).toBe(false);
     expect(
       isLoProfilePublishable(

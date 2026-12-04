@@ -45,7 +45,16 @@ import {
   withLicensedStates,
   type LoEditorForm,
 } from '@/lib/lo/editor';
-import { suggestCalculatorAddon, type BillingPeriod, type CalculatorAddon, type ResolvedLoPlan } from '@/lib/lo/editorPlan';
+import {
+  BASE_MONTH_DOLLARS,
+  FREE_FLYERS_PER_NMLS,
+  PAGE_COST_DOLLARS,
+  PROPERTY_PAGE_LIFE_DAYS,
+  suggestCalculatorAddon,
+  type BillingPeriod,
+  type CalculatorAddon,
+  type ResolvedLoPlan,
+} from '@/lib/lo/editorPlan';
 import type { NmlsCheckResult } from '@/lib/lo/nmlsCheck';
 import {
   isLoProfileReadyToPublish,
@@ -76,7 +85,7 @@ export const EDITOR_STEPS = [
   { id: 'branding', label: 'Branding', hint: 'One brand color' },
   { id: 'calculators', label: 'Calculators', hint: 'Tabs borrowers see' },
   { id: 'leads', label: 'Lead settings', hint: 'Apply link and email' },
-  { id: 'plan', label: 'Plan', hint: 'Free or $5 plan, add-ons' },
+  { id: 'plan', label: 'Plan', hint: `Free or $${BASE_MONTH_DOLLARS} plan, add-ons` },
   { id: 'preview', label: 'Preview & publish', hint: 'Borrower view' },
 ] as const;
 
@@ -936,7 +945,7 @@ export function LoEditor({
                     <QrCodePanel url={loPageUrl(profile.slug)} fileBase={`dett-${profile.slug}`} />
                   ) : (
                     <FlowButton kind="secondary" size="sm" type="button" onClick={() => go('plan')}>
-                      See the $5 plan
+                      {`See the $${BASE_MONTH_DOLLARS} plan`}
                     </FlowButton>
                   )}
                 </EditorCard>
@@ -944,7 +953,7 @@ export function LoEditor({
                   title="Property flyers"
                   sub={
                     paid
-                      ? "Co-branded listing flyers with the agent. Each one opens your calculators prefilled with the home's numbers and has its own QR code. Your first 2 are free, then $2 each. Each lasts 45 days."
+                      ? `Co-branded listing flyers with the agent. Each one opens your calculators prefilled with the home's numbers and has its own QR code. Your first ${FREE_FLYERS_PER_NMLS} are free, then $${PAGE_COST_DOLLARS} each. Each lasts ${PROPERTY_PAGE_LIFE_DAYS} days.`
                       : UPGRADE_PROMPTS.flyers
                   }
                 >
@@ -954,7 +963,7 @@ export function LoEditor({
                     </FlowButton>
                   ) : (
                     <FlowButton kind="secondary" size="sm" type="button" onClick={() => go('plan')}>
-                      See the $5 plan
+                      {`See the $${BASE_MONTH_DOLLARS} plan`}
                     </FlowButton>
                   )}
                 </EditorCard>

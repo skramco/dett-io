@@ -97,6 +97,10 @@ const profile: LoDraftProfile = {
   subscription_status: null,
   company_attested_at: null,
   company_attestation_text: null,
+  free_calculator_slug: 'affordability',
+  nmls_verified_id: null,
+  nmls_check_result: null,
+  nmls_checked_at: null,
 };
 
 function memoryClaimStore(options: {
@@ -431,7 +435,24 @@ describe('slug claim and draft save', () => {
     const missing = await saveLoDraft('user-2', { full_name: 'No page' }, memoryClaimStore());
     expect(missing.status).toBe(404);
 
-    const limited = memoryClaimStore({ owned: profile });
+    // Free plan: stored picks are left alone and the free pick is saved instead.
+    const free = memoryClaimStore({ owned: profile });
+    let freeAllowanceCalls = 0;
+    free.calculatorAllowance = async () => {
+      freeAllowanceCalls += 1;
+      return { enforce: true, maxPicks: 4 };
+    };
+    const freeSave = await saveLoDraft(
+      'user-1',
+      { calculators: ['affordability', 'refinance', 'mortgage-cost', 'down-payment', 'rent-vs-buy'], free_calculator_slug: 'refinance' },
+      free,
+    );
+    expect(freeSave.status).toBe(200);
+    expect(freeAllowanceCalls).toBe(0);
+    expect(free.patches).toEqual([{ free_calculator_slug: 'refinance' }]);
+    expect(draftPatchFromBody({ free_calculator_slug: 'not-a-calculator' }).ok).toBe(false);
+
+    const limited = memoryClaimStore({ owned: { ...profile, subscription_status: 'active' } });
     limited.calculatorAllowance = async () => ({ enforce: true, maxPicks: 4 });
     const tooMany = await saveLoDraft(
       'user-1',

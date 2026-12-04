@@ -21,7 +21,7 @@ import {
   type BillingPeriod,
   type CalculatorAddon,
 } from '@/lib/lo/editorPlan';
-import { EditorCard, FieldLabel, FlowButton, Note, editorColors } from '@/components/lo/editor/ui';
+import { EditorCard, FlowButton, Note, editorColors } from '@/components/lo/editor/ui';
 
 const CATALOG_COUNT = 16;
 
@@ -369,7 +369,7 @@ function SubscriptionActions({
       ) : null}
       {!profile.billing_exempt && !subscriptionActive ? (
         <Box sx={{ fontSize: 14, mb: 1 }}>
-          You are on the free plan. Your page can publish without a card. Upgrade any time; payment details are entered on Stripe.
+          You are on the free plan. Your page can publish without a card. Upgrade any time. Payment details are entered on Stripe.
         </Box>
       ) : null}
       {!nmlsVerified && !profile.billing_exempt ? (

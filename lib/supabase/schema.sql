@@ -178,6 +178,9 @@ CREATE TRIGGER update_calculator_sessions_updated_at
 -- file can be pasted last.
 -- If the ENG-605 owner policies are missing, also paste
 -- lib/supabase/lo-owner-auth.sql.
+-- ENG-676: paste lib/supabase/lo-free-tier.sql after this file and after
+-- every file above. It adds the free plan, the one-time NMLS check, flyer
+-- usage keyed by NMLS ID, and replaces the owner lock and publish rule.
 -- company_attested_at and company_attestation_text are set by the publish
 -- route with the service role. lo_profiles_lock_owner_fields keeps a
 -- signed-in owner from writing them. Changing the company legal name, DBA,

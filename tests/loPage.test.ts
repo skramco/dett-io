@@ -79,6 +79,11 @@ function row(overrides: Partial<LoProfileRow> = {}): LoProfileRow {
     hide_powered_by: false,
     company_attested_at: null,
     company_attestation_text: null,
+    free_calculator_slug: 'affordability',
+    nmls_verified_id: null,
+    nmls_check_result: null,
+    nmls_checked_at: null,
+    nmls_verified_at: null,
     owner_user_id: null,
     ...overrides,
   };
@@ -186,9 +191,14 @@ describe('loan officer page display', () => {
       }),
       error: null,
     }));
-    await expect(fetchPublishableLoProfile('paid-lo', lapsed)).resolves.toBeNull();
-    expect(toPublicLoProfile(profile({ billing_exempt: false, subscription_status: 'canceled' }))).toBeNull();
-    expect(toPublicLoProfile(profile({ billing_exempt: false, subscription_status: null }))).toBeNull();
+    // A lapsed subscription falls back to the free plan instead of a not-found page.
+    await expect(fetchPublishableLoProfile('paid-lo', lapsed)).resolves.toMatchObject({ slug: 'paid-lo' });
+    const canceled = toPublicLoProfile(profile({ billing_exempt: false, subscription_status: 'canceled' }));
+    expect(canceled).toMatchObject({ plan: 'free', canShare: false, showPoweredBy: true });
+    const freePage = toPublicLoProfile(profile({ billing_exempt: false, subscription_status: null }));
+    expect(freePage).toMatchObject({ plan: 'free', canShare: false, showPoweredBy: true });
+    const paidPage = toPublicLoProfile(profile({ billing_exempt: false, subscription_status: 'active' }));
+    expect(paidPage).toMatchObject({ plan: 'paid', canShare: true });
 
     const active = vi.fn(async () => ({
       data: row({ slug: 'paid-lo', billing_exempt: false, subscription_status: 'active' }),
