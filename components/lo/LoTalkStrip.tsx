@@ -1,9 +1,15 @@
 'use client';
 
 import { Box, Button, Typography } from '@mui/material';
+import { sendLoEvent } from '@/components/lo/LoPageBeacon';
 import type { PublicLoProfile } from '@/lib/lo/display';
+import { useLoPageSlug } from '@/lib/lo/pageContext';
 
 export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
+  const slug = useLoPageSlug();
+  const track = (kind: 'apply_click' | 'call_click' | 'email_click') => () => {
+    if (slug) sendLoEvent({ slug, kind });
+  };
   return (
     <Box
       sx={{
@@ -34,6 +40,7 @@ export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-describedby="lo-preapproval-note"
+          onClick={track('apply_click')}
           sx={{ height: 46, borderRadius: '6px', flex: 'none' }}
         >
           {profile.preapprovalLabel}
@@ -41,12 +48,12 @@ export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
       ) : (
         <Box sx={{ display: 'flex', gap: 1.25, flex: 'none' }}>
           {profile.phoneHref ? (
-            <Button variant="outlined" color="primary" href={profile.phoneHref} sx={{ height: 46, borderRadius: '6px'}}>
+            <Button variant="outlined" color="primary" href={profile.phoneHref} onClick={track('call_click')} sx={{ height: 46, borderRadius: '6px' }}>
               Call
             </Button>
           ) : null}
           {profile.emailHref ? (
-            <Button variant="outlined" color="primary" href={profile.emailHref} sx={{ height: 46, borderRadius: '6px'}}>
+            <Button variant="outlined" color="primary" href={profile.emailHref} onClick={track('email_click')} sx={{ height: 46, borderRadius: '6px' }}>
               Email
             </Button>
           ) : null}

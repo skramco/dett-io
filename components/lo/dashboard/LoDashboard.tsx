@@ -10,6 +10,7 @@ import type { LoDashboardData, LoPageStatus } from '@/lib/lo/dashboard';
 import { CREDIT_PACK_DOLLARS, CREDIT_PACK_FLYERS, SOLO_PLAN_NAME } from '@/lib/lo/editorPlan';
 import { flyersCovered } from '@/lib/lo/flyerPricing';
 import { loPageUrl } from '@/lib/lo/publicUrls';
+import { preapprovalLabel } from '@/lib/lo/preapprovalLabel';
 import { UPGRADE_PROMPTS } from '@/lib/lo/tier';
 
 const STATUS_COPY: Record<LoPageStatus, { label: string; tone: 'ok' | 'warn' | 'info'; body: string }> = {
@@ -86,6 +87,7 @@ export function LoDashboard({
   creditNotice: 'added' | 'pending' | 'canceled' | null;
 }) {
   const { profile, tier, status, billing, analytics } = data;
+  const applyLabel = preapprovalLabel(profile.preapproval_label);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
   const [freePick, setFreePick] = useState<string>(data.picks[0] ?? '');
@@ -368,6 +370,8 @@ export function LoDashboard({
               <Stat label="Flyer views" value={analytics.flyerViews} />
               <Stat label="Shares" value={analytics.shares} />
               <Stat label="Leads" value={analytics.leads} />
+              <Stat label={`"${applyLabel}" clicks`} value={analytics.buttonClicks.apply} />
+              <Stat label="Call and Email clicks" value={analytics.buttonClicks.call + analytics.buttonClicks.email} />
             </Box>
             <Box sx={{ mt: 2.5 }}>
               <Box sx={{ fontWeight: 600, fontSize: 14, mb: 1 }}>Views per day</Box>
@@ -389,6 +393,11 @@ export function LoDashboard({
           <>
             <Box sx={statGridSx}>
               <Stat label="Page visits, last 30 days" value={data.pageViews30 ?? '-'} />
+              <Stat label={`"${applyLabel}" clicks`} value={data.buttonClicks30?.apply ?? '-'} />
+              <Stat
+                label="Call and Email clicks"
+                value={data.buttonClicks30 ? data.buttonClicks30.call + data.buttonClicks30.email : '-'}
+              />
             </Box>
             <Box sx={{ fontSize: 14.5, mt: 2 }}>{UPGRADE_PROMPTS.analytics}</Box>
             {tier === 'free' ? (

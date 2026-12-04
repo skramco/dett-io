@@ -203,7 +203,7 @@ CREATE TABLE IF NOT EXISTS lo_page_events (
   source TEXT,
   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
   CONSTRAINT lo_page_events_kind CHECK (
-    kind IN ('page_view', 'calculator_open', 'share', 'lead', 'flyer_view', 'qr_scan')
+    kind IN ('page_view', 'calculator_open', 'share', 'lead', 'flyer_view', 'qr_scan', 'apply_click', 'call_click', 'email_click')
   ),
   CONSTRAINT lo_page_events_slug_format CHECK (
     calculator_slug IS NULL OR calculator_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'
