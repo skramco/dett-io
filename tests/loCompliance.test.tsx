@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { LoComplianceFooter } from '../components/lo/LoComplianceFooter';
 import { LoIllustrationLabel } from '../components/lo/LoIllustrationLabel';
 import {
-  HUD_ART_PENDING,
   ILLUSTRATION_LABEL_AFTER_NAMES,
   ILLUSTRATION_LABEL_AFTER_SOURCE,
   ILLUSTRATION_LABEL_BEFORE_SOURCE,
@@ -212,17 +211,18 @@ describe('loan officer compliance footer', () => {
     expect(html).not.toContain('href="http://www.nmlsconsumeraccess.org"');
 
     expect(text).toContain(LO_SUPPLIED_STATE_NOTE);
-    expect(text).toContain('TX: Sample Texas licensing line for fictional Casey Rivera.');
-    expect(text).toContain('CO: Sample Colorado licensing line for fictional Casey Rivera.');
+    // Lines come from the state rules now, not stored text.
+    expect(text).not.toContain('Sample Texas licensing line');
+    expect(text).toContain('Licensed in Texas and Colorado.');
+    expect(text).toContain('Texas Department of Savings and Mortgage Lending');
     expect(text).not.toContain('California');
     expect(text).not.toContain('Must not render');
 
     expect(text).toContain('Equal Housing Opportunity');
     expect(text).not.toContain('Equal Housing Lender');
-    expect(text).toContain(HUD_ART_PENDING);
-    expect(html).toContain('data-hud-logo="placeholder"');
-    expect(html).not.toContain('<img');
-    expect(html).not.toContain('<svg');
+    expect(html).toContain('data-hud-logo="opportunity"');
+    expect(html).toContain('src="/compliance/equal-housing-opportunity.svg"');
+    expect(html).toContain('alt="Equal Housing Opportunity"');
 
     expect(text).toContain(NOT_A_COMMITMENT_LINE);
     expect(equalHousingLabel('lender')).toBe('Equal Housing Lender');
@@ -244,8 +244,10 @@ describe('loan officer compliance footer', () => {
     expect(text).not.toContain('Equal Housing Opportunity');
     expect(text).toContain('Fictional Harbor Mortgage LLC');
     expect(text).not.toContain('DBA');
-    expect(text).toContain('TX: Sample Texas licensing line.');
+    expect(text).toContain('Licensed in Texas.');
+    expect(text).not.toContain('Sample Texas licensing line');
     expect(text).not.toContain('Named nowhere');
+    expect(html).toContain('src="/compliance/equal-housing-lender.svg"');
   });
 });
 

@@ -149,6 +149,8 @@ export interface Database {
           primary_color: string | null
           licensed_states: string[]
           state_disclosures: Json
+          /** Added by sql/6-lo-state-footer.sql. Absent until that runs. */
+          state_license_info?: Json
           equal_housing_variant: 'opportunity' | 'lender'
           nmls_manually_verified: boolean
           published: boolean
@@ -188,6 +190,7 @@ export interface Database {
           primary_color?: string | null
           licensed_states?: string[]
           state_disclosures?: Json
+          state_license_info?: Json
           equal_housing_variant: 'opportunity' | 'lender'
           nmls_manually_verified?: boolean
           published?: boolean
@@ -227,6 +230,7 @@ export interface Database {
           primary_color?: string | null
           licensed_states?: string[]
           state_disclosures?: Json
+          state_license_info?: Json
           equal_housing_variant?: 'opportunity' | 'lender'
           nmls_manually_verified?: boolean
           published?: boolean

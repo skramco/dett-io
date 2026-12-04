@@ -109,10 +109,24 @@ describe('loan officer page display', () => {
       licensedStates: ['TX', 'CO'],
       address: '100 Sample Street, Suite 200, Austin, TX 78701',
       equalHousingVariant: 'opportunity',
+      // Generated from the state rules; stored text is only a fallback.
       stateDisclosureLines: [
-        { code: 'TX', text: 'Sample Texas line.' },
-        { code: 'CO', text: 'Sample Colorado line.' },
+        {
+          code: 'TX',
+          text: 'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID #0000002). Casey Rivera (NMLS ID #0000001), licensed in Texas.',
+        },
+        {
+          code: 'CO',
+          text: 'Fictional Harbor Mortgage LLC, DBA Harbor Home Loans (NMLS ID #0000002). Casey Rivera (NMLS ID #0000001), licensed in Colorado. Phone: 512-555-0199.',
+        },
       ],
+      stateFooter: {
+        licensedIn: ['Texas', 'Colorado'],
+        temporaryIn: [],
+        contact: ['Phone: 512-555-0199.'],
+        stateNotes: [],
+      },
+      showTexasNotice: true,
       phone: '512-555-0199',
       phoneHref: 'tel:5125550199',
       email: 'casey.rivera@example.com',

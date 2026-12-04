@@ -90,6 +90,7 @@ const profile: LoDraftProfile = {
   primary_color: null,
   licensed_states: [],
   state_disclosures: {},
+  state_license_info: {},
   equal_housing_variant: 'opportunity',
   nmls_manually_verified: false,
   published: false,
@@ -427,6 +428,8 @@ describe('slug claim and draft save', () => {
         company_legal_name: 'Fictional Harbor Mortgage LLC',
         company_dba: null,
         equal_housing_variant: 'lender',
+        // Always regenerated from the state rules on save. No states, so no lines.
+        state_disclosures: {},
       },
     ]);
     expect(JSON.stringify(store.patches)).not.toContain('nmls_manually_verified');
@@ -451,7 +454,7 @@ describe('slug claim and draft save', () => {
     );
     expect(freeSave.status).toBe(200);
     expect(freeAllowanceCalls).toBe(0);
-    expect(free.patches).toEqual([{ free_calculator_slug: 'refinance' }]);
+    expect(free.patches).toEqual([{ free_calculator_slug: 'refinance', state_disclosures: {} }]);
     expect(draftPatchFromBody({ free_calculator_slug: 'not-a-calculator' }).ok).toBe(false);
 
     const limited = memoryClaimStore({ owned: { ...profile, subscription_status: 'active' } });

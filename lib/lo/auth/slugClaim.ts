@@ -11,6 +11,7 @@ import { freeCalculatorSlug } from '@/lib/lo/tier';
 import { parseBrandHex } from '@/lib/theme/contrast';
 import type { Json } from '@/lib/supabase/types';
 import type { LoProfileRow } from '@/lib/lo/loadProfile';
+import { parseStateLicenseInfo, stateLicenseInfoRecord, type StateLicenseInfoMap } from '@/lib/lo/stateFooter';
 
 const SLUG_SUFFIXES = ['lo', 'home', 'page', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 
@@ -36,6 +37,8 @@ export interface LoDraftProfile {
   primary_color: string | null;
   licensed_states: string[];
   state_disclosures: Record<string, string>;
+  /** Per-state license details the state footer rules need, such as a state license number. */
+  state_license_info: StateLicenseInfoMap;
   equal_housing_variant: EqualHousingVariant;
   /** Read-only. Support override for NMLS verification. The automated check sets nmls_verified_id. */
   nmls_manually_verified: boolean;
@@ -83,6 +86,7 @@ export interface DraftPatch {
   primary_color?: string | null;
   licensed_states?: string[];
   state_disclosures?: Record<string, string>;
+  state_license_info?: StateLicenseInfoMap;
   equal_housing_variant?: EqualHousingVariant;
   free_calculator_slug?: string;
   temporary_authority_states?: string[];
@@ -250,6 +254,7 @@ export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
     primary_color: row.primary_color,
     licensed_states: row.licensed_states ?? [],
     state_disclosures: disclosureRecord(row.state_disclosures),
+    state_license_info: stateLicenseInfoRecord(row.state_license_info),
     equal_housing_variant: isEqualHousingVariant(row.equal_housing_variant) ? row.equal_housing_variant : 'opportunity',
     nmls_manually_verified: row.nmls_manually_verified === true,
     published: row.published === true,
@@ -338,6 +343,11 @@ export function draftPatchFromBody(body: unknown): { ok: true; patch: DraftPatch
     const parsed = parseDisclosures(record.state_disclosures, patch.licensed_states);
     if (!parsed.ok) return { ok: false, error: 'Shorten each state licensing line and try again.' };
     patch.state_disclosures = parsed.value;
+  }
+  if ('state_license_info' in record) {
+    const parsed = parseStateLicenseInfo(record.state_license_info, patch.licensed_states);
+    if (!parsed.ok) return { ok: false, error: 'Check the state license details and save again.' };
+    patch.state_license_info = parsed.value;
   }
 
   if ('temporary_authority_states' in record) {

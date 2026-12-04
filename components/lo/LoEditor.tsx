@@ -29,20 +29,19 @@ import {
   companyLicensingKey,
 } from '@/lib/lo/attestation';
 import type { LoDraftProfile } from '@/lib/lo/auth/slugClaim';
+import type { StateLicenseInfo } from '@/lib/lo/stateFooter';
 import { LO_PREVIEW_MESSAGE, type LoPreviewFrameMessage } from '@/lib/lo/previewFrame';
 import {
-  applyLicensingLineTemplate,
-  canDraftLicensingLines,
   editorFormFromProfile,
   editorFormToBody,
   editorLicensingSnapshot,
   editorPicksForForm,
   editorPreviewProfile,
-  fillEmptyStateDisclosures,
   normalizeNmlsId,
   preapprovalLinkState,
   publishFieldsFromEditor,
   selectAllLicenseStates,
+  setStateLicenseValue,
   toggleTemporaryAuthority,
   withLicensedStates,
   type LoEditorForm,
@@ -200,7 +199,6 @@ export function LoEditor({
       }),
     [form.licensed_states],
   );
-  const draftReady = canDraftLicensingLines(form);
   const individualNmls = normalizeNmlsId(form.individual_nmls_id);
   const companyNmls = normalizeNmlsId(form.company_nmls_id);
   const applyState = preapprovalLinkState(form.preapproval_url);
@@ -471,14 +469,6 @@ export function LoEditor({
     void uploadAsset(kind, file);
   }
 
-  function applyTemplateToAll() {
-    const confirmed = window.confirm(
-      'Replace the licensing line for every selected state with the draft from your name and NMLS fields? This overwrites lines you already wrote. Review each line before you publish. Dett.io does not verify or certify the wording.',
-    );
-    if (!confirmed) return;
-    setForm((current) => ({ ...current, state_disclosures: applyLicensingLineTemplate(current) }));
-  }
-
   // A live page updates on every save, so the button says so instead of "Save draft".
   const saveLabel = profile.published ? 'Save changes' : 'Save draft';
   const onRatio = getContrastRatio(tokens.color, tokens.on);
@@ -681,7 +671,6 @@ export function LoEditor({
                 checkResult={profile.nmls_check_result}
                 knownSelected={knownSelected}
                 extraStates={extraStates}
-                draftReady={draftReady}
                 individualNmls={individualNmls}
                 companyNmls={companyNmls}
                 onKnownStates={setKnownStates}
@@ -689,11 +678,7 @@ export function LoEditor({
                 onToggleTemporaryAuthority={(code) => setForm((current) => toggleTemporaryAuthority(current, code))}
                 onSelectAll={() => setForm((current) => withLicensedStates(current, selectAllLicenseStates(current.licensed_states)))}
                 onClear={() => setForm((current) => withLicensedStates(current, []))}
-                onFillEmpty={() => setForm((current) => ({ ...current, state_disclosures: fillEmptyStateDisclosures(current) }))}
-                onApplyAll={applyTemplateToAll}
-                onDisclosure={(code, value) =>
-                  setForm((current) => ({ ...current, state_disclosures: { ...current.state_disclosures, [code]: value } }))
-                }
+                onStateLicense={(code, key, value) => setForm((current) => setStateLicenseValue(current, code, key, value))}
               />
             ) : null}
 
@@ -1080,7 +1065,6 @@ function ProfileStep({
   checkResult,
   knownSelected,
   extraStates,
-  draftReady,
   individualNmls,
   companyNmls,
   onKnownStates,
@@ -1088,9 +1072,7 @@ function ProfileStep({
   onToggleTemporaryAuthority,
   onSelectAll,
   onClear,
-  onFillEmpty,
-  onApplyAll,
-  onDisclosure,
+  onStateLicense,
 }: {
   form: LoEditorForm;
   setField: <Key extends keyof LoEditorForm>(key: Key, value: LoEditorForm[Key]) => void;
@@ -1101,7 +1083,6 @@ function ProfileStep({
   checkResult: NmlsCheckResult | null;
   knownSelected: { code: string; name: string }[];
   extraStates: string[];
-  draftReady: boolean;
   individualNmls: string | null;
   companyNmls: string | null;
   onKnownStates: (selected: readonly { code: string }[]) => void;
@@ -1109,9 +1090,7 @@ function ProfileStep({
   onToggleTemporaryAuthority: (code: string) => void;
   onSelectAll: () => void;
   onClear: () => void;
-  onFillEmpty: () => void;
-  onApplyAll: () => void;
-  onDisclosure: (code: string, value: string) => void;
+  onStateLicense: (code: string, key: keyof StateLicenseInfo, value: string) => void;
 }) {
   return (
     <Box>
@@ -1179,7 +1158,6 @@ function ProfileStep({
         checkResult={checkResult}
         knownSelected={knownSelected}
         extraStates={extraStates}
-        draftReady={draftReady}
         individualNmls={individualNmls}
         companyNmls={companyNmls}
         onKnownStates={onKnownStates}
@@ -1187,9 +1165,7 @@ function ProfileStep({
         onToggleTemporaryAuthority={onToggleTemporaryAuthority}
         onSelectAll={onSelectAll}
         onClear={onClear}
-        onFillEmpty={onFillEmpty}
-        onApplyAll={onApplyAll}
-        onDisclosure={onDisclosure}
+        onStateLicense={onStateLicense}
         onEqualHousing={(value) => setField('equal_housing_variant', value)}
         onIndividualNmls={(value) => setField('individual_nmls_id', value)}
         onCompanyNmls={(value) => setField('company_nmls_id', value)}

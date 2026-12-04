@@ -12,9 +12,16 @@ export const NOT_A_COMMITMENT_LINE =
   'This is not a commitment to lend. All loans are subject to credit approval and underwriting.';
 
 export const LO_SUPPLIED_STATE_NOTE =
-  'State licensing lines are supplied by the loan officer. Dett does not certify them.';
+  'State licensing lines are built from details supplied by the loan officer. Dett does not certify them.';
 
-export const HUD_ART_PENDING = 'Pending official HUD art';
+/**
+ * Equal housing logos, hosted in /public/compliance. Traced from the official
+ * HUD artwork (fheo400.eps, hud.gov/contactus/hudgraphics). The Lender version
+ * reuses the HUD house mark; see the comment in each SVG.
+ */
+export function equalHousingLogoSrc(variant: EqualHousingVariant): string {
+  return variant === 'lender' ? '/compliance/equal-housing-lender.svg' : '/compliance/equal-housing-opportunity.svg';
+}
 
 export const ILLUSTRATION_LABEL_BEFORE_SOURCE =
   'The starting rate in this calculator is a recent national market average (';

@@ -156,7 +156,7 @@ export function loProfilePublishChecklist(
     { id: 'states', label: 'At least one state', met: statesAreListable(profile) && temporaryAuthorityIsSubset(profile) },
     {
       id: 'disclosures',
-      label: 'A disclosure line for every state',
+      label: 'License details for every state',
       met: disclosuresCoverStates(profile),
     },
     {

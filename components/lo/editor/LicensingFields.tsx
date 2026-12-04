@@ -1,10 +1,12 @@
 'use client';
 
-import { Autocomplete, Box, Checkbox, Chip, FormControlLabel, Link, TextField } from '@mui/material';
+import { Autocomplete, Box, Checkbox, Chip, FormControlLabel, Link, MenuItem, TextField } from '@mui/material';
 import { NmlsVerifyBadge } from '@/components/lo/NmlsVerifyBadge';
 import { EditorCard, FieldHelp, FieldLabel, FlowButton, Note, editorColors } from '@/components/lo/editor/ui';
 import { nmlsCompanyConsumerAccessUrl, nmlsConsumerAccessUrl } from '@/lib/lo/display';
-import { licenseStateLabel, type LoEditorForm } from '@/lib/lo/editor';
+import { editorStateLine, licenseStateLabel, type LoEditorForm } from '@/lib/lo/editor';
+import { equalHousingLabel, equalHousingLogoSrc } from '@/lib/lo/compliance';
+import { missingStateFields, stateFieldRequirements, type StateLicenseInfo } from '@/lib/lo/stateFooter';
 import { NMLS_RESULT_MESSAGES, NMLS_SUPPORT_EMAIL, type NmlsCheckResult } from '@/lib/lo/nmlsCheck';
 import { filterLicenseStates, US_LICENSE_STATES } from '@/lib/lo/states';
 
@@ -14,7 +16,6 @@ export function LicensingFields({
   checkResult,
   knownSelected,
   extraStates,
-  draftReady,
   individualNmls,
   companyNmls,
   onKnownStates,
@@ -22,9 +23,7 @@ export function LicensingFields({
   onToggleTemporaryAuthority,
   onSelectAll,
   onClear,
-  onFillEmpty,
-  onApplyAll,
-  onDisclosure,
+  onStateLicense,
   onEqualHousing,
   onIndividualNmls,
   onCompanyNmls,
@@ -35,7 +34,6 @@ export function LicensingFields({
   checkResult: NmlsCheckResult | null;
   knownSelected: { code: string; name: string }[];
   extraStates: string[];
-  draftReady: boolean;
   individualNmls: string | null;
   companyNmls: string | null;
   onKnownStates: (selected: readonly { code: string }[]) => void;
@@ -43,9 +41,7 @@ export function LicensingFields({
   onToggleTemporaryAuthority: (code: string) => void;
   onSelectAll: () => void;
   onClear: () => void;
-  onFillEmpty: () => void;
-  onApplyAll: () => void;
-  onDisclosure: (code: string, value: string) => void;
+  onStateLicense: (code: string, key: keyof StateLicenseInfo, value: string) => void;
   onEqualHousing: (value: 'opportunity' | 'lender') => void;
   onIndividualNmls: (value: string) => void;
   onCompanyNmls: (value: string) => void;
@@ -103,13 +99,13 @@ export function LicensingFields({
           </Link>
         ) : null}
         {individualNmls || companyNmls ? (
-          <FieldHelp>The link opens the public NMLS record in a new tab. Use it to review licenses, then edit the lines yourself. This page does not read that site.</FieldHelp>
+          <FieldHelp>The link opens the public NMLS record in a new tab. Use it to check your licenses and license numbers. This page does not read that site.</FieldHelp>
         ) : null}
       </Box>
       <Box sx={{ mt: 2 }}>
         <FieldLabel>Licensed states</FieldLabel>
         <Box sx={{ color: editorColors.muted, fontSize: 13.5, mb: 1 }}>
-          Choose each state where you can originate. Search the list or use Select all, then review the licensing line for that state.
+          Choose each state where you can originate. We write the footer each state requires from your details. Some states need more, such as a state license number, and the page cannot publish until you add it.
           Mark a state as temporary authority if you work there under temporary authority. Your page lists those states apart and never calls them licensed.
         </Box>
         <Autocomplete
@@ -144,41 +140,22 @@ export function LicensingFields({
           </Box>
         ) : null}
       </Box>
-      <FieldHelp>
-        Draft lines are a starting point from the fields you entered. Confirm each line against your licenses before you publish. Dett.io does not verify or certify the wording.
-      </FieldHelp>
-      {!draftReady ? <FieldHelp>Fill stays off until your name, company legal name, company NMLS ID, and individual NMLS ID are filled in.</FieldHelp> : null}
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1.5 }}>
-        <FlowButton kind="secondary" size="sm" type="button" disabled={!draftReady || form.licensed_states.length === 0} onClick={onFillEmpty}>
-          Fill empty from template
-        </FlowButton>
-        <FlowButton kind="secondary" size="sm" type="button" disabled={!draftReady || form.licensed_states.length === 0} onClick={onApplyAll}>
-          Apply to all selected states
-        </FlowButton>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mt: 1.5 }}>
+        {form.licensed_states.map((code) => (
+          <StateFooterCard
+            key={code}
+            form={form}
+            code={code}
+            onToggleTemporaryAuthority={onToggleTemporaryAuthority}
+            onStateLicense={onStateLicense}
+          />
+        ))}
       </Box>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, mt: 1.5 }}>
-        {form.licensed_states.map((code) => {
-          const temporary = form.temporary_authority_states.includes(code);
-          return (
-            <Box key={code}>
-              <TextField
-                size="small"
-                label={`${licenseStateLabel(code)} ${temporary ? 'temporary authority' : 'licensing'} line`}
-                value={form.state_disclosures[code] ?? ''}
-                onChange={(event) => onDisclosure(code, event.target.value)}
-                fullWidth
-              />
-              <FormControlLabel
-                sx={{ ml: 0, mt: 0.25, '& .MuiFormControlLabel-label': { fontSize: 13 } }}
-                control={
-                  <Checkbox size="small" checked={temporary} onChange={() => onToggleTemporaryAuthority(code)} />
-                }
-                label={`Temporary authority in ${licenseStateLabel(code)} (not licensed yet)`}
-              />
-            </Box>
-          );
-        })}
-      </Box>
+      {form.licensed_states.length > 0 ? (
+        <FieldHelp>
+          Footer wording follows each state&apos;s advertising rules as we read them. It is not legal advice. Check it with your compliance team before you publish.
+        </FieldHelp>
+      ) : null}
       <Box sx={{ mt: 2.5 }}>
         <FieldLabel>Equal housing statement</FieldLabel>
         <Box role="radiogroup" aria-label="Equal housing statement" sx={{ display: 'inline-flex', bgcolor: '#EEF0F4', borderRadius: '6px', p: '4px', gap: '4px', maxWidth: '100%', flexWrap: 'wrap' }}>
@@ -189,12 +166,104 @@ export function LicensingFields({
             Equal Housing Opportunity
           </FlowButton>
         </Box>
-        <FieldHelp>
-          {form.equal_housing_variant === 'lender'
-            ? 'Choose if your company funds loans (a lender).'
-            : 'Choose if your company arranges loans with other lenders (a broker).'}
-        </FieldHelp>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 1.25 }}>
+          <Box
+            component="img"
+            src={equalHousingLogoSrc(form.equal_housing_variant)}
+            alt={equalHousingLabel(form.equal_housing_variant)}
+            sx={{ width: 48, height: 'auto', display: 'block' }}
+          />
+          <FieldHelp>
+            {form.equal_housing_variant === 'lender'
+              ? 'Choose if your company funds loans (a lender). The logo is added to your page and flyers for you.'
+              : 'Choose if your company arranges loans with other lenders (a broker). The logo is added to your page and flyers for you.'}
+          </FieldHelp>
+        </Box>
       </Box>
     </EditorCard>
+  );
+}
+
+function StateFooterCard({
+  form,
+  code,
+  onToggleTemporaryAuthority,
+  onStateLicense,
+}: {
+  form: LoEditorForm;
+  code: string;
+  onToggleTemporaryAuthority: (code: string) => void;
+  onStateLicense: (code: string, key: keyof StateLicenseInfo, value: string) => void;
+}) {
+  const name = licenseStateLabel(code);
+  const temporary = form.temporary_authority_states.includes(code);
+  const info = form.state_license_info[code];
+  const fields = stateFieldRequirements(code, info);
+  const missing = missingStateFields(form, code);
+  const line = editorStateLine(form, code);
+  return (
+    <Box
+      data-state-card={code}
+      sx={{ border: '1px solid', borderColor: missing.length ? '#E8B4A6' : '#E3E6EC', borderRadius: '8px', p: 1.5, bgcolor: '#fff' }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+        <Box sx={{ fontWeight: 700, fontSize: 14 }}>{name}</Box>
+        <FormControlLabel
+          sx={{ m: 0, '& .MuiFormControlLabel-label': { fontSize: 13 } }}
+          control={<Checkbox size="small" checked={temporary} onChange={() => onToggleTemporaryAuthority(code)} />}
+          label="Temporary authority (not licensed yet)"
+        />
+      </Box>
+      {fields.length > 0 ? (
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, mt: 1 }}>
+          {fields.map((field) => {
+            const key = field.kind as keyof StateLicenseInfo;
+            const value = info?.[key] ?? '';
+            if (field.options) {
+              return (
+                <TextField
+                  key={field.kind}
+                  select
+                  size="small"
+                  label={field.label}
+                  value={value}
+                  required={field.required}
+                  onChange={(event) => onStateLicense(code, key, event.target.value)}
+                  fullWidth
+                >
+                  {field.options.map((option) => (
+                    <MenuItem key={option.id} value={option.id}>
+                      {option.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              );
+            }
+            return (
+              <TextField
+                key={field.kind}
+                size="small"
+                label={field.label}
+                value={value}
+                required={field.required}
+                error={field.required && !String(value).trim()}
+                helperText={field.help}
+                onChange={(event) => onStateLicense(code, key, event.target.value)}
+                fullWidth
+              />
+            );
+          })}
+        </Box>
+      ) : null}
+      {line ? (
+        <Box sx={{ mt: 1, fontSize: 12.5, color: editorColors.muted }} data-state-preview={code}>
+          {line}
+        </Box>
+      ) : (
+        <Box role="alert" sx={{ mt: 1 }}>
+          <Note tone="warn">Needed for the {name} footer: {missing.join(', ')}.</Note>
+        </Box>
+      )}
+    </Box>
   );
 }

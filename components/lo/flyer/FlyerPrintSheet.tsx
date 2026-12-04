@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import type { PublicLoProfile } from '@/lib/lo/display';
-import { LICENSING_LINE, NOT_A_COMMITMENT_LINE, TECHNOLOGY_LINE, equalHousingLabel } from '@/lib/lo/compliance';
+import { LICENSING_LINE, NOT_A_COMMITMENT_LINE, TECHNOLOGY_LINE, equalHousingLabel, equalHousingLogoSrc } from '@/lib/lo/compliance';
+import { TEXAS_SML_NOTICE } from '@/lib/lo/stateDisclosureRules';
+import { licensedInSentence, temporaryInSentence } from '@/lib/lo/stateFooter';
 import { type FlyerData } from '@/lib/lo/flyer';
 import type { FlyerScenario, FlyerScenarioResult } from '@/lib/lo/flyerPayment';
 import { formatCurrency } from '@/lib/format';
@@ -75,7 +77,10 @@ export const FLYER_PRINT_CSS = `
 .fps-role { font-size:9px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--mu); }
 .fps-name { font-size:15.5px; font-weight:800; margin-top:1px; }
 .fps-meta { font-size:10.5px; color:#3B414B; line-height:1.4; overflow-wrap:anywhere; }
-.fps-fine { font-size:7.4px; color:#6B7280; line-height:1.4; padding:7px 24px 12px; background:#F4F6F9; }
+.fps-fine { font-size:7.4px; color:#6B7280; line-height:1.4; padding:7px 24px 12px; background:#F4F6F9; display:flex; gap:10px; align-items:flex-start; }
+.fps-fine-text { flex:1; min-width:0; }
+.fps-fine-text p { margin:0 0 2px; }
+.fps-eho { width:34px; height:auto; flex-shrink:0; display:block; }
 @media print { .fps { width:auto; height:10.98in; } }
 `;
 
@@ -314,12 +319,51 @@ export function FlyerPrintSheet({
         ) : null}
       </div>
       <div className="fps-fine">
-        {flyer.photoSource === 'listing' ? 'Listing photos courtesy of the listing brokerage. ' : ''}
-        Listing details come from third-party sources and may change. Estimates are for illustration only, not a loan offer
-        or pre-approval. {NOT_A_COMMITMENT_LINE} {profile.companyLegalName}
-        {profile.companyNmlsId ? `, NMLS #${profile.companyNmlsId}` : ''}. {equalHousingLabel(profile.equalHousingVariant)}.{' '}
-        {LICENSING_LINE} {TECHNOLOGY_LINE}
+        <img className="fps-eho" src={equalHousingLogoSrc(profile.equalHousingVariant)} alt={equalHousingLabel(profile.equalHousingVariant)} />
+        <div className="fps-fine-text">
+          <p>
+            {flyer.photoSource === 'listing' ? 'Listing photos courtesy of the listing brokerage. ' : ''}
+            Listing details come from third-party sources and may change. Estimates are for illustration only, not a loan offer
+            or pre-approval. {NOT_A_COMMITMENT_LINE}
+          </p>
+          <FlyerStateLines profile={profile} />
+          <p>
+            {equalHousingLabel(profile.equalHousingVariant)}. {LICENSING_LINE} {TECHNOLOGY_LINE}
+          </p>
+        </div>
       </div>
     </article>
+  );
+}
+
+/** State licensing fine print from the state rules (company and NMLS IDs written once). */
+export function flyerStateText(profile: PublicLoProfile): string[] {
+  const compact = profile.stateFooter;
+  const lines: string[] = [];
+  if (compact) {
+    lines.push([compact.identity, ...compact.contact].join(' '));
+    const sentences = [licensedInSentence(compact.licensedIn), temporaryInSentence(compact.temporaryIn)].filter(Boolean);
+    if (sentences.length) lines.push(sentences.join(' '));
+    for (const note of compact.stateNotes) lines.push(`${note.code}: ${note.text}`);
+  } else {
+    const company = [profile.companyLegalName, profile.companyNmlsId ? `NMLS ID #${profile.companyNmlsId}` : null]
+      .filter(Boolean)
+      .join(', ');
+    if (company) lines.push(`${company}.`);
+    for (const line of profile.stateDisclosureLines) lines.push(`${line.code}: ${line.text}`);
+  }
+  if (profile.showTexasNotice) lines.push(TEXAS_SML_NOTICE);
+  return lines;
+}
+
+function FlyerStateLines({ profile }: { profile: PublicLoProfile }) {
+  return (
+    <>
+      {flyerStateText(profile).map((line) => (
+        <p key={line} data-flyer-state-line="">
+          {line}
+        </p>
+      ))}
+    </>
   );
 }

@@ -3,6 +3,13 @@ import { showPoweredBy } from '@/lib/lo/entitlements';
 import { loNmlsVerified, type EqualHousingVariant } from '@/lib/lo/profile';
 import { loHasFeature, loPlanTier, loTierCanPublish, type LoPlanTier } from '@/lib/lo/tier';
 import type { Json } from '@/lib/supabase/types';
+import {
+  compactStateFooter,
+  stateDisclosureText,
+  stateLicenseInfoRecord,
+  type CompactStateFooter,
+  type StateFooterInput,
+} from '@/lib/lo/stateFooter';
 import { BRAND_COLOR_FALLBACK, parseBrandHex } from '@/lib/theme/contrast';
 
 const LO_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -54,6 +61,8 @@ export interface LoProfileHeaderSource {
   licensed_states: readonly string[] | null;
   address: string | null;
   state_disclosures: Json;
+  /** Per-state license details for the generated footer lines. */
+  state_license_info?: Json | null;
   equal_housing_variant: EqualHousingVariant;
 }
 
@@ -76,8 +85,15 @@ export interface PublicLoProfile {
   licensedStates: string[];
   /** States worked under temporary authority. Shown apart and never called licensed. */
   temporaryAuthorityStates: string[];
-  /** Disclosure text for named licensed states only, in that same order. */
+  /** Footer line for every selected state (licensed and temporary authority), in stored order. */
   stateDisclosureLines: StateDisclosureLine[];
+  /**
+   * Footer built from the state rules, with the company and NMLS IDs written once.
+   * Null when a state still needs a field; the footer then shows stateDisclosureLines.
+   */
+  stateFooter: CompactStateFooter | null;
+  /** Texas is selected, so the footer shows the SML consumer notice (7 TAC 56.200(c)). */
+  showTexasNotice: boolean;
   address: string;
   equalHousingVariant: EqualHousingVariant;
   phone: string | null;
@@ -144,28 +160,47 @@ export interface StateDisclosureLine {
 }
 
 /**
- * Licensing lines for states the profile names, from stored disclosure text.
+ * Licensing lines for states the profile names. When `generate` is given, the
+ * line comes from the state rules (lib/lo/stateFooter.ts); the stored text is
+ * only a fallback for pages saved before the rules existed.
  * Extra keys, blank lines, and non-strings are left out. Order follows the profile.
  */
 export function stateDisclosureLines(
   licensedStates: readonly string[] | null | undefined,
   disclosures: Json | null | undefined,
+  generate?: StateFooterInput,
 ): StateDisclosureLine[] {
-  if (!licensedStates || typeof disclosures !== 'object' || disclosures === null || Array.isArray(disclosures)) {
-    return [];
-  }
+  if (!licensedStates) return [];
+  const stored =
+    typeof disclosures === 'object' && disclosures !== null && !Array.isArray(disclosures) ? disclosures : null;
+  if (!stored && !generate) return [];
   const lines: StateDisclosureLine[] = [];
   const seen = new Set<string>();
   for (const code of licensedStates) {
     if (!STATE_CODE.test(code) || seen.has(code)) continue;
     seen.add(code);
-    const text = disclosures[code];
+    const generated = generate ? stateDisclosureText(generate, code) : null;
+    const text = generated ?? stored?.[code];
     if (typeof text !== 'string') continue;
     const trimmed = text.trim();
     if (!trimmed) continue;
     lines.push({ code, text: trimmed });
   }
   return lines;
+}
+
+function footerInput(profile: LoProfileHeaderSource): StateFooterInput {
+  return {
+    full_name: profile.full_name,
+    company_legal_name: profile.company_legal_name,
+    company_dba: profile.company_dba,
+    company_nmls_id: profile.company_nmls_id,
+    individual_nmls_id: profile.individual_nmls_id,
+    address: profile.address,
+    phone: profile.phone,
+    temporary_authority_states: profile.temporary_authority_states ?? [],
+    state_license_info: stateLicenseInfoRecord(profile.state_license_info),
+  };
 }
 
 export function phoneTelHref(phone: string | null | undefined): string | null {
@@ -246,7 +281,9 @@ export function toOwnerPreviewProfile(profile: LoProfileHeaderSource): PublicLoP
     companyNmlsId,
     companyNmlsUrl: companyNmlsId ? nmlsCompanyConsumerAccessUrl(companyNmlsId) : null,
     ...stateFields(profile, states),
-    stateDisclosureLines: stateDisclosureLines(states, profile.state_disclosures),
+    stateDisclosureLines: stateDisclosureLines(states, profile.state_disclosures, footerInput(profile)),
+    stateFooter: compactStateFooter(footerInput(profile), states),
+    showTexasNotice: states.includes('TX'),
     address: filled(profile.address) ? profile.address.trim() : '',
     equalHousingVariant: profile.equal_housing_variant === 'lender' ? 'lender' : 'opportunity',
     phone,
@@ -284,7 +321,9 @@ export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfi
     companyNmlsId,
     companyNmlsUrl: companyNmlsId ? nmlsCompanyConsumerAccessUrl(companyNmlsId) : null,
     ...stateFields(profile, profile.licensed_states ?? []),
-    stateDisclosureLines: stateDisclosureLines(profile.licensed_states, profile.state_disclosures),
+    stateDisclosureLines: stateDisclosureLines(profile.licensed_states, profile.state_disclosures, footerInput(profile)),
+    stateFooter: compactStateFooter(footerInput(profile), profile.licensed_states ?? []),
+    showTexasNotice: (profile.licensed_states ?? []).includes('TX'),
     address,
     equalHousingVariant: profile.equal_housing_variant === 'lender' ? 'lender' : 'opportunity',
     phone,

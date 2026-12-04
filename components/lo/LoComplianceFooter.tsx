@@ -1,14 +1,17 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Box, Link, Typography } from '@mui/material';
 import {
-  HUD_ART_PENDING,
   LICENSING_LINE,
   LO_SUPPLIED_STATE_NOTE,
   NOT_A_COMMITMENT_LINE,
   TECHNOLOGY_LINE,
   equalHousingLabel,
+  equalHousingLogoSrc,
 } from '@/lib/lo/compliance';
+import { TEXAS_SML_NOTICE } from '@/lib/lo/stateDisclosureRules';
+import { licensedInSentence, temporaryInSentence } from '@/lib/lo/stateFooter';
 import type { PublicLoProfile } from '@/lib/lo/display';
 
 function NmlsRecordLink({ href, id, label }: { href: string; id: string; label: string }) {
@@ -16,6 +19,64 @@ function NmlsRecordLink({ href, id, label }: { href: string; id: string; label: 
     <Link href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
       {id}
     </Link>
+  );
+}
+
+function FooterLine({
+  children,
+  small = false,
+  ...rest
+}: {
+  children: ReactNode;
+  small?: boolean;
+  [key: `data-${string}`]: string;
+}) {
+  return (
+    <Typography variant="body2" component="p" color="text.secondary" sx={small ? { fontSize: 12, mt: 0.75 } : undefined} {...rest}>
+      {children}
+    </Typography>
+  );
+}
+
+/**
+ * State licensing lines from the state rules. Name, company, NMLS IDs, office
+ * and phone are already shown above, so the compact form adds only what the
+ * selected states require on top of them.
+ */
+function StateLicensing({ profile }: { profile: PublicLoProfile }) {
+  const compact = profile.stateFooter;
+  if (!compact && profile.stateDisclosureLines.length === 0) return null;
+  return (
+    <Box component="section" aria-label="State licensing" data-state-licensing={compact ? 'rules' : 'stored'} sx={{ my: 1 }}>
+      {compact ? (
+        <>
+          {compact.licensedIn.length ? <FooterLine>{licensedInSentence(compact.licensedIn)}</FooterLine> : null}
+          {compact.temporaryIn.length ? <FooterLine>{temporaryInSentence(compact.temporaryIn)}</FooterLine> : null}
+          {compact.contact
+            .filter((line) => line.startsWith('Website:'))
+            .map((line) => (
+              <FooterLine key={line}>{line}</FooterLine>
+            ))}
+          {compact.stateNotes.map((note) => (
+            <FooterLine key={note.code} data-state-line={note.code}>
+              <Box component="span" sx={{ fontWeight: 600 }}>{note.code}:</Box> {note.text}
+            </FooterLine>
+          ))}
+        </>
+      ) : (
+        profile.stateDisclosureLines.map((line) => (
+          <FooterLine key={line.code} data-state-line={line.code}>
+            <Box component="span" sx={{ fontWeight: 600 }}>{line.code}:</Box> {line.text}
+          </FooterLine>
+        ))
+      )}
+      {profile.showTexasNotice ? (
+        <FooterLine small data-texas-notice="">
+          {TEXAS_SML_NOTICE}
+        </FooterLine>
+      ) : null}
+      <FooterLine>{LO_SUPPLIED_STATE_NOTE}</FooterLine>
+    </Box>
   );
 }
 
@@ -105,7 +166,7 @@ export function LoComplianceFooter({ profile }: { profile: PublicLoProfile }) {
               {profile.fullName}
               {profile.nmlsId ? (
                 <>
-                  {', NMLS ID '}
+                  {', NMLS ID #'}
                   <NmlsRecordLink
                     href={profile.nmlsUrl}
                     id={profile.nmlsId}
@@ -121,7 +182,7 @@ export function LoComplianceFooter({ profile }: { profile: PublicLoProfile }) {
             ) : null}
             {profile.companyNmlsId && profile.companyNmlsUrl ? (
               <Typography variant="body2" component="p" color="text.secondary">
-                {'Company NMLS ID '}
+                {'Company NMLS ID #'}
                 <NmlsRecordLink
                   href={profile.companyNmlsUrl}
                   id={profile.companyNmlsId}
@@ -139,18 +200,7 @@ export function LoComplianceFooter({ profile }: { profile: PublicLoProfile }) {
                 {profile.phoneHref ? <Link href={profile.phoneHref}>{profile.phone}</Link> : profile.phone}
               </Typography>
             ) : null}
-            {profile.stateDisclosureLines.length > 0 ? (
-              <Box component="section" aria-label={LO_SUPPLIED_STATE_NOTE}>
-                {profile.stateDisclosureLines.map((line) => (
-                  <Typography key={line.code} variant="body2" component="p" color="text.secondary">
-                    {line.code}: {line.text}
-                  </Typography>
-                ))}
-                <Typography variant="body2" component="p" color="text.secondary">
-                  {LO_SUPPLIED_STATE_NOTE}
-                </Typography>
-              </Box>
-            ) : null}
+            <StateLicensing profile={profile} />
             <Typography variant="body2" component="p" color="text.secondary">
               {LICENSING_LINE}
             </Typography>
@@ -161,40 +211,17 @@ export function LoComplianceFooter({ profile }: { profile: PublicLoProfile }) {
 
           <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
             <Box
-              role="img"
-              data-hud-logo="placeholder"
-              aria-label={`${HUD_ART_PENDING}. Placeholder for the official HUD Equal Housing logo.`}
-              sx={{
-                width: 88,
-                height: 72,
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                textAlign: 'center',
-                px: 0.75,
-                border: '2px dashed',
-                borderColor: 'text.secondary',
-                bgcolor: 'grey.100',
-                color: 'text.secondary',
-                fontSize: 11,
-                lineHeight: 1.25,
-                fontWeight: 600,
-              }}
-            >
-              {HUD_ART_PENDING}
-            </Box>
-            <Box>
-              <Typography
-                component="h2"
-                sx={{ m: 0, mb: 1, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}
-              >
-                {housingLabel}
-              </Typography>
-              <Typography variant="body2" component="p" color="text.secondary">
-                {housingLabel}
-              </Typography>
-            </Box>
+              component="img"
+              src={equalHousingLogoSrc(profile.equalHousingVariant)}
+              alt={housingLabel}
+              data-hud-logo={profile.equalHousingVariant}
+              width={64}
+              height={68}
+              sx={{ width: 64, height: 'auto', flexShrink: 0, display: 'block' }}
+            />
+            <Typography variant="body2" component="p" color="text.secondary" sx={{ fontWeight: 600 }}>
+              {housingLabel}
+            </Typography>
           </Box>
         </Box>
       </Box>
