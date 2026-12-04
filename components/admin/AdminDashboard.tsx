@@ -2,6 +2,7 @@
 
 import { Box } from '@mui/material';
 import { useMemo, useState } from 'react';
+import { AdminApplyHosts, type ApplyHostRow } from '@/components/admin/AdminApplyHosts';
 import { FlowButton, Note, editorColors, editorInputSx } from '@/components/lo/editor/ui';
 import type { AdminOverview, AdminProfileRow, NmlsReviewAction } from '@/lib/admin/admin';
 import type { LoPageStatus } from '@/lib/lo/dashboard';
@@ -54,7 +55,15 @@ export interface AdminAuditRow {
   created_at: string;
 }
 
-export function AdminDashboard({ overview, audit = null }: { overview: AdminOverview; audit?: AdminAuditRow[] | null }) {
+export function AdminDashboard({
+  overview,
+  audit = null,
+  applyHosts = null,
+}: {
+  overview: AdminOverview;
+  audit?: AdminAuditRow[] | null;
+  applyHosts?: ApplyHostRow[] | null;
+}) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -237,6 +246,9 @@ export function AdminDashboard({ overview, audit = null }: { overview: AdminOver
                   {row.temporaryAuthorityStates.length ? (
                     <Box sx={{ color: editorColors.muted }}>TA: {row.temporaryAuthorityStates.join(', ')}</Box>
                   ) : null}
+                  {row.states.includes('NY') ? (
+                    <Box sx={{ color: editorColors.muted }}>{row.newYorkConfirmedAt ? 'NY DFS: LO confirmed' : 'NY DFS: not confirmed'}</Box>
+                  ) : null}
                 </Box>
                 <Box component="td" sx={cellSx}>
                   {day(row.createdAt)}
@@ -283,6 +295,11 @@ export function AdminDashboard({ overview, audit = null }: { overview: AdminOver
           </tbody>
         </Box>
       </Box>
+
+      <Box component="h2" sx={{ fontSize: 18, fontWeight: 700, mt: 4, mb: 1 }}>
+        Company apply hosts
+      </Box>
+      <AdminApplyHosts hosts={applyHosts} />
 
       <Box component="h2" sx={{ fontSize: 18, fontWeight: 700, mt: 4, mb: 1 }}>
         Support log

@@ -66,6 +66,8 @@ export interface AdminProfileRow {
   company: string | null;
   states: string[];
   temporaryAuthorityStates: string[];
+  /** The LO confirmed their company's New York DFS website authorization covers the page. */
+  newYorkConfirmedAt: string | null;
   status: LoPageStatus;
   checkResult: string | null;
   approved: boolean;
@@ -154,6 +156,7 @@ export function buildAdminOverview(input: {
       company: profile.company_dba || profile.company_legal_name,
       states: profile.licensed_states ?? [],
       temporaryAuthorityStates: profile.temporary_authority_states ?? [],
+      newYorkConfirmedAt: profile.ny_dfs_lo_confirmed_at ?? null,
       status,
       checkResult: profile.nmls_check_result,
       approved,

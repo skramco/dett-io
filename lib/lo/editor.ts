@@ -1,7 +1,14 @@
 import { safeHttpUrl, toOwnerPreviewProfile, type PublicLoProfile } from '@/lib/lo/display';
 import { parseBrandHex } from '@/lib/theme/contrast';
 import { draftPatchFromBody, type DraftPatch, type LoDraftProfile } from '@/lib/lo/auth/slugClaim';
-import { licensingLineDraft, licensingLineFieldsReady, type LicensingLineFields } from '@/lib/lo/licensingLine';
+import { DEFAULT_PREAPPROVAL_LABEL_ID, preapprovalLabelId } from '@/lib/lo/preapprovalLabel';
+import {
+  generateStateDisclosures,
+  statesMissingFields,
+  stateDisclosureText,
+  type StateLicenseInfo,
+  type StateLicenseInfoMap,
+} from '@/lib/lo/stateFooter';
 import {
   AFFORDABILITY_CALCULATOR_SLUG,
   isCatalogCalculatorSlug,
@@ -27,11 +34,16 @@ export interface LoEditorForm {
   phone: string;
   email: string;
   preapproval_url: string;
-  /** Apply button text. Blank means the default. */
+  /** Apply button label id from PREAPPROVAL_LABEL_OPTIONS. Blank means the default. */
   preapproval_label: string;
+  /** Company website domain, such as example.com. */
+  company_domain: string;
+  /** New York DFS confirmation checkbox. Null when the LO has not touched it this session. */
+  ny_dfs_confirm: boolean | null;
   primary_color: string;
   licensed_states: string[];
-  state_disclosures: Record<string, string>;
+  /** Per-state license details the footer rules need. The footer lines themselves are generated. */
+  state_license_info: StateLicenseInfoMap;
   equal_housing_variant: EqualHousingVariant;
   /** Catalog slugs in display order. Affordability is always first. Paid and exempt pages. */
   calculators: string[];
@@ -142,10 +154,6 @@ export function editorFormFromProfile(
   picks: readonly LoCalculatorPick[],
 ): LoEditorForm {
   const parsed = editorPicksFromList(orderedCalculatorSlugs(picks));
-  const disclosures: Record<string, string> = {};
-  for (const [code, line] of Object.entries(profile.state_disclosures)) {
-    if (typeof line === 'string') disclosures[code] = line;
-  }
   return {
     full_name: profile.full_name ?? '',
     photo_url: profile.photo_url ?? '',
@@ -160,10 +168,15 @@ export function editorFormFromProfile(
     phone: profile.phone ?? '',
     email: profile.email ?? '',
     preapproval_url: profile.preapproval_url ?? '',
-    preapproval_label: profile.preapproval_label ?? '',
+    preapproval_label: (() => {
+      const id = preapprovalLabelId(profile.preapproval_label);
+      return id === DEFAULT_PREAPPROVAL_LABEL_ID ? '' : id;
+    })(),
+    company_domain: profile.company_domain ?? '',
+    ny_dfs_confirm: null,
     primary_color: parseBrandHex(profile.primary_color) ?? '',
     licensed_states: [...profile.licensed_states],
-    state_disclosures: disclosures,
+    state_license_info: structuredClone(profile.state_license_info ?? {}),
     equal_housing_variant: profile.equal_housing_variant,
     calculators: (parsed.ok ? parsed.picks : [{ calculator_slug: AFFORDABILITY_CALCULATOR_SLUG, sort_order: 0 }]).map(
       (pick) => pick.calculator_slug,
@@ -189,11 +202,14 @@ export function editorFormToBody(form: LoEditorForm): Record<string, unknown> {
     phone: form.phone,
     email: form.email,
     preapproval_url: form.preapproval_url,
-    // Sent only when set, so pages that keep the default never write the column.
-    ...(form.preapproval_label.trim() ? { preapproval_label: form.preapproval_label } : {}),
+    preapproval_label: form.preapproval_label,
+    company_domain: form.company_domain,
+    ...(form.ny_dfs_confirm !== null ? { ny_dfs_confirm: form.ny_dfs_confirm } : {}),
     primary_color: form.primary_color,
     licensed_states: form.licensed_states,
-    state_disclosures: form.state_disclosures,
+    state_license_info: licenseInfoForStates(form),
+    // The server regenerates these from the state rules; sent so older servers still save a line.
+    state_disclosures: editorStateLines(form),
     equal_housing_variant: form.equal_housing_variant,
     calculators: form.calculators,
     temporary_authority_states: form.temporary_authority_states.filter((code) => form.licensed_states.includes(code)),
@@ -213,13 +229,10 @@ export function publishFieldsFromEditor(
     free_plan_chosen?: boolean;
     company_attested_at: string | null;
     company_attestation_text: string | null;
+    ny_dfs_lo_confirmed_at?: string | null;
   },
 ): LoProfilePublishFields {
-  const disclosures: Record<string, string> = {};
-  for (const code of form.licensed_states) {
-    const line = form.state_disclosures[code];
-    if (typeof line === 'string' && line.trim()) disclosures[code] = line.trim();
-  }
+  const disclosures = editorStateLines(form);
   return {
     nmls_manually_verified: flags.nmls_manually_verified,
     nmls_verified_id: flags.nmls_verified_id ?? null,
@@ -239,137 +252,124 @@ export function publishFieldsFromEditor(
     state_disclosures: disclosures,
     company_attested_at: flags.company_attested_at,
     company_attestation_text: flags.company_attestation_text,
+    company_domain: emptyToNull(form.company_domain),
+    ny_dfs_lo_confirmed_at: flags.ny_dfs_lo_confirmed_at ?? null,
   };
 }
 
-/** Company and licensing values the way a draft save stores them. */
+/** Every value that clears company approval, the way a draft save stores it (ATTESTATION_RESET_KEYS). */
 export function editorLicensingSnapshot(
   form: Pick<LoEditorForm, 'company_legal_name' | 'company_dba' | 'company_nmls_id' | 'licensed_states'> &
-    Partial<Pick<LoEditorForm, 'temporary_authority_states'>>,
+    Partial<
+      Pick<
+        LoEditorForm,
+        | 'temporary_authority_states'
+        | 'state_license_info'
+        | 'preapproval_url'
+        | 'preapproval_label'
+        | 'equal_housing_variant'
+        | 'address'
+        | 'phone'
+        | 'company_domain'
+      >
+    >,
 ): {
   company_legal_name: string | null;
   company_dba: string | null;
   company_nmls_id: string | null;
   licensed_states: string[];
   temporary_authority_states: string[];
+  state_license_info?: StateLicenseInfoMap;
+  preapproval_url?: string | null;
+  preapproval_label?: string | null;
+  equal_housing_variant?: EqualHousingVariant;
+  address?: string | null;
+  phone?: string | null;
+  company_domain?: string | null;
 } {
-  return {
+  const snapshot: ReturnType<typeof editorLicensingSnapshot> = {
     company_legal_name: emptyToNull(form.company_legal_name),
     company_dba: emptyToNull(form.company_dba),
     company_nmls_id: normalizeNmlsId(form.company_nmls_id),
     licensed_states: [...form.licensed_states],
     temporary_authority_states: [...(form.temporary_authority_states ?? [])].sort(),
   };
+  if (form.state_license_info !== undefined) {
+    snapshot.state_license_info = licenseInfoForStates({ licensed_states: form.licensed_states, state_license_info: form.state_license_info });
+  }
+  if (form.preapproval_url !== undefined) snapshot.preapproval_url = emptyToNull(form.preapproval_url);
+  if (form.preapproval_label !== undefined) snapshot.preapproval_label = emptyToNull(form.preapproval_label);
+  if (form.equal_housing_variant !== undefined) snapshot.equal_housing_variant = form.equal_housing_variant;
+  if (form.address !== undefined) snapshot.address = emptyToNull(form.address);
+  if (form.phone !== undefined) snapshot.phone = emptyToNull(form.phone);
+  if (form.company_domain !== undefined) snapshot.company_domain = emptyToNull(form.company_domain)?.toLowerCase() ?? null;
+  return snapshot;
 }
 
 export function licenseStateLabel(code: string): string {
   return US_LICENSE_STATES.find((state) => state.code === code)?.name ?? code;
 }
 
-function licensingFieldsFromForm(
-  form: Pick<LoEditorForm, 'full_name' | 'company_legal_name' | 'company_dba' | 'company_nmls_id' | 'individual_nmls_id'>,
-): LicensingLineFields {
-  return {
-    fullName: form.full_name,
-    companyLegalName: form.company_legal_name,
-    companyDba: form.company_dba,
-    companyNmlsId: form.company_nmls_id,
-    individualNmlsId: form.individual_nmls_id,
-  };
+/** The form's license details, limited to the selected states. */
+export function licenseInfoForStates(form: Pick<LoEditorForm, 'licensed_states' | 'state_license_info'>): StateLicenseInfoMap {
+  const info: StateLicenseInfoMap = {};
+  for (const code of form.licensed_states) {
+    const entry = form.state_license_info[code];
+    if (entry && Object.keys(entry).length > 0) info[code] = { ...entry };
+  }
+  return info;
 }
 
-function blankDisclosure(value: string | undefined): boolean {
-  return typeof value !== 'string' || value.trim() === '';
+/** Footer lines generated from the state rules for the selected states. */
+export function editorStateLines(form: LoEditorForm): Record<string, string> {
+  return generateStateDisclosures(form, form.licensed_states);
 }
 
-/** True when the name and NMLS id fields needed for a draft are present. */
-export function canDraftLicensingLines(
-  form: Pick<LoEditorForm, 'full_name' | 'company_legal_name' | 'company_dba' | 'company_nmls_id' | 'individual_nmls_id'>,
-): boolean {
-  return licensingLineFieldsReady(licensingFieldsFromForm(form));
+/** The generated footer line for one state, or null while a field is missing. */
+export function editorStateLine(form: LoEditorForm, code: string): string | null {
+  return stateDisclosureText(form, code);
 }
 
-export function licensingDraftForState(form: LoEditorForm, code: string): string | null {
-  return licensingLineDraft(licensingFieldsFromForm(form), licenseStateLabel(code), {
-    temporaryAuthority: form.temporary_authority_states.includes(code),
-  });
+/** Selected states that still need a field before the page can publish. */
+export function editorStatesMissingFields(form: LoEditorForm): { code: string; missing: string[] }[] {
+  return statesMissingFields(form, form.licensed_states);
 }
 
-/**
- * Marks or unmarks a selected state as temporary authority. A line that
- * still matches the generated draft is rewritten so it never says licensed
- * for a temporary-authority state. Hand-written lines are left alone.
- */
+/** Updates one license detail for a state. Blank values are removed. */
+export function setStateLicenseValue(
+  form: LoEditorForm,
+  code: string,
+  key: keyof StateLicenseInfo,
+  value: string,
+): LoEditorForm {
+  const current = { ...(form.state_license_info[code] ?? {}) };
+  if (value.trim()) current[key] = value;
+  else delete current[key];
+  const next = { ...form.state_license_info };
+  if (Object.keys(current).length > 0) next[code] = current;
+  else delete next[code];
+  return { ...form, state_license_info: next };
+}
+
+/** Marks or unmarks a selected state as temporary authority. */
 export function toggleTemporaryAuthority(form: LoEditorForm, code: string): LoEditorForm {
   if (!form.licensed_states.includes(code)) return form;
   const on = form.temporary_authority_states.includes(code);
-  const before = licensingDraftForState(form, code);
-  const next: LoEditorForm = {
+  return {
     ...form,
     temporary_authority_states: on
       ? form.temporary_authority_states.filter((item) => item !== code)
       : [...form.temporary_authority_states, code],
   };
-  const current = form.state_disclosures[code];
-  if (blankDisclosure(current) || (before !== null && current?.trim() === before)) {
-    const draft = licensingDraftForState(next, code);
-    if (draft) next.state_disclosures = { ...form.state_disclosures, [code]: draft };
-  }
-  return next;
 }
 
-/** Writes a draft only into blank lines for states that are already selected. */
-export function fillEmptyStateDisclosures(form: LoEditorForm): Record<string, string> {
-  const next = { ...form.state_disclosures };
-  if (!canDraftLicensingLines(form)) return next;
-  for (const code of form.licensed_states) {
-    if (!blankDisclosure(next[code])) continue;
-    const draft = licensingDraftForState(form, code);
-    if (draft) next[code] = draft;
-  }
-  return next;
-}
-
-/** Replaces every selected state's line. Skips a state when the draft would be unsavable. */
-export function applyLicensingLineTemplate(form: LoEditorForm): Record<string, string> {
-  const next = { ...form.state_disclosures };
-  if (!canDraftLicensingLines(form)) return next;
-  for (const code of form.licensed_states) {
-    const draft = licensingDraftForState(form, code);
-    if (draft) next[code] = draft;
-  }
-  return next;
-}
-
-/** Adds every license state that is not already selected. Unknown saved codes stay. */
-export function selectAllLicenseStates(states: readonly string[]): string[] {
-  const next = [...states];
-  for (const state of US_LICENSE_STATES) {
-    if (!next.includes(state.code)) next.push(state.code);
-  }
-  return next;
-}
-
-/**
- * Replaces the selected states. Newly added states with an empty line are
- * pre-filled when a draft is available. Existing text is left as entered.
- */
+/** Replaces the selected states. License details for removed states are kept in the form but not saved. */
 export function withLicensedStates(form: LoEditorForm, licensedStates: readonly string[]): LoEditorForm {
-  const previous = new Set(form.licensed_states);
-  const state_disclosures = { ...form.state_disclosures };
-  const nextForm = {
+  return {
     ...form,
     licensed_states: [...licensedStates],
     temporary_authority_states: form.temporary_authority_states.filter((code) => licensedStates.includes(code)),
   };
-  if (canDraftLicensingLines(nextForm)) {
-    for (const code of licensedStates) {
-      if (previous.has(code) || !blankDisclosure(state_disclosures[code])) continue;
-      const draft = licensingDraftForState(nextForm, code);
-      if (draft) state_disclosures[code] = draft;
-    }
-  }
-  return { ...nextForm, state_disclosures };
 }
 
 export function editorPicksForForm(form: LoEditorForm): LoCalculatorPick[] {
@@ -435,7 +435,9 @@ export function editorPreviewProfile(form: LoEditorForm, profile: LoDraftProfile
     primary_color: form.primary_color,
     licensed_states: form.licensed_states,
     address: form.address,
-    state_disclosures: form.state_disclosures,
+    state_disclosures: editorStateLines(form),
+    state_license_info: licenseInfoForStates(form),
     equal_housing_variant: form.equal_housing_variant,
+    company_domain: form.company_domain,
   });
 }

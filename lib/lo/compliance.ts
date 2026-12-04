@@ -12,9 +12,31 @@ export const NOT_A_COMMITMENT_LINE =
   'This is not a commitment to lend. All loans are subject to credit approval and underwriting.';
 
 export const LO_SUPPLIED_STATE_NOTE =
-  'State licensing lines are supplied by the loan officer. Dett does not certify them.';
+  'State licensing lines are built from details supplied by the loan officer. Dett does not certify them.';
 
-export const HUD_ART_PENDING = 'Pending official HUD art';
+/**
+ * Equal housing logos, hosted in /public/compliance. Traced from the official
+ * HUD artwork (fheo400.eps, hud.gov/contactus/hudgraphics). The Lender version
+ * reuses the HUD house mark; see the comment in each SVG.
+ */
+export function equalHousingLogoSrc(variant: EqualHousingVariant): string {
+  return variant === 'lender' ? '/compliance/equal-housing-lender.svg' : '/compliance/equal-housing-opportunity.svg';
+}
+
+/**
+ * Payment, down payment and rate figures on flyers. Off: a stated rate needs an
+ * APR and payment figures are Reg Z trigger terms (12 CFR 1026.24(c), (d)), and
+ * Dett cannot compute a creditor's APR. Print flyers show none; the live flyer
+ * shows figures only inside the calculator after the visitor changes an input.
+ * Turning this on needs a code change and a compliance review.
+ */
+export const FLYER_PAYMENT_FIGURES = false as boolean;
+
+export const FLYER_QR_HEADING = 'What would this home cost you each month?';
+
+export function flyerQrBody(loName: string): string {
+  return `Scan to estimate your payment with ${loName}'s calculator. Estimates only, not a loan offer.`;
+}
 
 export const ILLUSTRATION_LABEL_BEFORE_SOURCE =
   'The starting rate in this calculator is a recent national market average (';

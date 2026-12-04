@@ -3,12 +3,14 @@
 import { Box, CssBaseline, GlobalStyles, ThemeProvider, Typography } from '@mui/material';
 import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ContactActions } from '@/components/lo/ContactActions';
+import { LoIllustrationLabel } from '@/components/lo/LoIllustrationLabel';
 import { LoCalculatorWorkspace } from '@/components/lo/LoCalculatorWorkspace';
 import { LoComplianceFooter } from '@/components/lo/LoComplianceFooter';
 import { ShareSheet } from '@/components/lo/ShareSheet';
 import { FLYER_PART_COLORS, FlyerPrintSheet, brandVars } from '@/components/lo/flyer/FlyerPrintSheet';
 import type { LoPickInput } from '@/lib/lo/calculatorNav';
 import type { PublicLoProfile } from '@/lib/lo/display';
+import { FLYER_PAYMENT_FIGURES } from '@/lib/lo/compliance';
 import { flyerCalculatorInputs, type FlyerData } from '@/lib/lo/flyer';
 import {
   FLYER_CREDIT_SCORES,
@@ -188,6 +190,11 @@ export function FlyerLivePage({
   const defaults = useMemo(() => defaultFlyerScenario(flyer), [flyer]);
   const [scenario, setScenario] = useState<FlyerScenario>(defaults);
   const [restored, setRestored] = useState(false);
+  /**
+   * Payment figures show only after the visitor changes an input (or opens a
+   * link with numbers they entered before). See FLYER_PAYMENT_FIGURES.
+   */
+  const [touched, setTouched] = useState(FLYER_PAYMENT_FIGURES);
   const [active, setActive] = useState(0);
   const [qrSvg, setQrSvg] = useState('');
   const [email, setEmail] = useState('');
@@ -198,17 +205,19 @@ export function FlyerLivePage({
   const shareUrl = `${loPropertyPageUrl(slug, pageId)}?${scenarioToSearch(scenario)}`;
 
   useEffect(() => {
-    setScenario(scenarioFromSearch(window.location.search, defaults));
+    const fromLink = scenarioFromSearch(window.location.search, defaults);
+    setScenario(fromLink);
+    if (fromLink !== defaults) setTouched(true);
     setRestored(true);
   }, [defaults]);
 
   useEffect(() => {
-    if (!restored) return;
+    if (!restored || !touched) return;
     const url = new URL(window.location.href);
     const ours = new URLSearchParams(scenarioToSearch(scenario));
     ours.forEach((value, key) => url.searchParams.set(key, value));
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-  }, [scenario, restored]);
+  }, [scenario, restored, touched]);
 
   useEffect(() => {
     let live = true;
@@ -252,6 +261,7 @@ export function FlyerLivePage({
     for (const key of Object.keys(calculatorInputs)) url.searchParams.delete(key);
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
     setScenario(update);
+    setTouched(true);
   }
 
   function set<K extends keyof FlyerScenario>(key: K, value: FlyerScenario[K]) {
@@ -404,15 +414,8 @@ export function FlyerLivePage({
                   href="#run-your-numbers"
                   sx={{ mt: 2.25, bgcolor: 'var(--bi)', color: '#fff', borderRadius: '10px', px: 2.25, py: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, textDecoration: 'none' }}
                 >
-                  <Box>
-                    <Box sx={{ fontSize: 12.5, opacity: 0.85 }}>Your estimated payment</Box>
-                    <Box sx={{ fontSize: 28, fontWeight: 800 }}>{money(result.monthlyTotal)}/mo</Box>
-                  </Box>
-                  <Box sx={{ fontSize: 12.5, opacity: 0.85, textAlign: 'right' }}>
-                    {scenario.downPercent}% down · {scenario.termYears}-yr fixed
-                    <br />
-                    Change it below ↓
-                  </Box>
+                  <Box sx={{ fontSize: 18, fontWeight: 800 }}>What would this home cost you each month?</Box>
+                  <Box sx={{ fontSize: 13, opacity: 0.85, textAlign: 'right', whiteSpace: 'nowrap' }}>Enter your numbers ↓</Box>
                 </Box>
               </Box>
             </Box>
@@ -422,7 +425,7 @@ export function FlyerLivePage({
                 Run your numbers on this home
               </Typography>
               <Typography sx={{ color: MUTED, mt: 0.5, mb: 2.25 }}>
-                The price is set by the listing. Change everything else and the estimate updates as you type.
+                The price is set by the listing. Change any other number to see your estimate. It updates as you type.
               </Typography>
             </Box>
 
@@ -509,7 +512,10 @@ export function FlyerLivePage({
                 <Box
                   component="button"
                   type="button"
-                  onClick={() => changeScenario(() => defaults)}
+                  onClick={() => {
+                    changeScenario(() => defaults);
+                    setTouched(FLYER_PAYMENT_FIGURES);
+                  }}
                   sx={{ mt: 2, p: 0, border: 0, bgcolor: 'transparent', color: 'var(--bx)', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
                 >
                   Reset to sample numbers
@@ -517,109 +523,120 @@ export function FlyerLivePage({
               </Box>
 
               <Box sx={card} aria-live="polite">
-                <SectionLabel>Estimated monthly cost</SectionLabel>
-                <Box sx={{ fontSize: { xs: 42, md: 52 }, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, mt: 1 }}>
-                  {money(result.monthlyTotal)}{' '}
-                  <Box component="small" sx={{ fontSize: 18, color: MUTED, fontWeight: 600 }}>/ mo</Box>
-                </Box>
-                <Box sx={{ display: 'flex', height: 14, borderRadius: '7px', overflow: 'hidden', my: 2, bgcolor: '#EEF1F5' }}>
-                  {parts.map((part) => (
-                    <Box key={part.key} sx={{ width: `${(part.value / result.monthlyTotal) * 100}%`, bgcolor: part.color, transition: 'width .2s' }} />
-                  ))}
-                </Box>
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr auto', sm: '1fr auto 1fr auto' }, columnGap: 3.5, rowGap: 0.75, fontSize: 14 }}>
-                  {parts.map((part) => [
-                    <Box key={`${part.key}-l`} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Box component="i" sx={{ width: 10, height: 10, borderRadius: '2px', bgcolor: part.color, flex: 'none' }} />
-                      {part.label}
-                    </Box>,
-                    <Box key={`${part.key}-v`} sx={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                      {money(part.value)}
-                    </Box>,
-                  ])}
-                </Box>
-
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1.25, mt: 2.25 }}>
-                  {[
-                    { label: 'Cash to close', value: money(result.cashToClose) },
-                    { label: 'Loan amount', value: money(result.loanAmount) },
-                    { label: 'Income to qualify', value: `~${money(Math.round(result.incomeToQualify / 1000) * 1000)}/yr` },
-                  ].map((tile) => (
-                    <Box key={tile.label} sx={{ bgcolor: PAGE_BG, borderRadius: '8px', p: 1.5 }}>
-                      <Box sx={{ fontSize: 12, color: MUTED }}>{tile.label}</Box>
-                      <Box sx={{ fontSize: 20, fontWeight: 800, mt: 0.25 }}>{tile.value}</Box>
+                <LoIllustrationLabel profile={profile} calculatorSlug={null} />
+                {touched ? (
+                  <Box data-flyer-figures="">
+                    <SectionLabel>Estimated monthly cost</SectionLabel>
+                    <Box sx={{ fontSize: { xs: 42, md: 52 }, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, mt: 1 }}>
+                      {money(result.monthlyTotal)}{' '}
+                      <Box component="small" sx={{ fontSize: 18, color: MUTED, fontWeight: 600 }}>/ mo</Box>
                     </Box>
-                  ))}
-                </Box>
-
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, mt: 2.5 }}>
-                  <Box>
-                    <SectionLabel>Down payment options</SectionLabel>
-                    <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, fontVariantNumeric: 'tabular-nums', mt: 0.5 }}>
-                      <thead>
-                        <tr>
-                          {['Down', 'Cash down', 'Monthly'].map((head, index) => (
-                            <Box component="th" key={head} sx={{ textAlign: index ? 'right' : 'left', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: MUTED, py: 1 }}>
-                              {head}
-                            </Box>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {result.downOptions.map((option) => {
-                          const on = option.percent === scenario.downPercent;
-                          return (
-                            <Box
-                              component="tr"
-                              key={option.percent}
-                              onClick={() => set('downPercent', option.percent)}
-                              sx={{ cursor: 'pointer', '& td': { borderTop: `1px solid ${LINE}`, py: 1, fontWeight: on ? 800 : 400, color: on ? 'var(--bx)' : 'inherit' } }}
-                            >
-                              <td>
-                                <Box
-                                  component="button"
-                                  type="button"
-                                  aria-pressed={on}
-                                  aria-label={`Use ${option.percent}% down`}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    set('downPercent', option.percent);
-                                  }}
-                                  sx={{ border: 0, p: 0, bgcolor: 'transparent', font: 'inherit', color: 'inherit', fontWeight: 'inherit', cursor: 'pointer', textDecoration: on ? 'none' : 'underline', textUnderlineOffset: '3px' }}
-                                >
-                                  {option.percent}%
-                                </Box>
-                              </td>
-                              <Box component="td" sx={{ textAlign: 'right' }}>{money(option.downPayment)}</Box>
-                              <Box component="td" sx={{ textAlign: 'right' }}>{money(option.monthlyTotal)}</Box>
-                            </Box>
-                          );
-                        })}
-                      </tbody>
+                    <Box sx={{ display: 'flex', height: 14, borderRadius: '7px', overflow: 'hidden', my: 2, bgcolor: '#EEF1F5' }}>
+                      {parts.map((part) => (
+                        <Box key={part.key} sx={{ width: `${(part.value / result.monthlyTotal) * 100}%`, bgcolor: part.color, transition: 'width .2s' }} />
+                      ))}
                     </Box>
-                  </Box>
-                  <Box>
-                    <SectionLabel>If rates move</SectionLabel>
-                    <Box sx={{ display: 'flex', gap: 1, mt: 1.25 }}>
-                      {result.rateMoves.map((move) => (
-                        <Box
-                          key={move.rate}
-                          component="button"
-                          type="button"
-                          onClick={() => set('rate', move.rate)}
-                          sx={{ flex: 1, border: 0, font: 'inherit', cursor: 'pointer', textAlign: 'center', borderRadius: '8px', py: 1.25, bgcolor: move.current ? 'var(--b)' : PAGE_BG, color: move.current ? 'var(--bo)' : 'text.primary' }}
-                        >
-                          <Box sx={{ fontSize: 12, opacity: 0.85 }}>{move.rate}%</Box>
-                          <Box sx={{ fontSize: 18, fontWeight: 800 }}>{money(move.monthlyTotal)}</Box>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr auto', sm: '1fr auto 1fr auto' }, columnGap: 3.5, rowGap: 0.75, fontSize: 14 }}>
+                      {parts.map((part) => [
+                        <Box key={`${part.key}-l`} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box component="i" sx={{ width: 10, height: 10, borderRadius: '2px', bgcolor: part.color, flex: 'none' }} />
+                          {part.label}
+                        </Box>,
+                        <Box key={`${part.key}-v`} sx={{ textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                          {money(part.value)}
+                        </Box>,
+                      ])}
+                    </Box>
+
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 1.25, mt: 2.25 }}>
+                      {[
+                        { label: 'Cash to close', value: money(result.cashToClose) },
+                        { label: 'Loan amount', value: money(result.loanAmount) },
+                        { label: 'Income to qualify', value: `~${money(Math.round(result.incomeToQualify / 1000) * 1000)}/yr` },
+                      ].map((tile) => (
+                        <Box key={tile.label} sx={{ bgcolor: PAGE_BG, borderRadius: '8px', p: 1.5 }}>
+                          <Box sx={{ fontSize: 12, color: MUTED }}>{tile.label}</Box>
+                          <Box sx={{ fontSize: 20, fontWeight: 800, mt: 0.25 }}>{tile.value}</Box>
                         </Box>
                       ))}
                     </Box>
-                    <Typography sx={{ fontSize: 12, color: MUTED, mt: 1.25 }}>
-                      Tap a rate to use it. Starting rates are national averages from {RATE_SOURCE.shortName}, {RATES_AS_OF_LABEL}.
+
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5, mt: 2.5 }}>
+                      <Box>
+                        <SectionLabel>Down payment options</SectionLabel>
+                        <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, fontVariantNumeric: 'tabular-nums', mt: 0.5 }}>
+                          <thead>
+                            <tr>
+                              {['Down', 'Cash down', 'Monthly'].map((head, index) => (
+                                <Box component="th" key={head} sx={{ textAlign: index ? 'right' : 'left', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', color: MUTED, py: 1 }}>
+                                  {head}
+                                </Box>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {result.downOptions.map((option) => {
+                              const on = option.percent === scenario.downPercent;
+                              return (
+                                <Box
+                                  component="tr"
+                                  key={option.percent}
+                                  onClick={() => set('downPercent', option.percent)}
+                                  sx={{ cursor: 'pointer', '& td': { borderTop: `1px solid ${LINE}`, py: 1, fontWeight: on ? 800 : 400, color: on ? 'var(--bx)' : 'inherit' } }}
+                                >
+                                  <td>
+                                    <Box
+                                      component="button"
+                                      type="button"
+                                      aria-pressed={on}
+                                      aria-label={`Use ${option.percent}% down`}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        set('downPercent', option.percent);
+                                      }}
+                                      sx={{ border: 0, p: 0, bgcolor: 'transparent', font: 'inherit', color: 'inherit', fontWeight: 'inherit', cursor: 'pointer', textDecoration: on ? 'none' : 'underline', textUnderlineOffset: '3px' }}
+                                    >
+                                      {option.percent}%
+                                    </Box>
+                                  </td>
+                                  <Box component="td" sx={{ textAlign: 'right' }}>{money(option.downPayment)}</Box>
+                                  <Box component="td" sx={{ textAlign: 'right' }}>{money(option.monthlyTotal)}</Box>
+                                </Box>
+                              );
+                            })}
+                          </tbody>
+                        </Box>
+                      </Box>
+                      <Box>
+                        <SectionLabel>If rates move</SectionLabel>
+                        <Box sx={{ display: 'flex', gap: 1, mt: 1.25 }}>
+                          {result.rateMoves.map((move) => (
+                            <Box
+                              key={move.rate}
+                              component="button"
+                              type="button"
+                              onClick={() => set('rate', move.rate)}
+                              sx={{ flex: 1, border: 0, font: 'inherit', cursor: 'pointer', textAlign: 'center', borderRadius: '8px', py: 1.25, bgcolor: move.current ? 'var(--b)' : PAGE_BG, color: move.current ? 'var(--bo)' : 'text.primary' }}
+                            >
+                              <Box sx={{ fontSize: 12, opacity: 0.85 }}>{move.rate}%</Box>
+                              <Box sx={{ fontSize: 18, fontWeight: 800 }}>{money(move.monthlyTotal)}</Box>
+                            </Box>
+                          ))}
+                        </Box>
+                        <Typography sx={{ fontSize: 12, color: MUTED, mt: 1.25 }}>
+                          Tap a rate to use it. Starting rates are national averages from {RATE_SOURCE.shortName}, {RATES_AS_OF_LABEL}.
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+                ) : (
+                  <Box data-flyer-figures-waiting="" sx={{ bgcolor: PAGE_BG, borderRadius: '8px', p: 2.25 }}>
+                    <Box sx={{ fontWeight: 800, fontSize: 18 }}>Your estimate appears here</Box>
+                    <Typography sx={{ color: MUTED, mt: 0.5, lineHeight: 1.5 }}>
+                      Change your down payment, rate, credit score or any other number to see an estimated monthly cost and cash to close for this home.
                     </Typography>
                   </Box>
-                </Box>
-
+                )}
                 <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'stretch', flexWrap: 'wrap', mt: 2.5, pt: 2.25, borderTop: `1px solid ${LINE}` }}>
                   <Box component="button" type="button" onClick={() => window.print()} sx={{ ...btn(true), border: 0, font: 'inherit', fontWeight: 700, cursor: 'pointer' }}>
                     Print my flyer
@@ -657,8 +674,8 @@ export function FlyerLivePage({
                   </Typography>
                 ) : null}
                 <Typography sx={{ fontSize: 12, color: MUTED, mt: 1.25, lineHeight: 1.45 }}>
-                  Print gives you this flyer with your numbers. The email has your numbers and a link that reopens them. We only use
-                  your email to send this. Estimates only, not a loan offer.
+                  Print gives you this flyer. The email has your numbers and a link that reopens them. We only use your email to send
+                  this. Estimates only, not a loan offer.
                 </Typography>
               </Box>
             </Box>
@@ -685,7 +702,7 @@ export function FlyerLivePage({
                     {[profile.phone, profile.email].filter(Boolean).join(' · ')}
                   </Box>
                 </Box>
-                <ContactActions phoneHref={null} emailHref={null} preapprovalUrl={profile.preapprovalUrl} preapprovalLabel={profile.preapprovalLabel} companyLegalName={profile.companyLegalName} />
+                <ContactActions phoneHref={null} emailHref={null} apply={profile.apply} />
               </Box>
               {flyer.realtor ? (
                 <Box sx={{ ...card, display: 'flex', gap: 2, alignItems: 'center' }}>

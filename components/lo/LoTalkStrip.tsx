@@ -1,12 +1,16 @@
 'use client';
 
+import { useId } from 'react';
 import { Box, Button, Typography } from '@mui/material';
+import { ApplyNotice } from '@/components/lo/ApplyNotice';
 import { sendLoEvent } from '@/components/lo/LoPageBeacon';
 import type { PublicLoProfile } from '@/lib/lo/display';
 import { useLoPageSlug } from '@/lib/lo/pageContext';
 
 export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
   const slug = useLoPageSlug();
+  const noteId = useId();
+  const apply = profile.apply;
   const track = (kind: 'apply_click' | 'call_click' | 'email_click') => () => {
     if (slug) sendLoEvent({ slug, kind });
   };
@@ -32,19 +36,22 @@ export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
       <Typography sx={{ m: 0, fontSize: 14, color: 'text.primary' }}>
         <b>Want to talk through your numbers?</b>
       </Typography>
-      {profile.preapprovalUrl ? (
-        <Button
-          variant="contained"
-          color="primary"
-          href={profile.preapprovalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-describedby="lo-preapproval-note"
-          onClick={track('apply_click')}
-          sx={{ height: 46, borderRadius: '6px', flex: 'none' }}
-        >
-          {profile.preapprovalLabel}
-        </Button>
+      {apply ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: { xs: 'stretch', sm: 'flex-end' }, maxWidth: { sm: 360 } }}>
+          <Button
+            variant="contained"
+            color="primary"
+            href={apply.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-describedby={noteId}
+            onClick={track('apply_click')}
+            sx={{ height: 46, borderRadius: '6px', flex: 'none' }}
+          >
+            {apply.label}
+          </Button>
+          <ApplyNotice apply={apply} id={noteId} align="left" />
+        </Box>
       ) : (
         <Box sx={{ display: 'flex', gap: 1.25, flex: 'none' }}>
           {profile.phoneHref ? (

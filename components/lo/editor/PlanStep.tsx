@@ -4,8 +4,14 @@ import { Box, Typography } from '@mui/material';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { LoDraftProfile } from '@/lib/lo/auth/slugClaim';
 import {
+  AUTO_RENEWAL_AGREE_LABEL,
   BASE_MONTH_DOLLARS,
   BASE_PLAN_INCLUDED,
+  BRANDING_ADDON_NAME,
+  BRANDING_ADDON_SUBLINE,
+  CREDIT_POLICY_SENTENCE,
+  FLYER_PRICE_SENTENCE,
+  autoRenewalTerms,
   BASE_YEAR_DOLLARS,
   EXTRA_ALL_DOLLARS,
   EXTRA_EACH_DOLLARS,
@@ -133,7 +139,7 @@ export function PlanStep({
               ))}
             </Box>
             <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
-              Free pages need NMLS approval before they publish, like every Dett.io page.
+              Free pages publish after we verify your NMLS ID and state licenses, like every Dett.io page.
             </Box>
           </EditorCard>
           </Box>
@@ -216,18 +222,16 @@ export function PlanStep({
             ) : null}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.5, borderTop: `1px solid ${editorColors.line}`, mt: 1 }}>
               <Box>
-                <b>Remove Dett branding</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${REMOVE_BRAND_DOLLARS}/mo</Box>
-                <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
-                  Hides &quot;Powered by Dett.io&quot; on your page. The &quot;Dett.io is not a lender&quot; line stays in the footer.
-                </Box>
+                <b>{BRANDING_ADDON_NAME}</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${REMOVE_BRAND_DOLLARS}/mo</Box>
+                <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>{BRANDING_ADDON_SUBLINE}</Box>
               </Box>
-              <Toggle checked={removeBranding} label="Remove Dett branding" onClick={() => onRemoveBranding(!removeBranding)} />
+              <Toggle checked={removeBranding} label={BRANDING_ADDON_NAME} onClick={() => onRemoveBranding(!removeBranding)} />
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.5, borderTop: `1px solid ${editorColors.line}`, alignItems: 'center' }}>
               <Box>
                 <b>Property flyers</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${PAGE_COST_DOLLARS} each</Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
-                  Your first {FREE_FLYERS_PER_NMLS} flyers are free on any plan. After that, each flyer uses ${PAGE_COST_DOLLARS} of credit you buy in packs on your dashboard. No card is charged when you publish. Free flyers are counted per NMLS ID, not per account. Co-branded with a Realtor, with your calculators prefilled and a QR code. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days, then redirects to your main page, dett.io/lo/{slug}.
+                  {FLYER_PRICE_SENTENCE} {CREDIT_POLICY_SENTENCE} Free flyers work on any plan. No card is charged when you publish. Free flyers are counted per NMLS ID, not per account. Co-branded with a Realtor, with your calculators prefilled and a QR code. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days, then redirects to your main page, dett.io/lo/{slug}.
                 </Box>
                 {creditCents >= 100 ? (
                   <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
@@ -273,7 +277,7 @@ export function PlanStep({
               label={`Extra calculators${addon === 'each' ? ` (${extras} x $1)` : addon === 'all' ? ' (All)' : ''}`}
               value={`${planMoney(extraCalculatorCost(addon, pickCount))}/mo`}
             />
-            <SummaryRow label="Remove Dett branding" value={removeBranding ? `${planMoney(REMOVE_BRAND_DOLLARS)}/mo` : 'Off'} />
+            <SummaryRow label={BRANDING_ADDON_NAME} value={removeBranding ? `${planMoney(REMOVE_BRAND_DOLLARS)}/mo` : 'Off'} />
             <SummaryRow label={annual ? 'Add-ons total' : 'Monthly total'} value={annual ? `${planMoney(due.addonsMonthly)}/mo` : `${planMoney(BASE_MONTH_DOLLARS + due.addonsMonthly)}/mo`} strong />
             {annual ? <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>Base billed yearly, add-ons billed monthly.</Box> : null}
             <Box sx={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: editorColors.muted, mt: 2, mb: 1 }}>
@@ -282,6 +286,7 @@ export function PlanStep({
             <SummaryRow label={annual ? 'Base (1 year) + first month of add-ons' : 'First month'} value={planMoney(due.subscription)} />
             <SummaryRow label="Total due today" value={planMoney(due.total)} strong />
             <SubscriptionActions
+              renewalTerms={autoRenewalTerms(billing, BASE_MONTH_DOLLARS + due.addonsMonthly)}
               profile={profile}
               subscriptionActive={subscriptionActive}
               checkoutAvailable={checkoutAvailable}
@@ -402,6 +407,7 @@ function SummaryRow({ label, value, strong = false }: { label: string; value: st
 }
 
 function SubscriptionActions({
+  renewalTerms,
   profile,
   subscriptionActive,
   checkoutAvailable,
@@ -409,6 +415,8 @@ function SubscriptionActions({
   pending,
   onCheckout,
 }: {
+  /** Shown directly above the checkout button, same size as the text around it. */
+  renewalTerms: string;
   profile: LoDraftProfile;
   subscriptionActive: boolean;
   checkoutAvailable: boolean;
@@ -416,6 +424,8 @@ function SubscriptionActions({
   pending: boolean;
   onCheckout: () => void;
 }) {
+  const [agreed, setAgreed] = useState(false);
+  const canCheckout = nmlsVerified && checkoutAvailable && !profile.billing_exempt;
   return (
     <Box sx={{ mt: 1.75 }}>
       {profile.billing_exempt ? <Box sx={{ fontSize: 14, mb: 1 }}>This sample page does not need a subscription.</Box> : null}
@@ -430,13 +440,30 @@ function SubscriptionActions({
       {!nmlsVerified && !profile.billing_exempt ? (
         <Box sx={{ fontSize: 14, mb: 1 }}>Upgrading opens after Dett.io approves your NMLS ID. It is pending authorization.</Box>
       ) : null}
+      {canCheckout ? (
+        <Box data-auto-renewal="" sx={{ fontSize: 14, mb: 1.25 }}>
+          <Box component="p" sx={{ m: 0, mb: 1 }}>
+            {renewalTerms}
+          </Box>
+          <Box component="label" sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', cursor: 'pointer' }}>
+            <Box
+              component="input"
+              type="checkbox"
+              checked={agreed}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) => setAgreed(event.target.checked)}
+              sx={{ mt: '3px' }}
+            />
+            <span>{AUTO_RENEWAL_AGREE_LABEL}</span>
+          </Box>
+        </Box>
+      ) : null}
       {nmlsVerified && !subscriptionActive && checkoutAvailable && !profile.billing_exempt ? (
-        <FlowButton type="button" kind="primary" disabled={pending} onClick={onCheckout} sx={{ width: '100%' }}>
+        <FlowButton type="button" kind="primary" disabled={pending || !agreed} onClick={onCheckout} sx={{ width: '100%' }}>
           Upgrade with Stripe
         </FlowButton>
       ) : null}
       {nmlsVerified && subscriptionActive && checkoutAvailable && !profile.billing_exempt ? (
-        <FlowButton type="button" kind="primary" disabled={pending} onClick={onCheckout} sx={{ width: '100%' }}>
+        <FlowButton type="button" kind="primary" disabled={pending || !agreed} onClick={onCheckout} sx={{ width: '100%' }}>
           Update plan
         </FlowButton>
       ) : null}

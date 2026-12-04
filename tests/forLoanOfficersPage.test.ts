@@ -44,16 +44,16 @@ describe('for loan officers landing page', () => {
     expect(page).toContain('How it works');
     expect(page).toContain('Sign in and claim your link');
     expect(page).toContain('Add your profile and pick calculators');
-    expect(page).toContain('Get NMLS-approved and publish');
+    expect(page).toContain('Get verified and publish');
     expect(page).toContain('Your photo, logo and brand color');
-    expect(page).toContain('Call, Email and Get pre-approved buttons');
+    expect(page).toContain('Call, Email and apply buttons');
     expect(page).toContain('Save and share for borrowers');
     expect(page).toContain('Opt-in lead delivery by email');
     expect(page).toContain('Embeddable "Powered by Dett.io"');
     expect(page).toContain('Pricing');
     expect(page).toContain('{SOLO_PLAN_NAME}');
     expect(page).toContain('Create your page');
-    expect(page).toContain('Pages publish only after NMLS approval.');
+    expect(page).toContain('Pages publish only after Dett.io verifies the loan officer&apos;s NMLS ID and state licenses.');
     expect(page).toContain('{LO_SUPPLIED_STATE_NOTE}');
     expect(page).toContain('{TECHNOLOGY_LINE}');
     expect(page).toContain('{NOT_A_COMMITMENT_LINE}');
@@ -75,7 +75,7 @@ describe('for loan officers landing page', () => {
     expect(page).toContain('${REMOVE_BRAND_DOLLARS}/month');
     expect(page).toContain('Property flyers');
     expect(page).toContain('${PAGE_COST_DOLLARS} per flyer');
-    expect(page).toContain('Your first {FREE_FLYERS_PER_NMLS} flyers are free.');
+    expect(page).toContain('{FLYER_PRICE_SENTENCE} {CREDIT_POLICY_SENTENCE}');
     expect(page).toContain('{PROPERTY_PAGE_LIFE_DAYS} days');
     expect(page).not.toContain('Coming soon');
     expect(page).not.toContain('Pricing will be posted');

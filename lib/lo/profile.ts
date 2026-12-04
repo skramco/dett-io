@@ -67,6 +67,15 @@ export interface LoProfilePublishFields {
   company_attested_at: string | null;
   /** Exact sentence stored with company_attested_at. */
   company_attestation_text: string | null;
+  /** Company website domain for the apply link note. Required to publish. */
+  company_domain?: string | null;
+  /** The LO confirmed their company's New York DFS website authorization covers this page. Needed when New York is selected. */
+  ny_dfs_lo_confirmed_at?: string | null;
+}
+
+/** New York is selected without the LO's DFS website confirmation (3 NYCRR 38.2). */
+export function newYorkBlocked(profile: Pick<LoProfilePublishFields, 'licensed_states' | 'ny_dfs_lo_confirmed_at'>): boolean {
+  return (profile.licensed_states ?? []).includes('NY') && !filled(profile.ny_dfs_lo_confirmed_at ?? null);
 }
 
 /** Active Stripe subscription, or a seeded sample that does not bill. Paid features only; free pages publish too. */
@@ -151,12 +160,16 @@ export function loProfilePublishChecklist(
     { id: 'individual_nmls_id', label: 'Individual NMLS ID', met: filled(profile.individual_nmls_id) },
     { id: 'company_legal_name', label: 'Company legal name', met: filled(profile.company_legal_name) },
     { id: 'company_nmls_id', label: 'Company NMLS ID', met: filled(profile.company_nmls_id) },
-    { id: 'address', label: 'Address', met: filled(profile.address) },
-    { id: 'phone', label: 'Phone', met: filled(profile.phone) },
+    { id: 'company_domain', label: 'Company website domain', met: filled(profile.company_domain ?? null) },
+    { id: 'address', label: 'Company office address', met: filled(profile.address) },
+    { id: 'phone', label: 'Business phone', met: filled(profile.phone) },
     { id: 'states', label: 'At least one state', met: statesAreListable(profile) && temporaryAuthorityIsSubset(profile) },
+    ...((profile.licensed_states ?? []).includes('NY')
+      ? [{ id: 'new_york', label: 'New York DFS website authorization is confirmed', met: !newYorkBlocked(profile) }]
+      : []),
     {
       id: 'disclosures',
-      label: 'A disclosure line for every state',
+      label: 'License details for every state',
       met: disclosuresCoverStates(profile),
     },
     {

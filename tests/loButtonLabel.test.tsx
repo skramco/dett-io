@@ -3,63 +3,75 @@ import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ContactActions } from '../components/lo/ContactActions';
-import { DEFAULT_PREAPPROVAL_LABEL, parsePreapprovalLabel, preapprovalLabel } from '../lib/lo/preapprovalLabel';
+import {
+  DEFAULT_PREAPPROVAL_LABEL,
+  PREAPPROVAL_BANNED_WORDS,
+  PREAPPROVAL_LABEL_OPTIONS,
+  parsePreapprovalLabel,
+  preapprovalLabel,
+  preapprovalLabelText,
+  preapprovalNotice,
+} from '../lib/lo/preapprovalLabel';
+import type { ApplyButton } from '../lib/lo/display';
 import { draftPatchFromBody } from '../lib/lo/auth/slugClaim';
 
 const root = path.join(__dirname, '..');
 
 describe('apply button text', () => {
-  it('lets the LO change the text and falls back to Get pre-approved', () => {
-    expect(parsePreapprovalLabel('  Apply   now ')).toEqual({ ok: true, value: 'Apply now' });
+  it('accepts only the six labels on the list and defaults to Start your application', () => {
+    expect(PREAPPROVAL_LABEL_OPTIONS.map((option) => preapprovalLabelText(option.id, 'Demo Home Loans'))).toEqual([
+      'Start your application',
+      'Apply now',
+      'Apply with Demo Home Loans',
+      'Get pre-approved',
+      'Get prequalified',
+      'Talk with me about a loan',
+    ]);
+    expect(parsePreapprovalLabel('  Apply   now ')).toEqual({ ok: true, value: 'apply_now' });
+    expect(parsePreapprovalLabel('get_preapproved')).toEqual({ ok: true, value: 'get_preapproved' });
     expect(parsePreapprovalLabel('')).toEqual({ ok: true, value: null });
     expect(parsePreapprovalLabel(null)).toEqual({ ok: true, value: null });
     expect(parsePreapprovalLabel(DEFAULT_PREAPPROVAL_LABEL)).toEqual({ ok: true, value: null });
-    expect(preapprovalLabel(null)).toBe('Get pre-approved');
-    expect(preapprovalLabel('Start my application')).toBe('Start my application');
+    expect(preapprovalLabel(null)).toBe('Start your application');
+    expect(DEFAULT_PREAPPROVAL_LABEL).toBe('Start your application');
   });
 
-  it('refuses wording that promises an outcome, odd characters, or long text', () => {
-    for (const bad of [
-      'Guaranteed approval',
-      'Instant pre-approval',
-      "You're approved",
-      'No credit check',
-      'Lowest rate today',
-      'Apply <b>now</b>',
-      'Apply now — fast',
-      'x'.repeat(31),
-    ]) {
+  it('refuses free text, including wording that promises an outcome', () => {
+    for (const bad of ['Start my application', 'Guaranteed approval', 'Instant pre-approval', "You're approved", 'No credit check', 'Lowest rate today', 'Apply <b>now</b>']) {
       expect(parsePreapprovalLabel(bad).ok, bad).toBe(false);
     }
-    // A bad stored value never reaches the page.
-    expect(preapprovalLabel('Guaranteed approval')).toBe(DEFAULT_PREAPPROVAL_LABEL);
+    // An old free-text value never reaches the page.
+    expect(preapprovalLabel('Start my application')).toBe('Start your application');
+    // No option uses a banned word, except the two approval labels themselves.
+    for (const option of PREAPPROVAL_LABEL_OPTIONS) {
+      const text = option.text.replace('Get pre-approved', '');
+      expect(PREAPPROVAL_BANNED_WORDS.test(text), option.id).toBe(false);
+    }
   });
 
   it('validates the label on save', () => {
-    expect(draftPatchFromBody({ preapproval_label: 'Apply now' })).toMatchObject({ ok: true, patch: { preapproval_label: 'Apply now' } });
+    expect(draftPatchFromBody({ preapproval_label: 'Apply now' })).toMatchObject({ ok: true, patch: { preapproval_label: 'apply_now' } });
     expect(draftPatchFromBody({ preapproval_label: 'Guaranteed approval' })).toMatchObject({ ok: false });
   });
 
-  it('shows the custom text and keeps the not-an-approval note', () => {
-    const html = renderToStaticMarkup(
-      <ContactActions
-        phoneHref={null}
-        emailHref={null}
-        preapprovalUrl="https://example.com/apply"
-        preapprovalLabel="Apply now"
-        companyLegalName="Demo Mortgage LLC"
-      />,
-    );
+  it('shows the label and the notice under the button', () => {
+    const apply: ApplyButton = {
+      url: 'https://apply.example.com/start',
+      label: 'Apply now',
+      notice: preapprovalNotice('apply_now', ['TX']),
+      linkNote: "Opens on Demo Mortgage LLC's site.",
+    };
+    const html = renderToStaticMarkup(<ContactActions phoneHref={null} emailHref={null} apply={apply} />);
     expect(html).toContain('Apply now');
-    expect(html).not.toContain('Get pre-approved');
-    expect(html).toContain('Not an approval or a commitment to lend.');
+    expect(html).toContain('Applying is not an approval or a commitment to lend.');
+    expect(html).toContain('Opens on Demo Mortgage LLC&#x27;s site.');
   });
 
-  it('only writes the column when the LO set a label', () => {
+  it('always writes the label, and the SQL limits the column to the list', () => {
     const editor = readFileSync(path.join(root, 'lib/lo/editor.ts'), 'utf8');
-    expect(editor).toContain("...(form.preapproval_label.trim() ? { preapproval_label: form.preapproval_label } : {})");
-    const sql = readFileSync(path.join(root, 'lib/supabase/lo-button-label.sql'), 'utf8');
-    expect(sql).toContain('ADD COLUMN IF NOT EXISTS preapproval_label TEXT');
+    expect(editor).toContain('preapproval_label: form.preapproval_label,');
+    const sql = readFileSync(path.join(root, 'lib/supabase/lo-compliance-review.sql'), 'utf8');
+    expect(sql).toContain('lo_profiles_preapproval_label_choice');
   });
 });
 

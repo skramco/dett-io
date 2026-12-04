@@ -11,6 +11,23 @@ export type LoPageModel =
   | { kind: 'not-found' };
 
 /**
+ * Hosts an admin allowlisted for this company's apply links. Any failure
+ * gives none, so the note falls back to "Opens a site chosen by ...".
+ */
+async function loadApplyHosts(companyNmlsId: string | null | undefined): Promise<string[]> {
+  const id = companyNmlsId?.trim();
+  if (!id) return [];
+  try {
+    const { supabase } = await import('@/lib/supabase/client');
+    const { data, error } = await supabase.from('lo_company_apply_hosts').select('host').eq('company_nmls_id', id).limit(50);
+    if (error || !data) return [];
+    return data.map((row) => row.host);
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Publishable profiles use the anon client. A free page shows only the one
  * calculator the LO picked; the saved paid picks stay stored.
  * Anything else is loaded with the signed-in owner session, or not found.
@@ -25,7 +42,7 @@ export const loadLoPageModel = cache(async (slug: string): Promise<LoPageModel> 
   });
 
   if (kind === 'public' && publishable) {
-    const profile = toPublicLoProfile(publishable);
+    const profile = toPublicLoProfile(publishable, await loadApplyHosts(publishable.company_nmls_id));
     if (!profile) return { kind: 'not-found' };
     const saved = await loadLoCalculatorPicks(publishable.id);
     const picks = visiblePicksForTier(loPlanTier(publishable), saved, publishable.free_calculator_slug);
@@ -35,7 +52,8 @@ export const loadLoPageModel = cache(async (slug: string): Promise<LoPageModel> 
   if (kind === 'preview' && ownerDraft) {
     const saved = await loadOwnerDraftCalculatorPicks(ownerDraft.id);
     const picks = visiblePicksForTier(loPlanTier(ownerDraft), saved, ownerDraft.free_calculator_slug);
-    return { kind: 'preview', profile: toOwnerPreviewProfile(ownerDraft), picks };
+    const hosts = await loadApplyHosts(ownerDraft.company_nmls_id);
+    return { kind: 'preview', profile: toOwnerPreviewProfile(ownerDraft, hosts), picks };
   }
 
   return { kind: 'not-found' };

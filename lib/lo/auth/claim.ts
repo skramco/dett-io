@@ -4,6 +4,7 @@ import {
   type CompanyAttestationFields,
 } from '@/lib/lo/attestation';
 import { isLoSlug } from '@/lib/lo/display';
+import { generateStateDisclosures } from '@/lib/lo/stateFooter';
 import { loPlanTier } from '@/lib/lo/tier';
 import { draftSaveFromBody } from '@/lib/lo/editor';
 import type { CalculatorAllowance } from '@/lib/lo/entitlements';
@@ -52,6 +53,20 @@ export interface ClaimStore {
   clearCompanyAttestation(profileId: string, userId: string): Promise<LoDraftProfile | null>;
 }
 
+/**
+ * Footer lines come from the state rules, never from typed text. A state that
+ * still needs a field (such as a license number) gets no line, so publish stays blocked.
+ */
+export function generatedDisclosures(profile: LoDraftProfile): Record<string, string> {
+  return generateStateDisclosures(profile, profile.licensed_states);
+}
+
+/** Adds the generated state lines to a draft patch, using the saved row for omitted fields. */
+export function withGeneratedDisclosures(owned: LoDraftProfile, patch: DraftPatch): DraftPatch {
+  const merged = { ...owned, ...patch } as LoDraftProfile;
+  return { ...patch, state_disclosures: generatedDisclosures(merged) };
+}
+
 export function draftToPublishFields(profile: LoDraftProfile): LoProfilePublishFields {
   return {
     nmls_manually_verified: profile.nmls_manually_verified,
@@ -69,9 +84,11 @@ export function draftToPublishFields(profile: LoDraftProfile): LoProfilePublishF
     address: profile.address,
     phone: profile.phone,
     licensed_states: profile.licensed_states,
-    state_disclosures: profile.state_disclosures,
+    state_disclosures: generatedDisclosures(profile),
     company_attested_at: profile.company_attested_at,
     company_attestation_text: profile.company_attestation_text,
+    company_domain: profile.company_domain,
+    ny_dfs_lo_confirmed_at: profile.ny_dfs_lo_confirmed_at,
   };
 }
 
@@ -151,7 +168,7 @@ export async function saveLoDraft(userId: string, body: unknown, store: ClaimSto
   if (!owned) {
     return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before saving a draft.' } };
   }
-  let profile = await store.updateProfile(owned.id, userId, parsed.patch);
+  let profile = await store.updateProfile(owned.id, userId, withGeneratedDisclosures(owned, parsed.patch));
   if (!profile) {
     return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before saving a draft.' } };
   }

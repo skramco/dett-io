@@ -25,6 +25,9 @@ export async function POST(request: Request) {
   if (!body || !Array.isArray(body.calculators)) {
     return NextResponse.json({ ok: false, error: 'Choose a plan and try again.' }, { status: 400 });
   }
+  if (body.auto_renewal_agreed !== true) {
+    return NextResponse.json({ ok: false, error: 'Check the automatic renewal terms to continue.' }, { status: 400 });
+  }
   const parsedPicks = editorPicksFromList(body.calculators);
   if (!parsedPicks.ok) return NextResponse.json({ ok: false, error: parsedPicks.error }, { status: 400 });
   const plan = selectionFromBody(body, parsedPicks.picks.length);

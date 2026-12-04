@@ -1,9 +1,11 @@
 'use client';
 
 import { Email, OpenInNew, Phone } from '@mui/icons-material';
-import { Box, Button, Typography } from '@mui/material';
+import { useId } from 'react';
+import { Box, Button } from '@mui/material';
+import { ApplyNotice } from '@/components/lo/ApplyNotice';
 import { sendLoEvent } from '@/components/lo/LoPageBeacon';
-import { DEFAULT_PREAPPROVAL_LABEL } from '@/lib/lo/preapprovalLabel';
+import type { ApplyButton } from '@/lib/lo/display';
 import { useLoPageSlug } from '@/lib/lo/pageContext';
 
 const buttonSx = {
@@ -17,37 +19,35 @@ const buttonSx = {
 export function ContactActions({
   phoneHref,
   emailHref,
-  preapprovalUrl,
-  preapprovalLabel = DEFAULT_PREAPPROVAL_LABEL,
-  companyLegalName,
+  apply,
 }: {
   phoneHref: string | null;
   emailHref: string | null;
-  preapprovalUrl: string | null;
-  preapprovalLabel?: string;
-  companyLegalName: string;
+  /** Apply button with its notice. Null hides it. */
+  apply: ApplyButton | null;
 }) {
   const slug = useLoPageSlug();
-  if (!phoneHref && !emailHref && !preapprovalUrl) return null;
+  const noteId = useId();
+  if (!phoneHref && !emailHref && !apply) return null;
   const track = (kind: 'apply_click' | 'call_click' | 'email_click') => () => {
     if (slug) sendLoEvent({ slug, kind });
   };
 
   return (
     <Box className="lo-actions" sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, minWidth: { xs: 0, md: 230 } }}>
-      {preapprovalUrl ? (
+      {apply ? (
         <Button
           variant="contained"
           color="primary"
-          href={preapprovalUrl}
+          href={apply.url}
           target="_blank"
           rel="noopener noreferrer"
           endIcon={<OpenInNew />}
-          aria-describedby="lo-preapproval-note"
+          aria-describedby={noteId}
           onClick={track('apply_click')}
           sx={{ ...buttonSx, width: '100%' }}
         >
-          {preapprovalLabel}
+          {apply.label}
         </Button>
       ) : null}
       {phoneHref || emailHref ? (
@@ -64,16 +64,7 @@ export function ContactActions({
           ) : null}
         </Box>
       ) : null}
-      {preapprovalUrl ? (
-        <Typography
-          id="lo-preapproval-note"
-          variant="caption"
-          color="text.secondary"
-          sx={{ textAlign: 'center', fontSize: 11.5, lineHeight: 1.4 }}
-        >
-          Opens on {companyLegalName}&apos;s site. Not an approval or a commitment to lend.
-        </Typography>
-      ) : null}
+      {apply ? <ApplyNotice apply={apply} id={noteId} /> : null}
     </Box>
   );
 }

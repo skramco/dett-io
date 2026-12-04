@@ -1,6 +1,16 @@
 /* eslint-disable @next/next/no-img-element */
 import type { PublicLoProfile } from '@/lib/lo/display';
-import { LICENSING_LINE, NOT_A_COMMITMENT_LINE, TECHNOLOGY_LINE, equalHousingLabel } from '@/lib/lo/compliance';
+import {
+  FLYER_PAYMENT_FIGURES,
+  LICENSING_LINE,
+  NOT_A_COMMITMENT_LINE,
+  TECHNOLOGY_LINE,
+  equalHousingLabel,
+  equalHousingLogoSrc,
+  flyerQrBody,
+  FLYER_QR_HEADING,
+} from '@/lib/lo/compliance';
+import { licensedInSentence, temporaryInSentence } from '@/lib/lo/stateFooter';
 import { type FlyerData } from '@/lib/lo/flyer';
 import type { FlyerScenario, FlyerScenarioResult } from '@/lib/lo/flyerPayment';
 import { formatCurrency } from '@/lib/format';
@@ -64,6 +74,10 @@ export const FLYER_PRINT_CSS = `
 .fps-cash .t { border-top:1px solid var(--ln); padding-top:6px; font-weight:800; font-size:14.5px; color:var(--bi); }
 .fps-ask { border-radius:10px; border:2px dashed var(--bt2); padding:11px; font-size:10.5px; color:var(--bi); display:flex; flex-direction:column; justify-content:center; gap:5px; line-height:1.4; }
 .fps-ask b { font-size:12.5px; }
+.fps-home { display:grid; grid-template-columns:1fr auto; row-gap:6px; font-size:12.5px; font-variant-numeric:tabular-nums; }
+.fps-home b { text-align:right; }
+.fps-grid.lean { grid-template-columns: 1.15fr 1fr 1.9in; }
+.fps-qr.lean .code { width:1.35in; height:1.35in; }
 .fps-note { font-size:9.5px; color:var(--mu); margin:7px 0 0; line-height:1.4; }
 .fps-team { margin-top:auto; display:grid; grid-template-columns:1fr 1fr; background:#F4F6F9; border-top:3px solid var(--b); }
 .fps-team.solo { grid-template-columns:1fr; }
@@ -75,7 +89,10 @@ export const FLYER_PRINT_CSS = `
 .fps-role { font-size:9px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--mu); }
 .fps-name { font-size:15.5px; font-weight:800; margin-top:1px; }
 .fps-meta { font-size:10.5px; color:#3B414B; line-height:1.4; overflow-wrap:anywhere; }
-.fps-fine { font-size:7.4px; color:#6B7280; line-height:1.4; padding:7px 24px 12px; background:#F4F6F9; }
+.fps-fine { font-size:9px; color:#6B7280; line-height:1.4; padding:7px 24px 12px; background:#F4F6F9; display:flex; gap:10px; align-items:flex-start; }
+.fps-fine-text { flex:1; min-width:0; }
+.fps-fine-text p { margin:0 0 2px; }
+.fps-eho { width:34px; height:auto; flex-shrink:0; display:block; }
 @media print { .fps { width:auto; height:10.98in; } }
 `;
 
@@ -139,6 +156,8 @@ export function FlyerPrintSheet({
   /** sample: the officer's printed flyer. buyer: a visitor's own numbers. */
   mode: 'sample' | 'buyer';
 }) {
+  /** Payment and rate figures. Off by FLYER_PAYMENT_FIGURES; see lib/lo/compliance.ts. */
+  const paymentFigures: boolean = FLYER_PAYMENT_FIGURES;
   const [main, ...rest] = flyer.photos;
   const side = rest.slice(0, 2);
   const parts = [
@@ -196,93 +215,128 @@ export function FlyerPrintSheet({
 
       <div className="fps-body">
         {flyer.headline ? <p className="fps-headline">{flyer.headline}</p> : null}
-        <div className="fps-grid">
-          <div className="fps-card">
-            <div className="fps-h">Estimated monthly cost</div>
-            <div className="fps-monthly">
-              {money(result.monthlyTotal)} <small>/ mo</small>
-            </div>
-            <div className="fps-bar">
-              {parts.map((part) => (
-                <div key={part.key} style={{ width: `${(part.value / result.monthlyTotal) * 100}%`, background: part.color }} />
-              ))}
-            </div>
-            <div className="fps-legend">
-              {parts.map((part) => [
-                <div key={`${part.key}-l`}>
-                  <i style={{ background: part.color }} />
-                  {part.label}
-                </div>,
-                <div key={`${part.key}-v`} className="fps-v">
-                  {money(part.value)}
-                </div>,
-              ])}
-            </div>
-          </div>
-          <div className="fps-card">
-            <div className="fps-h">Down payment options</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Down</th>
-                  <th>Cash down</th>
-                  <th>Monthly</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.downOptions.map((option) => (
-                  <tr key={option.percent} className={option.percent === scenario.downPercent ? 'hl' : undefined}>
-                    <td>{option.percent}%</td>
-                    <td>{money(option.downPayment)}</td>
-                    <td>{money(option.monthlyTotal)}</td>
-                  </tr>
+        {paymentFigures ? (
+          <>
+          <div className="fps-grid">
+            <div className="fps-card">
+              <div className="fps-h">Estimated monthly cost</div>
+              <div className="fps-monthly">
+                {money(result.monthlyTotal)} <small>/ mo</small>
+              </div>
+              <div className="fps-bar">
+                {parts.map((part) => (
+                  <div key={part.key} style={{ width: `${(part.value / result.monthlyTotal) * 100}%`, background: part.color }} />
                 ))}
-              </tbody>
-            </table>
-            <div className="fps-income">
-              Income to qualify at {scenario.downPercent}% down
-              <b>about {money(Math.round(result.incomeToQualify / 1000) * 1000)} / yr</b>
+              </div>
+              <div className="fps-legend">
+                {parts.map((part) => [
+                  <div key={`${part.key}-l`}>
+                    <i style={{ background: part.color }} />
+                    {part.label}
+                  </div>,
+                  <div key={`${part.key}-v`} className="fps-v">
+                    {money(part.value)}
+                  </div>,
+                ])}
+              </div>
+            </div>
+            <div className="fps-card">
+              <div className="fps-h">Down payment options</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Down</th>
+                    <th>Cash down</th>
+                    <th>Monthly</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.downOptions.map((option) => (
+                    <tr key={option.percent} className={option.percent === scenario.downPercent ? 'hl' : undefined}>
+                      <td>{option.percent}%</td>
+                      <td>{money(option.downPayment)}</td>
+                      <td>{money(option.monthlyTotal)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="fps-income">
+                Income to qualify at {scenario.downPercent}% down
+                <b>about {money(Math.round(result.incomeToQualify / 1000) * 1000)} / yr</b>
+              </div>
+            </div>
+            <div className="fps-qr">
+              <div className="code" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+              <b>{mode === 'sample' ? 'Run your own numbers' : 'Reopen my numbers'}</b>
+              <span>{mode === 'sample' ? 'Scan to change the down payment, rate and more for this home' : 'Scan to pick up where you left off'}</span>
             </div>
           </div>
-          <div className="fps-qr">
-            <div className="code" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-            <b>{mode === 'sample' ? 'Run your own numbers' : 'Reopen my numbers'}</b>
-            <span>{mode === 'sample' ? 'Scan to change the down payment, rate and more for this home' : 'Scan to pick up where you left off'}</span>
-          </div>
-        </div>
-        <div className="fps-grid">
-          <div className="fps-card">
-            <div className="fps-h">If rates move</div>
-            <div className="fps-rates">
-              {result.rateMoves.map((move) => (
-                <div key={move.rate} className={`fps-rate${move.current ? ' now' : ''}`}>
-                  <span>
-                    {move.current ? 'At ' : ''}
-                    {rateText(move.rate)}
-                  </span>
-                  <b>{money(move.monthlyTotal)}</b>
-                </div>
-              ))}
+          <div className="fps-grid">
+            <div className="fps-card">
+              <div className="fps-h">If rates move</div>
+              <div className="fps-rates">
+                {result.rateMoves.map((move) => (
+                  <div key={move.rate} className={`fps-rate${move.current ? ' now' : ''}`}>
+                    <span>
+                      {move.current ? 'At ' : ''}
+                      {rateText(move.rate)}
+                    </span>
+                    <b>{money(move.monthlyTotal)}</b>
+                  </div>
+                ))}
+              </div>
+              {step > 0 ? <p className="fps-note">Every 0.5% is about {money(step)} a month on this home.</p> : null}
             </div>
-            {step > 0 ? <p className="fps-note">Every 0.5% is about {money(step)} a month on this home.</p> : null}
-          </div>
-          <div className="fps-card">
-            <div className="fps-h">Cash to close at {scenario.downPercent}% down</div>
-            <div className="fps-cash">
-              <div>Down payment</div>
-              <div>{money(result.downPayment)}</div>
-              <div>Est. closing costs</div>
-              <div>{money(result.closingCosts)}</div>
-              <div className="t">Total</div>
-              <div className="t">{money(result.cashToClose)}</div>
+            <div className="fps-card">
+              <div className="fps-h">Cash to close at {scenario.downPercent}% down</div>
+              <div className="fps-cash">
+                <div>Down payment</div>
+                <div>{money(result.downPayment)}</div>
+                <div>Est. closing costs</div>
+                <div>{money(result.closingCosts)}</div>
+                <div className="t">Total</div>
+                <div className="t">{money(result.cashToClose)}</div>
+              </div>
+            </div>
+            <div className="fps-ask">
+              <b>Ask {loFirst} about</b>
+              Lower down payment programs, rate buydowns and seller credits on this home.
             </div>
           </div>
-          <div className="fps-ask">
-            <b>Ask {loFirst} about</b>
-            Lower down payment programs, rate buydowns and seller credits on this home.
+          <p className="fps-note">{assumptions}</p>
+          </>
+        ) : (
+          <div className="fps-grid lean">
+            <div className="fps-card">
+              <div className="fps-h">From the listing</div>
+              <div className="fps-home">
+                <span>List price</span>
+                <b>{money(flyer.listPrice ?? result.price)}</b>
+                {flyer.annualPropertyTax !== null ? (
+                  <>
+                    <span>Property taxes / yr</span>
+                    <b>{money(flyer.annualPropertyTax)}</b>
+                  </>
+                ) : null}
+                {flyer.hoaMonthly !== null ? (
+                  <>
+                    <span>HOA / mo</span>
+                    <b>{money(flyer.hoaMonthly)}</b>
+                  </>
+                ) : null}
+              </div>
+            </div>
+            <div className="fps-ask">
+              <b>Ask {loFirst} about</b>
+              Loan programs, down payment options and what it takes to buy this home.
+            </div>
+            <div className="fps-qr lean" data-flyer-qr="">
+              <div className="code" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+              <b>{FLYER_QR_HEADING}</b>
+              <span>{flyerQrBody(profile.fullName)}</span>
+            </div>
           </div>
-        </div>
-        <p className="fps-note">{assumptions}</p>
+        )}
       </div>
 
       <div className={`fps-team${flyer.realtor ? '' : ' solo'}`}>
@@ -314,12 +368,53 @@ export function FlyerPrintSheet({
         ) : null}
       </div>
       <div className="fps-fine">
-        {flyer.photoSource === 'listing' ? 'Listing photos courtesy of the listing brokerage. ' : ''}
-        Listing details come from third-party sources and may change. Estimates are for illustration only, not a loan offer
-        or pre-approval. {NOT_A_COMMITMENT_LINE} {profile.companyLegalName}
-        {profile.companyNmlsId ? `, NMLS #${profile.companyNmlsId}` : ''}. {equalHousingLabel(profile.equalHousingVariant)}.{' '}
-        {LICENSING_LINE} {TECHNOLOGY_LINE}
+        <img className="fps-eho" src={equalHousingLogoSrc(profile.equalHousingVariant)} alt={equalHousingLabel(profile.equalHousingVariant)} />
+        <div className="fps-fine-text">
+          <p>
+            {flyer.photoSource === 'listing' ? 'Listing photos courtesy of the listing brokerage. ' : ''}
+            Listing details come from third-party sources and may change.{' '}
+            {paymentFigures ? 'Estimates are for illustration only, not a loan offer or pre-approval. ' : ''}
+            {NOT_A_COMMITMENT_LINE}
+          </p>
+          <FlyerStateLines profile={profile} />
+          <p>
+            {equalHousingLabel(profile.equalHousingVariant)}. {LICENSING_LINE} {TECHNOLOGY_LINE}
+          </p>
+        </div>
       </div>
     </article>
+  );
+}
+
+/** State licensing fine print from the state rules (company and NMLS IDs written once). */
+export function flyerStateText(profile: PublicLoProfile): string[] {
+  const compact = profile.stateFooter;
+  const lines: string[] = [];
+  if (compact) {
+    lines.push([compact.identity, ...compact.contact].filter(Boolean).join(' '));
+    const sentences = [licensedInSentence(compact.name, compact.licensedIn), temporaryInSentence(compact.temporaryIn)].filter(Boolean);
+    if (sentences.length) lines.push(sentences.join(' '));
+    for (const note of compact.stateNotes) lines.push(`${note.code}: ${note.text}`);
+  } else {
+    const company = [profile.companyLegalName, profile.companyNmlsId ? `NMLS ID #${profile.companyNmlsId}` : null]
+      .filter(Boolean)
+      .join(', ');
+    if (company) lines.push(`${company}.`);
+    if (profile.companyContactLine) lines.push(profile.companyContactLine);
+    for (const line of profile.stateDisclosureLines) lines.push(`${line.code}: ${line.text}`);
+  }
+  if (profile.texasNotice) lines.push(profile.texasNotice);
+  return lines;
+}
+
+function FlyerStateLines({ profile }: { profile: PublicLoProfile }) {
+  return (
+    <>
+      {flyerStateText(profile).map((line) => (
+        <p key={line} data-flyer-state-line="">
+          {line}
+        </p>
+      ))}
+    </>
   );
 }

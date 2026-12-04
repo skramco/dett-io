@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildAdminOverview, isAdminEmail, parseNmlsReviewAction, planNmlsReview } from '../lib/admin/admin';
 import { countLoButtonClicks, isLikelyBot, parseLoTrack, summarizeLoEvents, withQrSource } from '../lib/lo/analytics';
 import { loPageStatus } from '../lib/lo/dashboard';
-import { licensingLineDraft } from '../lib/lo/licensingLine';
+import { compactStateFooter, stateDisclosureText } from '../lib/lo/stateFooter';
 import { parseSubscriptionAction, planSubscriptionChange } from '../lib/lo/subscriptionChange';
 import { creditPackGrantFromSession, creditPackSessionParams, invoicePaymentFromEvent } from '../lib/stripe/creditPack';
 import type { BillingRepository, LoBillingRecord } from '../lib/stripe/billing';
@@ -88,11 +88,31 @@ describe('LO page status on the dashboard', () => {
 
 describe('temporary authority', () => {
   it('never calls a temporary authority state licensed', () => {
-    const fields = { fullName: 'Casey Demo', individualNmlsId: '1234567', companyLegalName: 'Demo Mortgage LLC', companyDba: null, companyNmlsId: '7654321' };
-    const ta = licensingLineDraft(fields, 'Texas', { temporaryAuthority: true }) ?? '';
+    const fields = {
+      full_name: 'Casey Demo',
+      individual_nmls_id: '1234567',
+      company_legal_name: 'Demo Mortgage LLC',
+      company_dba: null,
+      company_nmls_id: '7654321',
+      temporary_authority_states: ['TX', 'GA'],
+      address: '100 Sample Street, Austin, TX 78701',
+      phone: '512-555-0100',
+      state_license_info: { TX: { license_type: 'mortgage_company' } },
+    };
+    const ta = stateDisclosureText(fields, 'TX') ?? '';
     expect(ta).toContain('temporary authority in Texas');
     expect(ta.toLowerCase()).not.toContain('licensed in');
-    expect(licensingLineDraft(fields, 'Texas')).toContain('Texas');
+    const ga = stateDisclosureText(fields, 'GA') ?? '';
+    expect(ga).toContain('has temporary authority to operate in Georgia');
+    expect(ga).not.toMatch(/licensed in/i);
+    expect(stateDisclosureText({ ...fields, temporary_authority_states: [] }, 'TX')).toContain('licensed in Texas');
+    const compact = compactStateFooter({ ...fields, phone: '' }, ['CO', 'TX', 'GA']);
+    expect(compact).toBeNull(); // Every state needs the business phone.
+    const withPhone = compactStateFooter(fields, ['CO', 'TX', 'GA']);
+    // Colorado has its own licensure sentence, so nothing lands in the generic one.
+    expect(withPhone?.licensedIn).toEqual([]);
+    expect(withPhone?.temporaryIn).toEqual(['Texas']);
+    expect(withPhone?.stateNotes.map((note) => note.code)).toEqual(['CO', 'GA']);
   });
 });
 

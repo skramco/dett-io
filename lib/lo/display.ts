@@ -1,8 +1,25 @@
-import { preapprovalLabel } from '@/lib/lo/preapprovalLabel';
+import {
+  applyLinkNote,
+  companyShortName,
+  preapprovalLabelId,
+  preapprovalLabelText,
+  preapprovalNotice,
+  type PreapprovalNotice,
+} from '@/lib/lo/preapprovalLabel';
+import { stateDisclosureRule } from '@/lib/lo/stateDisclosureRules';
 import { showPoweredBy } from '@/lib/lo/entitlements';
 import { loNmlsVerified, type EqualHousingVariant } from '@/lib/lo/profile';
 import { loHasFeature, loPlanTier, loTierCanPublish, type LoPlanTier } from '@/lib/lo/tier';
 import type { Json } from '@/lib/supabase/types';
+import {
+  compactStateFooter,
+  companyContactLine,
+  stateDisclosureText,
+  texasNoticeFor,
+  stateLicenseInfoRecord,
+  type CompactStateFooter,
+  type StateFooterInput,
+} from '@/lib/lo/stateFooter';
 import { BRAND_COLOR_FALLBACK, parseBrandHex } from '@/lib/theme/contrast';
 
 const LO_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -54,7 +71,20 @@ export interface LoProfileHeaderSource {
   licensed_states: readonly string[] | null;
   address: string | null;
   state_disclosures: Json;
+  /** Per-state license details for the generated footer lines. */
+  state_license_info?: Json | null;
   equal_housing_variant: EqualHousingVariant;
+  /** Company website domain, for the apply link note. */
+  company_domain?: string | null;
+}
+
+export interface ApplyButton {
+  url: string;
+  label: string;
+  /** Shown under every instance of the button. */
+  notice: PreapprovalNotice;
+  /** Where the link opens. */
+  linkNote: string;
 }
 
 export interface PublicLoProfile {
@@ -76,8 +106,17 @@ export interface PublicLoProfile {
   licensedStates: string[];
   /** States worked under temporary authority. Shown apart and never called licensed. */
   temporaryAuthorityStates: string[];
-  /** Disclosure text for named licensed states only, in that same order. */
+  /** Footer line for every selected state (licensed and temporary authority), in stored order. */
   stateDisclosureLines: StateDisclosureLine[];
+  /**
+   * Footer built from the state rules, with the company and NMLS IDs written once.
+   * Null when a state still needs a field; the footer then shows stateDisclosureLines.
+   */
+  stateFooter: CompactStateFooter | null;
+  /** Texas SML consumer notice for the picked license type, or null (7 TAC 56.200(c), 57.200(c)). */
+  texasNotice: string | null;
+  /** "{company}{, d/b/a DBA}, {office address}, {phone}." on every page and flyer. Empty while a part is missing. */
+  companyContactLine: string;
   address: string;
   equalHousingVariant: EqualHousingVariant;
   phone: string | null;
@@ -85,8 +124,10 @@ export interface PublicLoProfile {
   email: string | null;
   emailHref: string | null;
   preapprovalUrl: string | null;
-  /** Apply button text, the LO's own or "Get pre-approved". */
+  /** Apply button text from the fixed list. Default "Start your application". */
   preapprovalLabel: string;
+  /** Apply button with its notice and link note, or null without an apply link. */
+  apply: ApplyButton | null;
   primaryColor: string;
   /** False only when Remove branding is on an active subscription. Always true on free pages. */
   showPoweredBy: boolean;
@@ -144,28 +185,91 @@ export interface StateDisclosureLine {
 }
 
 /**
- * Licensing lines for states the profile names, from stored disclosure text.
+ * Licensing lines for states the profile names. When `generate` is given, the
+ * line comes from the state rules (lib/lo/stateFooter.ts); the stored text is
+ * only a fallback for pages saved before the rules existed.
  * Extra keys, blank lines, and non-strings are left out. Order follows the profile.
  */
 export function stateDisclosureLines(
   licensedStates: readonly string[] | null | undefined,
   disclosures: Json | null | undefined,
+  generate?: StateFooterInput,
 ): StateDisclosureLine[] {
-  if (!licensedStates || typeof disclosures !== 'object' || disclosures === null || Array.isArray(disclosures)) {
-    return [];
-  }
+  if (!licensedStates) return [];
+  const stored =
+    typeof disclosures === 'object' && disclosures !== null && !Array.isArray(disclosures) ? disclosures : null;
+  if (!stored && !generate) return [];
   const lines: StateDisclosureLine[] = [];
   const seen = new Set<string>();
   for (const code of licensedStates) {
     if (!STATE_CODE.test(code) || seen.has(code)) continue;
     seen.add(code);
-    const text = disclosures[code];
+    const generated = generate ? stateDisclosureText(generate, code) : null;
+    const text = generated ?? stored?.[code];
     if (typeof text !== 'string') continue;
     const trimmed = text.trim();
     if (!trimmed) continue;
     lines.push({ code, text: trimmed });
   }
   return lines;
+}
+
+/** States to show. Every selected state shows; the LO attests they are correct. */
+export function displayStates(profile: LoProfileHeaderSource): string[] {
+  return (profile.licensed_states ?? []).filter((code) => STATE_CODE.test(code));
+}
+
+function complianceFields(
+  profile: LoProfileHeaderSource,
+  states: readonly string[],
+  allowedApplyHosts: readonly string[],
+): Pick<
+  PublicLoProfile,
+  'stateDisclosureLines' | 'stateFooter' | 'texasNotice' | 'companyContactLine' | 'preapprovalUrl' | 'preapprovalLabel' | 'apply'
+> {
+  const input = footerInput(profile);
+  const labelId = preapprovalLabelId(profile.preapproval_label);
+  const label = preapprovalLabelText(labelId, companyShortName(profile.company_legal_name, profile.company_dba));
+  const url = safeHttpUrl(profile.preapproval_url);
+  const companyLegalName = filled(profile.company_legal_name) ? profile.company_legal_name.trim() : 'the company';
+  const loName = filled(profile.full_name) ? profile.full_name.trim() : 'the loan officer';
+  return {
+    stateDisclosureLines: stateDisclosureLines(states, profile.state_disclosures, input),
+    stateFooter: compactStateFooter(input, states),
+    texasNotice: texasNoticeFor(input, states),
+    companyContactLine: companyContactLine(input),
+    preapprovalUrl: url,
+    preapprovalLabel: label,
+    apply: url
+      ? {
+          url,
+          label,
+          notice: preapprovalNotice(labelId, states),
+          linkNote: applyLinkNote({
+            url,
+            companyDomain: profile.company_domain,
+            allowedHosts: allowedApplyHosts,
+            companyLegalName,
+            loName,
+            leavingSiteNotice: states.some((code) => stateDisclosureRule(code).leavingSiteNotice === true),
+          }),
+        }
+      : null,
+  };
+}
+
+function footerInput(profile: LoProfileHeaderSource): StateFooterInput {
+  return {
+    full_name: profile.full_name,
+    company_legal_name: profile.company_legal_name,
+    company_dba: profile.company_dba,
+    company_nmls_id: profile.company_nmls_id,
+    individual_nmls_id: profile.individual_nmls_id,
+    address: profile.address,
+    phone: profile.phone,
+    temporary_authority_states: profile.temporary_authority_states ?? [],
+    state_license_info: stateLicenseInfoRecord(profile.state_license_info),
+  };
 }
 
 export function phoneTelHref(phone: string | null | undefined): string | null {
@@ -224,13 +328,13 @@ function planFields(profile: LoProfileHeaderSource): Pick<PublicLoProfile, 'show
  * Owner draft preview. Unpublished and incomplete rows still render.
  * Missing NMLS ids stay blank so the page does not invent a license number.
  */
-export function toOwnerPreviewProfile(profile: LoProfileHeaderSource): PublicLoProfile {
+export function toOwnerPreviewProfile(profile: LoProfileHeaderSource, allowedApplyHosts: readonly string[] = []): PublicLoProfile {
   const fullName = filled(profile.full_name) ? profile.full_name.trim() : 'Draft page';
   const nmlsId = filled(profile.individual_nmls_id) ? profile.individual_nmls_id.trim() : '';
   const companyLegalName = filled(profile.company_legal_name) ? profile.company_legal_name.trim() : '';
   const companyNmlsId = filled(profile.company_nmls_id) ? profile.company_nmls_id.trim() : null;
   const phone = filled(profile.phone) ? profile.phone.trim() : null;
-  const states = (profile.licensed_states ?? []).filter((code) => STATE_CODE.test(code));
+  const states = displayStates(profile);
 
   return {
     fullName,
@@ -246,21 +350,19 @@ export function toOwnerPreviewProfile(profile: LoProfileHeaderSource): PublicLoP
     companyNmlsId,
     companyNmlsUrl: companyNmlsId ? nmlsCompanyConsumerAccessUrl(companyNmlsId) : null,
     ...stateFields(profile, states),
-    stateDisclosureLines: stateDisclosureLines(states, profile.state_disclosures),
+    ...complianceFields(profile, states, allowedApplyHosts),
     address: filled(profile.address) ? profile.address.trim() : '',
     equalHousingVariant: profile.equal_housing_variant === 'lender' ? 'lender' : 'opportunity',
     phone,
     phoneHref: phoneTelHref(phone),
     email: filled(profile.email) ? profile.email.trim() : null,
     emailHref: emailMailtoHref(profile.email),
-    preapprovalUrl: safeHttpUrl(profile.preapproval_url),
-    preapprovalLabel: preapprovalLabel(profile.preapproval_label),
     primaryColor: parseBrandHex(profile.primary_color) ?? BRAND_COLOR_FALLBACK,
     ...planFields(profile),
   };
 }
 
-export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfile | null {
+export function toPublicLoProfile(profile: LoProfileHeaderSource, allowedApplyHosts: readonly string[] = []): PublicLoProfile | null {
   if (!isRenderableLoProfile(profile)) return null;
   const fullName = profile.full_name!.trim();
   const nmlsId = profile.individual_nmls_id!.trim();
@@ -283,16 +385,14 @@ export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfi
     nmlsUrl: nmlsConsumerAccessUrl(nmlsId),
     companyNmlsId,
     companyNmlsUrl: companyNmlsId ? nmlsCompanyConsumerAccessUrl(companyNmlsId) : null,
-    ...stateFields(profile, profile.licensed_states ?? []),
-    stateDisclosureLines: stateDisclosureLines(profile.licensed_states, profile.state_disclosures),
+    ...stateFields(profile, displayStates(profile)),
+    ...complianceFields(profile, displayStates(profile), allowedApplyHosts),
     address,
     equalHousingVariant: profile.equal_housing_variant === 'lender' ? 'lender' : 'opportunity',
     phone,
     phoneHref: phoneTelHref(phone),
     email: filled(profile.email) ? profile.email.trim() : null,
     emailHref: emailMailtoHref(profile.email),
-    preapprovalUrl: safeHttpUrl(profile.preapproval_url),
-    preapprovalLabel: preapprovalLabel(profile.preapproval_label),
     primaryColor: parseBrandHex(profile.primary_color) ?? BRAND_COLOR_FALLBACK,
     ...planFields(profile),
   };
