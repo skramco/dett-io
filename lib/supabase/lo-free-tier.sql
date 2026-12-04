@@ -399,12 +399,13 @@ DECLARE
   nmls TEXT;
   exempt BOOLEAN;
   status TEXT;
+  free_chosen BOOLEAN;
   used INTEGER;
   bal INTEGER;
   page_id UUID;
 BEGIN
-  SELECT p.nmls_verified_id, p.billing_exempt, p.subscription_status
-  INTO nmls, exempt, status
+  SELECT p.nmls_verified_id, p.billing_exempt, p.subscription_status, p.free_plan_chosen
+  INTO nmls, exempt, status, free_chosen
   FROM public.lo_profiles AS p
   WHERE p.id = target_id
   FOR UPDATE;
@@ -414,7 +415,10 @@ BEGIN
   IF exempt IS TRUE THEN
     RAISE EXCEPTION 'sample pages do not use flyer pricing' USING ERRCODE = 'P0001';
   END IF;
-  IF status IS DISTINCT FROM 'active' THEN
+  -- The free plan gets the 2 free flyers. Flyers paid from credit need the paid plan.
+  IF status IS DISTINCT FROM 'active' AND (
+    charge_kind <> 'free' OR NOT (status IS NULL OR free_chosen IS TRUE)
+  ) THEN
     RAISE EXCEPTION 'flyers need the paid plan' USING ERRCODE = 'P0001';
   END IF;
   IF nmls IS NULL OR nmls !~ '^\d{1,12}$' THEN

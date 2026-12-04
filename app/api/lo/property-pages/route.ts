@@ -14,8 +14,9 @@ const UNAVAILABLE = 'That request did not finish. Try again shortly.';
 
 /**
  * Publishes one property flyer. Server-enforced rules (ENG-676):
- * paid plan (or a sample page), an approved NMLS ID, the first 2 flyers free
- * per NMLS ID across every account, then $2 each from bought credit. No card
+ * an approved NMLS ID, the first 2 flyers free per NMLS ID across every
+ * account on any plan, then $2 each from bought credit on the paid plan
+ * only. A plan that ended gets none. No card
  * is charged here. The database function
  * lo_publish_flyer() checks the same rules again under a lock.
  */
@@ -58,9 +59,11 @@ export async function POST(request: Request) {
     if (!profile) return NextResponse.json({ ok: false, error: 'Claim a page first.' }, { status: 404 });
 
     const tier = loPlanTier(profile);
-    if (!loHasFeature(tier, 'flyers')) {
+    // The free plan gets its 2 free flyers. More need the paid plan.
+    if (tier === 'lapsed') {
       return NextResponse.json({ ok: false, error: UPGRADE_PROMPTS.flyers, upgrade: true }, { status: 403 });
     }
+    const creditAllowed = loHasFeature(tier, 'flyers');
     if (profile.published !== true) {
       return NextResponse.json({ ok: false, error: 'Publish your loan officer page first. Flyers live under it.' }, { status: 400 });
     }
@@ -74,7 +77,7 @@ export async function POST(request: Request) {
     }
 
     const result = await publishFlyer(
-      { exempt },
+      { exempt, creditAllowed },
       {
         usage: async () => ({
           freeUsed: await freeFlyersUsed(service, nmlsId!),
@@ -85,7 +88,9 @@ export async function POST(request: Request) {
         insertExempt: () => insertExemptPropertyPage(service, profile.id, new Date(), flyerJson),
       },
     );
-    if (!result.ok) return NextResponse.json(result, { status: result.needsCredits ? 402 : 400 });
+    if (!result.ok) {
+      return NextResponse.json(result, { status: result.upgrade ? 403 : result.needsCredits ? 402 : 400 });
+    }
 
     return NextResponse.json({
       ok: true,

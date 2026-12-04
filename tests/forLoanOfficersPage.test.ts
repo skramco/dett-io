@@ -51,7 +51,7 @@ describe('for loan officers landing page', () => {
     expect(page).toContain('Opt-in lead delivery by email');
     expect(page).toContain('Embeddable "Powered by Dett.io"');
     expect(page).toContain('Pricing');
-    expect(page).toContain('Base plan');
+    expect(page).toContain('{SOLO_PLAN_NAME}');
     expect(page).toContain('Create your page');
     expect(page).toContain('Pages publish only after NMLS approval.');
     expect(page).toContain('{LO_SUPPLIED_STATE_NOTE}');

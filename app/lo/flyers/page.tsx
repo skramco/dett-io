@@ -57,6 +57,7 @@ export default async function LoFlyersPage() {
         slug={profile.slug}
         live={profile.published === true}
         paidPlan={loHasFeature(tier, 'flyers')}
+        freePlan={tier === 'free'}
         nmlsVerified={exempt || (Boolean(profile.nmls_verified_id) && loNmlsVerified(profile))}
         exempt={exempt}
         freeLeft={freeUsed === null ? null : freeFlyersLeft(freeUsed)}

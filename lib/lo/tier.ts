@@ -52,7 +52,7 @@ export const UPGRADE_PROMPTS: Record<LoPaidFeature, string> = {
   lead_email: 'Opt-in lead delivery by email comes with the $5 plan.',
   analytics: 'Trends, calculator use, leads, and QR and flyer scans come with the $5 plan.',
   qr_codes: 'QR codes for your page and your property flyers come with the $5 plan.',
-  flyers: 'Property flyers come with the $5 plan. Your first 2 flyers are free, then $2 each from credits you buy.',
+  flyers: 'Your first 2 property flyers are free on any plan. More flyers come with the $5 plan, at $2 each from credits you buy.',
   remove_branding:
     'Free pages always show "Powered by Dett.io". Removing it is a $20/mo add-on on the $5 plan.',
 };

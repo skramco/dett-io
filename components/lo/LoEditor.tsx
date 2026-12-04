@@ -565,6 +565,9 @@ export function LoEditor({
             },
           }}
         >
+          <FlowButton kind="secondary" size="sm" href="/lo/dashboard" sx={{ width: '100%', mb: 2 }}>
+            ← Back to dashboard
+          </FlowButton>
           <Box component="h2" sx={{ fontSize: 11.5, letterSpacing: '0.08em', textTransform: 'uppercase', color: editorColors.muted, m: '0 10px 10px', fontWeight: 700 }}>
             Set up your page
           </Box>
@@ -624,8 +627,8 @@ export function LoEditor({
         <Box component="main" sx={{ p: { xs: '18px 14px 0', sm: '28px 32px 0' }, minWidth: 0 }}>
           <Box sx={{ maxWidth: 1120, mx: 'auto' }}>
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
-              <FlowButton kind="text" size="sm" href="/lo/dashboard">
-                Dashboard
+              <FlowButton kind="secondary" size="sm" href="/lo/dashboard">
+                ← Back to dashboard
               </FlowButton>
             </Box>
             {tier === 'lapsed' ? (
