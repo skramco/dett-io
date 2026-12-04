@@ -31,8 +31,10 @@ export interface LoEditorForm {
   licensed_states: string[];
   state_disclosures: Record<string, string>;
   equal_housing_variant: EqualHousingVariant;
-  /** Catalog slugs in display order. Affordability is always first. */
+  /** Catalog slugs in display order. Affordability is always first. Paid and exempt pages. */
   calculators: string[];
+  /** Free plan: the one calculator shown. Any of the 16. */
+  free_calculator: string;
 }
 
 export interface PickWritePlan {
@@ -161,6 +163,7 @@ export function editorFormFromProfile(
     calculators: (parsed.ok ? parsed.picks : [{ calculator_slug: AFFORDABILITY_CALCULATOR_SLUG, sort_order: 0 }]).map(
       (pick) => pick.calculator_slug,
     ),
+    free_calculator: profile.free_calculator_slug,
   };
 }
 
@@ -185,6 +188,7 @@ export function editorFormToBody(form: LoEditorForm): Record<string, unknown> {
     state_disclosures: form.state_disclosures,
     equal_housing_variant: form.equal_housing_variant,
     calculators: form.calculators,
+    free_calculator_slug: form.free_calculator,
   };
 }
 
@@ -192,6 +196,8 @@ export function publishFieldsFromEditor(
   form: LoEditorForm,
   flags: {
     nmls_manually_verified: boolean;
+    /** Pass null when the name in the form no longer matches the checked name. */
+    nmls_verified_id?: string | null;
     published: boolean;
     billing_exempt: boolean;
     subscription_status: string | null;
@@ -206,6 +212,7 @@ export function publishFieldsFromEditor(
   }
   return {
     nmls_manually_verified: flags.nmls_manually_verified,
+    nmls_verified_id: flags.nmls_verified_id ?? null,
     published: flags.published,
     billing_exempt: flags.billing_exempt,
     subscription_status: flags.subscription_status,
@@ -358,6 +365,8 @@ export function preapprovalLinkState(value: string): 'empty' | 'good' | 'bad' {
 export function editorPreviewProfile(form: LoEditorForm, profile: LoDraftProfile): PublicLoProfile {
   return toOwnerPreviewProfile({
     nmls_manually_verified: profile.nmls_manually_verified,
+    nmls_verified_id: profile.nmls_verified_id,
+    free_calculator_slug: form.free_calculator,
     published: profile.published,
     billing_exempt: profile.billing_exempt,
     subscription_status: profile.subscription_status,

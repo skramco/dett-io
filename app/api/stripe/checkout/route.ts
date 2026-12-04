@@ -5,7 +5,8 @@ import { loAuthRedirectOrigin } from '@/lib/lo/auth/redirectOrigin';
 import { checkoutErrorLogFields, startLoCheckout } from '@/lib/stripe/checkout';
 import { getStripe } from '@/lib/stripe/client';
 import { readStripePriceCatalog, stripeCheckoutConfigured } from '@/lib/stripe/env';
-import { loOpeningCreditGranted, replaceEntitledPicks } from '@/lib/stripe/ledger';
+import { loNmlsVerified } from '@/lib/lo/profile';
+import { replaceEntitledPicks } from '@/lib/stripe/ledger';
 import { selectionFromBody } from '@/lib/stripe/plan';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
 import { getLoSessionUser } from '@/lib/supabase/server';
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   try {
     const { data: profile, error } = await session.supabase
       .from('lo_profiles')
-      .select('id, email, nmls_manually_verified, billing_exempt, subscription_status')
+      .select('id, email, nmls_manually_verified, nmls_verified_id, individual_nmls_id, billing_exempt, subscription_status')
       .eq('owner_user_id', session.user.id)
       .maybeSingle();
     if (error) throw error;
@@ -55,7 +56,6 @@ export async function POST(request: Request) {
       subscriptionId = billing.data?.stripe_subscription_id ?? null;
     }
 
-    const includeOpeningCredit = profile ? !(await loOpeningCreditGranted(service, profile.id)) : true;
     const slugs = parsedPicks.picks.map((pick) => pick.calculator_slug);
     const result = await startLoCheckout({
       userId: session.user.id,
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         ? {
             id: profile.id,
             email: profile.email ?? session.user.email,
-            nmls_manually_verified: profile.nmls_manually_verified,
+            nmls_verified: loNmlsVerified(profile),
             billing_exempt: profile.billing_exempt,
             subscription_status: profile.subscription_status,
           }
@@ -74,7 +74,6 @@ export async function POST(request: Request) {
       origin: loAuthRedirectOrigin(request),
       plan,
       calculatorSlugs: slugs,
-      includeOpeningCredit,
       createSession: async (params) => {
         const created = await stripe.checkout.sessions.create(params);
         return { url: created.url };
@@ -104,7 +103,6 @@ export async function POST(request: Request) {
           calculator_addon: plan.addon,
           extra_calculator_qty: plan.extraQuantity,
           remove_branding: plan.removeBranding,
-          auto_top_up: plan.autoTopUp,
         })
         .eq('profile_id', profile.id);
       if (saved.error) throw saved.error;

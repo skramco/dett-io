@@ -1,6 +1,6 @@
 import { Box } from '@mui/material';
 
-/** Pending until an admin sets nmls_manually_verified. The owner cannot change it. */
+/** Pending until the one-time NMLS check matches (or support overrides). The owner cannot set it. */
 export function NmlsVerifyBadge({ verified }: { verified: boolean }) {
   return (
     <Box
@@ -19,7 +19,7 @@ export function NmlsVerifyBadge({ verified }: { verified: boolean }) {
         color: verified ? '#146C2E' : '#7A5A00',
       }}
     >
-      {verified ? 'NMLS verified' : 'NMLS pending review'}
+      {verified ? 'NMLS verified' : 'NMLS not verified yet'}
     </Box>
   );
 }

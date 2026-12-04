@@ -5,11 +5,16 @@ import { NmlsVerifyBadge } from '@/components/lo/NmlsVerifyBadge';
 import { EditorCard, FieldHelp, FieldLabel, FlowButton, Note, editorColors } from '@/components/lo/editor/ui';
 import { nmlsCompanyConsumerAccessUrl, nmlsConsumerAccessUrl } from '@/lib/lo/display';
 import { licenseStateLabel, type LoEditorForm } from '@/lib/lo/editor';
+import { NMLS_RESULT_MESSAGES, type NmlsCheckResult } from '@/lib/lo/nmlsCheck';
 import { filterLicenseStates, US_LICENSE_STATES } from '@/lib/lo/states';
 
 export function LicensingFields({
   form,
   verified,
+  checkResult,
+  checkMessage,
+  checkPending,
+  onCheck,
   knownSelected,
   extraStates,
   draftReady,
@@ -28,6 +33,13 @@ export function LicensingFields({
 }: {
   form: LoEditorForm;
   verified: boolean;
+  /** Latest automated check result for the saved NMLS ID and name, or null before the first check. */
+  checkResult: NmlsCheckResult | null;
+  /** Message from the last check run in this session. */
+  checkMessage: string | null;
+  checkPending: boolean;
+  /** Saves the draft, then runs the one-time NMLS check. */
+  onCheck: () => void;
   knownSelected: { code: string; name: string }[];
   extraStates: string[];
   draftReady: boolean;
@@ -52,12 +64,19 @@ export function LicensingFields({
       </Box>
       <Box sx={{ color: editorColors.muted, fontSize: 13.5, mb: 1.5 }}>
         {verified
-          ? 'NMLS review is complete. You can publish when the checklist is done.'
-          : 'NMLS review is pending. A reviewer checks NMLS Consumer Access, then marks the record verified. You cannot mark it verified yourself.'}
+          ? 'Your NMLS ID and name matched the NMLS record. You can publish when the checklist is done.'
+          : 'We check your individual NMLS ID and name against NMLS records once, when you first save them. Your page stays private until they match. Changing your NMLS ID or name later needs a new check.'}
       </Box>
-      {verified ? null : (
-        <Note tone="warn">NMLS details are checked against NMLS Consumer Access before your page can publish.</Note>
-      )}
+      {!verified && checkResult && checkResult !== 'verified' ? (
+        <Box role="alert">
+          <Note tone="warn">{checkMessage ?? NMLS_RESULT_MESSAGES[checkResult]}</Note>
+        </Box>
+      ) : null}
+      {!verified ? (
+        <FlowButton kind="secondary" size="sm" type="button" disabled={checkPending} onClick={onCheck} sx={{ mb: 1 }}>
+          {checkPending ? 'Checking NMLS…' : checkResult ? 'Retry NMLS check' : 'Check my NMLS ID'}
+        </FlowButton>
+      ) : null}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mt: 2 }}>
         <Box>
           <FieldLabel htmlFor="lo-individual-nmls">Individual NMLS ID</FieldLabel>
@@ -102,6 +121,7 @@ export function LicensingFields({
         <FieldLabel>Licensed states</FieldLabel>
         <Box sx={{ color: editorColors.muted, fontSize: 13.5, mb: 1 }}>
           Choose each state where you are licensed. Search the list or use Select all, then review the licensing line for that state.
+          Do not add a state where you work only under temporary authority. Your page calls every state here licensed.
         </Box>
         <Autocomplete
           multiple

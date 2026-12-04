@@ -4,7 +4,8 @@ import { Box, Typography } from '@mui/material';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { QrCodePanel } from '@/components/lo/QrCodePanel';
 import { EditorCard, FieldHelp, FieldLabel, FlowButton, LoLegalLine, Note, editorColors, editorInputSx } from '@/components/lo/editor/ui';
-import { PAGE_COST_CENTS, PAGE_COST_DOLLARS, PROPERTY_PAGE_LIFE_DAYS } from '@/lib/lo/editorPlan';
+import { FREE_FLYERS_PER_NMLS, PAGE_COST_CENTS, PAGE_COST_DOLLARS, PROPERTY_PAGE_LIFE_DAYS } from '@/lib/lo/editorPlan';
+import { UPGRADE_PROMPTS } from '@/lib/lo/tier';
 import {
   FLYER_DEFAULT_DOWN_PAYMENT_PERCENT,
   FLYER_REALTOR_BIO_MAX,
@@ -125,21 +126,35 @@ async function uploadImage(file: File): Promise<string> {
   return json.url;
 }
 
+function newAttemptId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export function FlyerStudio({
   slug,
   live,
-  canPublish,
+  paidPlan,
+  nmlsVerified,
   exempt,
+  freeLeft: initialFreeLeft,
   creditCents,
   initialFlyers,
 }: {
   slug: string;
   live: boolean;
-  canPublish: boolean;
+  /** Flyers are a paid-plan feature. */
+  paidPlan: boolean;
+  /** Free flyers are keyed by the verified NMLS ID, so flyers wait for verification. */
+  nmlsVerified: boolean;
   exempt: boolean;
+  /** Free flyers left for this NMLS ID, across every account. null when unknown. */
+  freeLeft: number | null;
+  /** Legacy credit from the old $20 pack. Spent after the free flyers, before the card. */
   creditCents: number;
   initialFlyers: FlyerListItem[];
 }) {
+  const canPublish = paidPlan && nmlsVerified;
   const [lookupAddress, setLookupAddress] = useState('');
   const [form, setForm] = useState<FormState | null>(null);
   const [busy, setBusy] = useState<'lookup' | 'upload' | 'publish' | 'agent' | null>(null);
@@ -148,6 +163,8 @@ export function FlyerStudio({
   const [attested, setAttested] = useState(false);
   const [flyers, setFlyers] = useState(initialFlyers);
   const [balance, setBalance] = useState(creditCents);
+  const [freeLeft, setFreeLeft] = useState(initialFreeLeft);
+  const [attemptId, setAttemptId] = useState(() => newAttemptId());
   const [openQr, setOpenQr] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const realtorInput = useRef<HTMLInputElement>(null);
@@ -280,9 +297,15 @@ export function FlyerStudio({
       const response = await fetch('/api/lo/property-pages', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ flyer, respaAttested: attested }),
+        body: JSON.stringify({ flyer, respaAttested: attested, attemptId }),
       });
-      const json = (await response.json().catch(() => null)) as { ok?: boolean; pageId?: string; error?: string } | null;
+      const json = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        pageId?: string;
+        error?: string;
+        charged?: 'free' | 'credit' | 'card' | 'exempt';
+        freeLeft?: number;
+      } | null;
       if (!response.ok || !json?.ok || !json.pageId) {
         setError(json?.error ?? 'That flyer did not publish. Try again shortly.');
         return;
@@ -293,7 +316,9 @@ export function FlyerStudio({
         { id: json.pageId!, address: flyer.address, publishedAt: published.toISOString(), expiresAt: expires.toISOString() },
         ...current,
       ]);
-      if (!exempt) setBalance((current) => current - PAGE_COST_CENTS);
+      if (json.charged === 'credit') setBalance((current) => current - PAGE_COST_CENTS);
+      if (typeof json.freeLeft === 'number' && !exempt) setFreeLeft(json.freeLeft);
+      setAttemptId(newAttemptId());
       setOpenQr(json.pageId);
       setForm(null);
       setLookupAddress('');
@@ -317,12 +342,24 @@ export function FlyerStudio({
       </Typography>
       <Typography sx={{ color: editorColors.muted, mt: 0.5, mb: 3 }}>
         Co-branded with the listing agent. Each flyer gets its own link and QR code, and opens your calculators prefilled with this
-        home&apos;s numbers. ${PAGE_COST_DOLLARS.toFixed(2)} each, live {PROPERTY_PAGE_LIFE_DAYS} days, then the link goes to your page.
-        {exempt ? null : ` Credit balance: $${(balance / 100).toFixed(2)}.`}
+        home&apos;s numbers. Your first {FREE_FLYERS_PER_NMLS} flyers are free, then ${PAGE_COST_DOLLARS} each. Each flyer is live{' '}
+        {PROPERTY_PAGE_LIFE_DAYS} days, then the link goes to your page.
+        {exempt || freeLeft === null ? null : ` Free flyers left: ${freeLeft}.`}
+        {!exempt && balance >= PAGE_COST_CENTS ? ` Old credit left: $${(balance / 100).toFixed(2)}.` : null}
       </Typography>
 
+      {!paidPlan ? (
+        <Note tone="warn">
+          {UPGRADE_PROMPTS.flyers}{' '}
+          <Box component="a" href="/lo/edit#plan" sx={{ color: editorColors.blue, fontWeight: 600 }}>
+            See the $5 plan
+          </Box>
+        </Note>
+      ) : null}
+      {paidPlan && !nmlsVerified ? (
+        <Note tone="warn">Flyers publish after your NMLS ID is verified. Run the NMLS check in Profile.</Note>
+      ) : null}
       {!live ? <Note tone="warn">Publish your loan officer page first. Flyers live under it.</Note> : null}
-      {live && !canPublish ? <Note tone="warn">Flyers publish after your subscription is active.</Note> : null}
       {notice ? <Note tone="ok">{notice}</Note> : null}
       {error ? (
         <Box role="alert">
@@ -512,7 +549,13 @@ export function FlyerStudio({
 
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', mt: 3 }}>
               <FlowButton type="button" disabled={publishBlocked} onClick={() => void publish()}>
-                {busy === 'publish' ? 'Publishing…' : exempt ? 'Publish flyer' : `Publish for $${PAGE_COST_DOLLARS.toFixed(2)}`}
+                {busy === 'publish'
+                  ? 'Publishing…'
+                  : exempt || (freeLeft !== null && freeLeft > 0)
+                    ? 'Publish flyer (free)'
+                    : balance >= PAGE_COST_CENTS
+                      ? 'Publish flyer (uses old credit)'
+                      : `Publish for $${PAGE_COST_DOLLARS.toFixed(2)}`}
               </FlowButton>
               <FlowButton kind="text" type="button" onClick={() => setForm(null)}>
                 Cancel

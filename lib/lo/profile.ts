@@ -4,12 +4,13 @@ import type { Json } from '../supabase/types';
 
 /**
  * Publish rule for /lo/<slug>. Mirrors lo_profile_is_publishable() in
- * lib/supabase/schema.sql. nmls_manually_verified is an admin flag.
+ * lib/supabase/lo-free-tier.sql. ENG-676: free and paid pages both publish;
+ * the plan only limits features. NMLS verification is never skipped: the
+ * one-time automated check (lib/lo/nmlsCheck.ts) sets nmls_verified_id, and
+ * nmls_manually_verified stays as the support override.
  * published is a separate owner action and defaults to false.
- * A non-exempt page also needs subscription_status active.
- * Seeded samples set billing_exempt and stay public without Stripe.
- * NMLS Consumer Access has no public API. The editor only links to the
- * public record. Do not scrape, fetch, cache, or automate those lookups.
+ * The public NMLS Consumer Access site is never scraped or fetched. The
+ * check uses a licensed feed, and the page links to the public record.
  */
 export const AFFORDABILITY_CALCULATOR_SLUG = 'affordability';
 
@@ -23,8 +24,22 @@ export function isCatalogCalculatorSlug(slug: string): boolean {
   return (EMBED_CALCULATOR_SLUGS as readonly string[]).includes(slug);
 }
 
+/** Automated match on the current NMLS ID, or the support override. Mirrors lo_profile_nmls_verified(). */
+export function loNmlsVerified(profile: {
+  nmls_manually_verified: boolean | null | undefined;
+  nmls_verified_id?: string | null;
+  individual_nmls_id: string | null;
+}): boolean {
+  if (profile.nmls_manually_verified === true) return true;
+  const verified = profile.nmls_verified_id?.trim();
+  return Boolean(verified) && verified === (profile.individual_nmls_id ?? '').trim();
+}
+
 export interface LoProfilePublishFields {
+  /** Support override. */
   nmls_manually_verified: boolean;
+  /** Set by the automated NMLS check. Must equal individual_nmls_id. */
+  nmls_verified_id?: string | null;
   /** Owner action. A verified complete draft stays private until this is true. */
   published: boolean;
   /** Seeded sample pages stay public without a Stripe subscription. */
@@ -45,7 +60,7 @@ export interface LoProfilePublishFields {
   company_attestation_text: string | null;
 }
 
-/** Active Stripe subscription, or a seeded sample that does not bill. */
+/** Active Stripe subscription, or a seeded sample that does not bill. Paid features only; free pages publish too. */
 export function loSubscriptionAllowsPublish(profile: {
   billing_exempt: boolean;
   subscription_status: string | null;
@@ -103,8 +118,8 @@ export function loProfilePublishChecklist(
   return [
     {
       id: 'nmls',
-      label: 'NMLS review is verified',
-      met: profile.nmls_manually_verified === true,
+      label: 'NMLS ID is verified',
+      met: loNmlsVerified(profile),
     },
     { id: 'full_name', label: 'Name', met: filled(profile.full_name) },
     { id: 'individual_nmls_id', label: 'Individual NMLS ID', met: filled(profile.individual_nmls_id) },
@@ -128,17 +143,12 @@ export function loProfilePublishChecklist(
       label: 'Company approval is confirmed',
       met: companyAttestationIsCurrent(profile),
     },
-    {
-      id: 'subscription',
-      label: 'Subscription is active',
-      met: loSubscriptionAllowsPublish(profile),
-    },
   ];
 }
 
 /**
- * Verification, required fields, disclosures, Affordability, and an active
- * subscription (or billing_exempt). Does not look at the published flag.
+ * Verification, required fields, disclosures, Affordability, and the company
+ * attestation. Free pages qualify. Does not look at the published flag.
  */
 export function isLoProfileReadyToPublish(
   profile: LoProfilePublishFields,

@@ -124,6 +124,9 @@ export function LoSignInForm({ googleError }: { googleError: boolean }) {
         <Typography sx={{ color: editorColors.muted, mt: 1, mb: 2.5 }}>
           Use a 6-digit email code or Google. Estimates on your page are not a loan offer or a commitment to lend.
         </Typography>
+        <Typography sx={{ fontWeight: 700, mt: -1, mb: 2.5 }}>
+          Start free. No credit card needed.
+        </Typography>
         <EditorCard>
           <Box component="form" onSubmit={phase === 'email' ? sendCode : verifyCode}>
             <FieldLabel htmlFor="lo-email">Email</FieldLabel>

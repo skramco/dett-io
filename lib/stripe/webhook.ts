@@ -31,8 +31,6 @@ export interface StripeWebhookDeps {
   constructEvent: (payload: string, signature: string, secret: string) => StripeEventShape;
   retrieveSubscription: (id: string) => Promise<StripeSubscriptionShape>;
   repo: BillingRepository;
-  /** Idempotent. Called only for a paid opening credit pack. */
-  grantOpeningCredit?: (input: { profileId: string; sessionId: string }) => Promise<void>;
   /** Replaces picks with the entitled list. Billing-exempt profiles are not sent here. */
   replacePicks?: (profileId: string, picks: readonly LoCalculatorPick[]) => Promise<void>;
 }
@@ -67,7 +65,7 @@ export async function handleStripeWebhook(request: Request, deps: StripeWebhookD
 
 export async function dispatchStripeEvent(
   event: StripeEventShape,
-  deps: Pick<StripeWebhookDeps, 'repo' | 'retrieveSubscription' | 'grantOpeningCredit' | 'replacePicks'>,
+  deps: Pick<StripeWebhookDeps, 'repo' | 'retrieveSubscription' | 'replacePicks'>,
 ): Promise<'updated' | 'ignored'> {
   const created = typeof event.created === 'number' && Number.isFinite(event.created) ? event.created : 0;
   if (event.type === 'checkout.session.completed') {
@@ -99,14 +97,6 @@ export async function dispatchStripeEvent(
       const parsed = editorPicksFromList(calculatorsFromMetadata(session.metadata));
       const picks = parsed.ok ? parsed.picks : [];
       await deps.replacePicks(link.profileId, picksForResolvedPlan(picks, plan));
-    }
-    if (
-      link.paymentStatus === 'paid' &&
-      link.metadata.credit_pack === 'opening' &&
-      link.sessionId &&
-      deps.grantOpeningCredit
-    ) {
-      await deps.grantOpeningCredit({ profileId: link.profileId, sessionId: link.sessionId });
     }
     return result;
   }

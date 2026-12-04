@@ -51,7 +51,7 @@ export default async function LoEditPage({
 
   const billing = await session.supabase
     .from('lo_billing')
-    .select('billing_period, calculator_addon, auto_top_up')
+    .select('billing_period, calculator_addon')
     .eq('profile_id', data.id)
     .maybeSingle();
   const ledger = await session.supabase.from('lo_credit_ledger').select('amount_cents').eq('profile_id', data.id);
@@ -63,7 +63,7 @@ export default async function LoEditPage({
       : 'none';
   const initialPlan = billing.error || !billing.data
     ? null
-    : { billing: period, addon, autoTopUp: billing.data.auto_top_up !== false };
+    : { billing: period, addon };
 
   return (
     <LoFlowFrame>

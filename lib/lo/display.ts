@@ -1,5 +1,6 @@
 import { showPoweredBy } from '@/lib/lo/entitlements';
-import type { EqualHousingVariant } from '@/lib/lo/profile';
+import { loNmlsVerified, type EqualHousingVariant } from '@/lib/lo/profile';
+import { loHasFeature, loPlanTier, type LoPlanTier } from '@/lib/lo/tier';
 import type { Json } from '@/lib/supabase/types';
 import { BRAND_COLOR_FALLBACK, parseBrandHex } from '@/lib/theme/contrast';
 
@@ -23,6 +24,10 @@ function filled(value: string | null | undefined): value is string {
 
 export interface LoProfileHeaderSource {
   nmls_manually_verified: boolean;
+  /** Set by the automated NMLS check. */
+  nmls_verified_id?: string | null;
+  /** Free plan pick. */
+  free_calculator_slug?: string | null;
   published: boolean;
   billing_exempt: boolean;
   subscription_status: string | null;
@@ -74,14 +79,17 @@ export interface PublicLoProfile {
   emailHref: string | null;
   preapprovalUrl: string | null;
   primaryColor: string;
-  /** False only when Remove branding is on an active subscription. */
+  /** False only when Remove branding is on an active subscription. Always true on free pages. */
   showPoweredBy: boolean;
+  /** free, paid or exempt. Paid features are off on free pages. */
+  plan: LoPlanTier;
+  /** Borrower save and share, and the opt-in lead email that rides on it. */
+  canShare: boolean;
 }
 
 export function isRenderableLoProfile(profile: LoProfileHeaderSource): boolean {
   if (profile.published !== true) return false;
-  if (profile.nmls_manually_verified !== true) return false;
-  if (profile.billing_exempt !== true && profile.subscription_status !== 'active') return false;
+  if (!loNmlsVerified(profile)) return false;
   if (!filled(profile.full_name)) return false;
   if (!filled(profile.individual_nmls_id)) return false;
   if (!filled(profile.company_legal_name)) return false;
@@ -176,6 +184,21 @@ export function safeHttpUrl(value: string | null | undefined): string | null {
   }
 }
 
+function planFields(profile: LoProfileHeaderSource): Pick<PublicLoProfile, 'showPoweredBy' | 'plan' | 'canShare'> {
+  const plan = loPlanTier(profile);
+  return {
+    plan,
+    showPoweredBy:
+      plan === 'free'
+        ? true
+        : showPoweredBy({
+            billingExempt: profile.billing_exempt === true,
+            hidePoweredBy: profile.hide_powered_by === true,
+          }),
+    canShare: loHasFeature(plan, 'save_share'),
+  };
+}
+
 /**
  * Owner draft preview. Unpublished and incomplete rows still render.
  * Missing NMLS ids stay blank so the page does not invent a license number.
@@ -211,10 +234,7 @@ export function toOwnerPreviewProfile(profile: LoProfileHeaderSource): PublicLoP
     emailHref: emailMailtoHref(profile.email),
     preapprovalUrl: safeHttpUrl(profile.preapproval_url),
     primaryColor: parseBrandHex(profile.primary_color) ?? BRAND_COLOR_FALLBACK,
-    showPoweredBy: showPoweredBy({
-      billingExempt: profile.billing_exempt === true,
-      hidePoweredBy: profile.hide_powered_by === true,
-    }),
+    ...planFields(profile),
   };
 }
 
@@ -251,9 +271,6 @@ export function toPublicLoProfile(profile: LoProfileHeaderSource): PublicLoProfi
     emailHref: emailMailtoHref(profile.email),
     preapprovalUrl: safeHttpUrl(profile.preapproval_url),
     primaryColor: parseBrandHex(profile.primary_color) ?? BRAND_COLOR_FALLBACK,
-    showPoweredBy: showPoweredBy({
-      billingExempt: profile.billing_exempt === true,
-      hidePoweredBy: profile.hide_powered_by === true,
-    }),
+    ...planFields(profile),
   };
 }

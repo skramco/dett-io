@@ -3,6 +3,7 @@ import { readJsonObject } from '@/lib/lo/auth/readJson';
 import { isLoSlug } from '@/lib/lo/display';
 import { loadLoCalculatorPicks } from '@/lib/lo/loadPicks';
 import { fetchPublishableLoProfile } from '@/lib/lo/loadProfile';
+import { loHasFeature, loPlanTier } from '@/lib/lo/tier';
 import {
   clientIp,
   createShareId,
@@ -34,6 +35,10 @@ export async function POST(request: Request) {
 
   const profile = await fetchPublishableLoProfile(slug);
   if (!profile) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  // Save and share is a paid feature. Free pages hide the button; this is the server check.
+  if (!loHasFeature(loPlanTier(profile), 'save_share')) {
+    return NextResponse.json({ error: 'Not available on this page' }, { status: 403 });
+  }
 
   const picks = await loadLoCalculatorPicks(profile.id);
   if (!picks.some((pick) => pick.slug === calculatorSlug)) {

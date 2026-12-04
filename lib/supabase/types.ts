@@ -1,3 +1,5 @@
+export type NmlsCheckResultValue = 'verified' | 'mismatch' | 'not_found' | 'unavailable' | 'duplicate';
+
 export type Json =
   | string
   | number
@@ -145,6 +147,11 @@ export interface Database {
           company_attested_at: string | null
           company_attestation_text: string | null
           owner_user_id: string | null
+          free_calculator_slug: string
+          nmls_verified_id: string | null
+          nmls_verified_at: string | null
+          nmls_check_result: NmlsCheckResultValue | null
+          nmls_checked_at: string | null
         }
         Insert: {
           id?: string
@@ -176,6 +183,11 @@ export interface Database {
           company_attested_at?: string | null
           company_attestation_text?: string | null
           owner_user_id?: string | null
+          free_calculator_slug?: string
+          nmls_verified_id?: string | null
+          nmls_verified_at?: string | null
+          nmls_check_result?: NmlsCheckResultValue | null
+          nmls_checked_at?: string | null
         }
         Update: {
           id?: string
@@ -207,6 +219,11 @@ export interface Database {
           company_attested_at?: string | null
           company_attestation_text?: string | null
           owner_user_id?: string | null
+          free_calculator_slug?: string
+          nmls_verified_id?: string | null
+          nmls_verified_at?: string | null
+          nmls_check_result?: NmlsCheckResultValue | null
+          nmls_checked_at?: string | null
         }
         Relationships: []
       }
@@ -477,6 +494,72 @@ export interface Database {
         }
         Relationships: []
       }
+      lo_nmls_checks: {
+        Row: {
+          id: string
+          profile_id: string | null
+          nmls_id: string
+          submitted_name: string
+          result: NmlsCheckResultValue
+          matched_name: string | null
+          source: string
+          checked_at: string
+        }
+        Insert: {
+          id?: string
+          profile_id?: string | null
+          nmls_id: string
+          submitted_name: string
+          result: NmlsCheckResultValue
+          matched_name?: string | null
+          source: string
+          checked_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string | null
+          nmls_id?: string
+          submitted_name?: string
+          result?: NmlsCheckResultValue
+          matched_name?: string | null
+          source?: string
+          checked_at?: string
+        }
+        Relationships: []
+      }
+      lo_flyer_usage: {
+        Row: {
+          id: string
+          nmls_id: string
+          profile_id: string | null
+          property_page_id: string | null
+          charge: 'free' | 'credit' | 'card'
+          amount_cents: number
+          stripe_ref: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          nmls_id: string
+          profile_id?: string | null
+          property_page_id?: string | null
+          charge: 'free' | 'credit' | 'card'
+          amount_cents: number
+          stripe_ref?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          nmls_id?: string
+          profile_id?: string | null
+          property_page_id?: string | null
+          charge?: 'free' | 'credit' | 'card'
+          amount_cents?: number
+          stripe_ref?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       lo_flyer_lookups: {
         Row: {
           id: string
@@ -512,24 +595,14 @@ export interface Database {
         }
         Returns: number
       }
-      lo_debit_property_page: {
+      lo_publish_flyer: {
         Args: {
           target_id: string
-          flyer_data?: Json | null
+          flyer_data: Json | null
+          charge_kind: 'free' | 'credit' | 'card'
+          payment_ref?: string | null
         }
         Returns: string
-      }
-      lo_claim_top_up: {
-        Args: {
-          target_id: string
-        }
-        Returns: boolean
-      }
-      lo_release_top_up: {
-        Args: {
-          target_id: string
-        }
-        Returns: undefined
       }
     }
     Enums: {

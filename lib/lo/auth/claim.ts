@@ -4,11 +4,11 @@ import {
   type CompanyAttestationFields,
 } from '@/lib/lo/attestation';
 import { isLoSlug } from '@/lib/lo/display';
+import { loPlanTier } from '@/lib/lo/tier';
 import { draftSaveFromBody } from '@/lib/lo/editor';
 import type { CalculatorAllowance } from '@/lib/lo/entitlements';
 import {
   loProfilePublishChecklist,
-  loSubscriptionAllowsPublish,
   isLoProfileReadyToPublish,
   type LoCalculatorPick,
   type LoProfilePublishFields,
@@ -55,6 +55,7 @@ export interface ClaimStore {
 export function draftToPublishFields(profile: LoDraftProfile): LoProfilePublishFields {
   return {
     nmls_manually_verified: profile.nmls_manually_verified,
+    nmls_verified_id: profile.nmls_verified_id,
     published: profile.published,
     billing_exempt: profile.billing_exempt,
     subscription_status: profile.subscription_status,
@@ -159,7 +160,9 @@ export async function saveLoDraft(userId: string, body: unknown, store: ClaimSto
     }
     profile = cleared;
   }
-  if (parsed.picks) {
+  // Free pages show only free_calculator_slug. Their saved paid picks are
+  // left as they are so they come back on upgrade; a free LO cannot add more.
+  if (parsed.picks && loPlanTier(profile) !== 'free') {
     const allowance = await store.calculatorAllowance(profile.id);
     if (allowance.enforce && parsed.picks.length > allowance.maxPicks) {
       return {
@@ -195,12 +198,6 @@ export async function setLoPublished(userId: string, body: unknown, store: Claim
         company_attestation_text: attestation?.company_attestation_text ?? null,
       }
     : stored;
-  if (published && !loSubscriptionAllowsPublish(fields)) {
-    return {
-      status: 400 as const,
-      body: { ok: false as const, error: 'Publish stays off until the subscription is active.' },
-    };
-  }
   if (published && !isLoProfileReadyToPublish(fields, picks)) {
     return {
       status: 400 as const,

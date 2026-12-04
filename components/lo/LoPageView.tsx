@@ -101,7 +101,7 @@ export function LoPageView({
           </Box>
 
           <LoComplianceFooter profile={profile} />
-          <ShareSheet />
+          {profile.canShare ? <ShareSheet /> : null}
         </Box>
       </ThemeProvider>
     </LoPageProvider>

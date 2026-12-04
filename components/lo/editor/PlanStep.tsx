@@ -9,12 +9,11 @@ import {
   BASE_YEAR_DOLLARS,
   EXTRA_ALL_DOLLARS,
   EXTRA_EACH_DOLLARS,
-  OPENING_CREDIT_DOLLARS,
+  FREE_FLYERS_PER_NMLS,
+  FREE_PLAN_INCLUDED,
   PAGE_COST_DOLLARS,
   PROPERTY_PAGE_LIFE_DAYS,
   REMOVE_BRAND_DOLLARS,
-  TOP_UP_AMOUNT_DOLLARS,
-  TOP_UP_AT_DOLLARS,
   extraCalculatorCount,
   planDueToday,
   extraCalculatorCost,
@@ -35,15 +34,13 @@ export function PlanStep({
   onAddon,
   removeBranding,
   onRemoveBranding,
-  autoTopUp,
-  onAutoTopUp,
   profile,
   subscriptionActive,
   checkoutAvailable,
   checkoutNotice,
   pending,
   creditCents,
-  chargeOpeningCredit = true,
+  nmlsVerified,
   onCheckout,
 }: {
   slug: string;
@@ -54,26 +51,20 @@ export function PlanStep({
   onAddon: (addon: CalculatorAddon) => void;
   removeBranding: boolean;
   onRemoveBranding: (value: boolean) => void;
-  autoTopUp: boolean;
-  onAutoTopUp: (value: boolean) => void;
   profile: LoDraftProfile;
   subscriptionActive: boolean;
   checkoutAvailable: boolean;
   checkoutNotice: 'success' | 'cancel' | null;
   pending: boolean;
+  /** Legacy credit left from the old $20 pack. Spent on flyers before the card. */
   creditCents: number;
-  /** False after the opening pack has been purchased or the subscription is already active. */
-  chargeOpeningCredit?: boolean;
+  nmlsVerified: boolean;
   onCheckout: () => void;
 }) {
   const annual = billing === 'annual';
   const extras = extraCalculatorCount(pickCount);
-  const priced = planDueToday({ billing, addon, pickCount, removeBranding });
-  const due = chargeOpeningCredit
-    ? priced
-    : { ...priced, credits: 0, total: priced.subscription };
-  const pagesCovered = Math.round(OPENING_CREDIT_DOLLARS / PAGE_COST_DOLLARS);
-  const balance = planMoney(creditCents / 100);
+  const due = planDueToday({ billing, addon, pickCount, removeBranding });
+  const onFree = !profile.billing_exempt && !subscriptionActive;
 
   return (
     <Box>
@@ -83,7 +74,7 @@ export function PlanStep({
             Your plan
           </Typography>
           <Typography sx={{ color: editorColors.muted, mt: 0.5, mb: 0, maxWidth: 640 }}>
-            One simple plan. Add only what you need.
+            Start free. Upgrade when you want more calculators, borrower tools, QR codes and flyers.
           </Typography>
         </Box>
         <Box role="group" aria-label="Billing period" sx={{ display: 'inline-flex', bgcolor: '#EEF0F4', borderRadius: '6px', p: '4px', gap: '4px' }}>
@@ -99,19 +90,48 @@ export function PlanStep({
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0,1fr) 320px' }, gap: 3, alignItems: 'start' }}>
         <Box>
           {checkoutNotice === 'cancel' ? (
-            <Note tone="warn">Checkout was canceled. The page stays private until the subscription is active.</Note>
+            <Note tone="warn">Checkout was canceled. You are still on the free plan.</Note>
           ) : null}
           {checkoutNotice === 'success' ? (
-            <Note tone="info">Stripe checkout finished. Publish when the subscription is active and the checklist is done.</Note>
+            <Note tone="info">Stripe checkout finished. Paid features turn on as soon as the subscription is active.</Note>
           ) : null}
 
-          <EditorCard sx={{ border: `2px solid ${editorColors.blue}` }}>
+          <EditorCard sx={{ border: `2px solid ${onFree ? editorColors.blue : editorColors.line}` }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
+              <Box>
+                <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, m: 0 }}>
+                  Free
+                </Typography>
+                <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
+                  {onFree ? 'Your current plan. ' : ''}No credit card needed.
+                </Box>
+              </Box>
+              <Box sx={{ fontSize: 38, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1 }}>$0</Box>
+            </Box>
+            <Box component="ul" sx={{ listStyle: 'none', m: '12px 0 0', p: 0, columns: { xs: 1, sm: 2 }, columnGap: 3 }}>
+              {FREE_PLAN_INCLUDED.map((item) => (
+                <Box component="li" key={item} sx={{ display: 'flex', gap: 1, mb: 1, fontSize: 14.5, breakInside: 'avoid' }}>
+                  <Box component="span" sx={{ color: editorColors.ok, fontWeight: 700 }} aria-hidden>
+                    ✓
+                  </Box>
+                  <span>{item}</span>
+                </Box>
+              ))}
+            </Box>
+            <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
+              Free pages need NMLS verification before they publish, like every Dett.io page.
+            </Box>
+          </EditorCard>
+
+          <EditorCard sx={{ border: `2px solid ${onFree ? editorColors.line : editorColors.blue}` }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
               <Box>
                 <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, m: 0 }}>
                   Dett.io LO page
                 </Typography>
-                <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>The only plan. No free tier.</Box>
+                <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
+                  {subscriptionActive && !profile.billing_exempt ? 'Your current plan.' : 'Everything in Free, plus:'}
+                </Box>
               </Box>
               <Box sx={{ textAlign: 'right' }}>
                 <Box sx={{ fontSize: 38, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1 }}>
@@ -175,64 +195,20 @@ export function PlanStep({
             </Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, py: 1.5, borderTop: `1px solid ${editorColors.line}`, alignItems: 'center' }}>
               <Box>
-                <b>Property flyers</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${PAGE_COST_DOLLARS.toFixed(2)} each</Box>
+                <b>Property flyers</b> <Box component="span" sx={{ fontWeight: 700, fontSize: 13.5 }}>${PAGE_COST_DOLLARS} each</Box>
                 <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
-                  Co-branded with a Realtor, with your calculators prefilled and a QR code. Paid from credits. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days, then redirects to your main page, dett.io/lo/{slug}.
+                  Your first {FREE_FLYERS_PER_NMLS} flyers are free, then ${PAGE_COST_DOLLARS} each, charged to your card when you publish. Free flyers are counted per NMLS ID, not per account. Co-branded with a Realtor, with your calculators prefilled and a QR code. Each flyer lasts {PROPERTY_PAGE_LIFE_DAYS} days, then redirects to your main page, dett.io/lo/{slug}.
                 </Box>
+                {creditCents >= 100 ? (
+                  <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 0.5 }}>
+                    You have {planMoney(creditCents / 100)} left from the old credit pack. It pays for flyers after your free ones, before your card is charged.
+                  </Box>
+                ) : null}
               </Box>
               <Box sx={{ bgcolor: '#EEF0F4', color: '#434A56', borderRadius: '4px', px: 1.25, py: 0.25, fontSize: 12.5, fontWeight: 700, flex: 'none' }}>
-                Uses credits
+                {FREE_FLYERS_PER_NMLS} free
               </Box>
             </Box>
-          </EditorCard>
-
-          <EditorCard title="Credits" sub="A prepaid balance for property flyers.">
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
-              <Box sx={{ bgcolor: editorColors.bg, borderRadius: '10px', p: '12px 14px' }}>
-                <Box sx={{ fontSize: 12.5, color: editorColors.muted, fontWeight: 600 }}>Opening credit purchase</Box>
-                <Box sx={{ fontSize: 26, fontWeight: 800 }}>{planMoney(OPENING_CREDIT_DOLLARS)}</Box>
-                <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>
-                  Required first buy at checkout. Covers {pagesCovered} property flyers.
-                </Box>
-              </Box>
-              <Box sx={{ bgcolor: editorColors.bg, borderRadius: '10px', p: '12px 14px' }}>
-                <Box sx={{ fontSize: 12.5, color: editorColors.muted, fontWeight: 600 }}>Credit balance</Box>
-                <Box sx={{ fontSize: 26, fontWeight: 800 }}>{balance}</Box>
-                <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>
-                  Unused credits stay on the account. They are not refunded.
-                </Box>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, mt: 1.5, alignItems: 'center' }}>
-              <Box>
-                <b>Auto top-up</b>
-                <Box sx={{ color: editorColors.muted, fontSize: 12.5 }}>Keeps property pages running without you checking the balance.</Box>
-              </Box>
-              <Toggle checked={autoTopUp} label="Auto top-up" onClick={() => onAutoTopUp(!autoTopUp)} />
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, mt: 1, opacity: autoTopUp ? 1 : 0.5 }}>
-              <Box>
-                <FieldLabel htmlFor="at-threshold">When balance drops below</FieldLabel>
-                <Box component="select" id="at-threshold" disabled={!autoTopUp} sx={{ width: '100%', height: 46, borderRadius: '6px', border: '1px solid #CDD2DB', px: 1.5, bgcolor: '#fff' }}>
-                  <option>${TOP_UP_AT_DOLLARS.toFixed(2)}</option>
-                </Box>
-              </Box>
-              <Box>
-                <FieldLabel htmlFor="at-amount">Add this amount</FieldLabel>
-                <Box component="select" id="at-amount" disabled={!autoTopUp} sx={{ width: '100%', height: 46, borderRadius: '6px', border: '1px solid #CDD2DB', px: 1.5, bgcolor: '#fff' }}>
-                  <option>${TOP_UP_AMOUNT_DOLLARS.toFixed(2)}</option>
-                </Box>
-              </Box>
-            </Box>
-            {autoTopUp ? (
-              <Note tone="info">
-                When your credit balance drops below <b>${TOP_UP_AT_DOLLARS.toFixed(2)}</b>, we automatically add <b>${TOP_UP_AMOUNT_DOLLARS.toFixed(2)}</b> using your payment method on file and email you a receipt. Turn this off anytime.
-              </Note>
-            ) : (
-              <Note tone="warn">
-                Auto top-up is off. When your balance can&apos;t cover a ${PAGE_COST_DOLLARS.toFixed(2)} property flyer, new flyers won&apos;t publish until you add credits. Pages already live stay up until they expire.
-              </Note>
-            )}
           </EditorCard>
         </Box>
 
@@ -250,17 +226,17 @@ export function PlanStep({
               Due today
             </Box>
             <SummaryRow label={annual ? 'Base (1 year) + first month of add-ons' : 'First month'} value={planMoney(due.subscription)} />
-            <SummaryRow label="Opening credit purchase" value={planMoney(due.credits)} />
             <SummaryRow label="Total due today" value={planMoney(due.total)} strong />
             <SubscriptionActions
               profile={profile}
               subscriptionActive={subscriptionActive}
               checkoutAvailable={checkoutAvailable}
+              nmlsVerified={nmlsVerified}
               pending={pending}
               onCheckout={onCheckout}
             />
             <Box sx={{ color: editorColors.muted, fontSize: 12.5, mt: 1.25 }}>
-              Payment is handled by Stripe Checkout. Plan changes use Stripe&apos;s standard proration. Credits are not refunded.
+              Payment is handled by Stripe Checkout. Plan changes use Stripe&apos;s standard proration. Canceling returns your page to the free plan.
             </Box>
           </EditorCard>
         </Box>
@@ -374,12 +350,14 @@ function SubscriptionActions({
   profile,
   subscriptionActive,
   checkoutAvailable,
+  nmlsVerified,
   pending,
   onCheckout,
 }: {
   profile: LoDraftProfile;
   subscriptionActive: boolean;
   checkoutAvailable: boolean;
+  nmlsVerified: boolean;
   pending: boolean;
   onCheckout: () => void;
 }) {
@@ -387,35 +365,28 @@ function SubscriptionActions({
     <Box sx={{ mt: 1.75 }}>
       {profile.billing_exempt ? <Box sx={{ fontSize: 14, mb: 1 }}>This sample page does not need a subscription.</Box> : null}
       {!profile.billing_exempt && subscriptionActive ? (
-        <Box sx={{ fontSize: 14, mb: 1 }}>
-          Subscription is active.
-          {profile.published
-            ? ' Visitors can open the page.'
-            : ' Publish when the checklist is done. Visitors see a not-found page until you publish.'}
-        </Box>
+        <Box sx={{ fontSize: 14, mb: 1 }}>The $5 plan is active.</Box>
       ) : null}
       {!profile.billing_exempt && !subscriptionActive ? (
         <Box sx={{ fontSize: 14, mb: 1 }}>
-          {profile.published
-            ? 'The subscription is not active, so visitors see a not-found page. Your preview still works.'
-            : 'A subscription is required before visitors can open this page. Payment details are entered on Stripe. You can return here if you leave checkout.'}
+          You are on the free plan. Your page can publish without a card. Upgrade any time; payment details are entered on Stripe.
         </Box>
       ) : null}
-      {!profile.nmls_manually_verified && !profile.billing_exempt ? (
-        <Box sx={{ fontSize: 14, mb: 1 }}>Checkout opens after NMLS review is verified. The page stays private until then.</Box>
+      {!nmlsVerified && !profile.billing_exempt ? (
+        <Box sx={{ fontSize: 14, mb: 1 }}>Upgrading opens after your NMLS ID is verified in Profile.</Box>
       ) : null}
-      {profile.nmls_manually_verified && !subscriptionActive && checkoutAvailable ? (
+      {nmlsVerified && !subscriptionActive && checkoutAvailable && !profile.billing_exempt ? (
         <FlowButton type="button" kind="primary" disabled={pending} onClick={onCheckout} sx={{ width: '100%' }}>
-          Continue to Stripe
+          Upgrade with Stripe
         </FlowButton>
       ) : null}
-      {profile.nmls_manually_verified && subscriptionActive && checkoutAvailable ? (
+      {nmlsVerified && subscriptionActive && checkoutAvailable && !profile.billing_exempt ? (
         <FlowButton type="button" kind="primary" disabled={pending} onClick={onCheckout} sx={{ width: '100%' }}>
           Update plan
         </FlowButton>
       ) : null}
-      {profile.nmls_manually_verified && !subscriptionActive && !checkoutAvailable ? (
-        <Box sx={{ fontSize: 14 }}>Billing is not available right now. The page stays private until a subscription is active.</Box>
+      {nmlsVerified && !subscriptionActive && !checkoutAvailable && !profile.billing_exempt ? (
+        <Box sx={{ fontSize: 14 }}>Upgrading is not available right now. Your free page is not affected.</Box>
       ) : null}
     </Box>
   );

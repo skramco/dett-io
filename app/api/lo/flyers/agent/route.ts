@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cleanSingleLine } from '@/lib/lo/share';
+import { loHasFeature, loPlanTier, UPGRADE_PROMPTS } from '@/lib/lo/tier';
 import { agentSearchLocation, fetchRealtyApiAgent } from '@/lib/realtyapi/agents';
 import { readRealtyApiKey } from '@/lib/realtyapi/photos';
 import { normalizeAddress } from '@/lib/rentcast/address';
@@ -14,6 +15,16 @@ const NOT_FOUND = 'No Realtor.com profile matched that name near this address. F
 export async function POST(request: Request) {
   const session = await getLoSessionUser();
   if (!session) return NextResponse.json({ ok: false }, { status: 401 });
+  const { data: profile, error: profileError } = await session.supabase
+    .from('lo_profiles')
+    .select('billing_exempt, subscription_status')
+    .eq('owner_user_id', session.user.id)
+    .maybeSingle();
+  if (profileError) return NextResponse.json({ ok: false, error: NOT_FOUND }, { status: 503 });
+  if (!profile) return NextResponse.json({ ok: false, error: 'Claim a page first.' }, { status: 404 });
+  if (!loHasFeature(loPlanTier(profile), 'flyers')) {
+    return NextResponse.json({ ok: false, error: UPGRADE_PROMPTS.flyers, upgrade: true }, { status: 403 });
+  }
 
   let name = '';
   let address = '';

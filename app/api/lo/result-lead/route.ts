@@ -5,6 +5,7 @@ import LoResultLeadEmail from '@/emails/LoResultLeadEmail';
 import { readJsonObject } from '@/lib/lo/auth/readJson';
 import { isLoSlug, toPublicLoProfile } from '@/lib/lo/display';
 import { fetchPublishableLoProfile } from '@/lib/lo/loadProfile';
+import { loHasFeature, loPlanTier } from '@/lib/lo/tier';
 import {
   cleanSingleLine,
   clientIp,
@@ -46,6 +47,10 @@ export async function POST(request: Request) {
   const profileRow = await fetchPublishableLoProfile(slug);
   const profile = profileRow ? toPublicLoProfile(profileRow) : null;
   if (!profileRow || !profile) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  // Lead email is a paid feature. Free pages never offer it; this is the server check.
+  if (!loHasFeature(loPlanTier(profileRow), 'lead_email')) {
+    return NextResponse.json({ error: 'Not available on this page' }, { status: 403 });
+  }
 
   if (!takeRateLimitSlot(buckets, `${clientIp(request)}:${profileRow.id}`, LEAD_LIMIT, HOUR_MS, Date.now())) {
     return NextResponse.json({ error: 'Too many messages. Try again later.' }, { status: 429 });

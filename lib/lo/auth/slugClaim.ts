@@ -1,5 +1,12 @@
 import { isLoSlug, safeHttpUrl } from '@/lib/lo/display';
-import { AFFORDABILITY_CALCULATOR_SLUG, EQUAL_HOUSING_VARIANTS, type EqualHousingVariant } from '@/lib/lo/profile';
+import type { NmlsCheckResult } from '@/lib/lo/nmlsCheck';
+import {
+  AFFORDABILITY_CALCULATOR_SLUG,
+  EQUAL_HOUSING_VARIANTS,
+  isCatalogCalculatorSlug,
+  type EqualHousingVariant,
+} from '@/lib/lo/profile';
+import { freeCalculatorSlug } from '@/lib/lo/tier';
 import { parseBrandHex } from '@/lib/theme/contrast';
 import type { Json } from '@/lib/supabase/types';
 import type { LoProfileRow } from '@/lib/lo/loadProfile';
@@ -27,7 +34,7 @@ export interface LoDraftProfile {
   licensed_states: string[];
   state_disclosures: Record<string, string>;
   equal_housing_variant: EqualHousingVariant;
-  /** Read-only in the editor. Set in the SQL editor after NMLS review. */
+  /** Read-only. Support override for NMLS verification. The automated check sets nmls_verified_id. */
   nmls_manually_verified: boolean;
   /** Read-only on draft save. The publish action sets this. */
   published: boolean;
@@ -41,6 +48,14 @@ export interface LoDraftProfile {
   company_attested_at: string | null;
   /** Read-only exact attestation sentence. Owners cannot write it. */
   company_attestation_text: string | null;
+  /** Free plan: the one calculator the LO picked. Any of the 16. */
+  free_calculator_slug: string;
+  /** Read-only. Set by the automated NMLS check. Cleared when the NMLS ID or name changes. */
+  nmls_verified_id: string | null;
+  /** Read-only. Latest automated NMLS check result, or null before the first check. */
+  nmls_check_result: NmlsCheckResult | null;
+  /** Read-only. When the latest NMLS check ran. */
+  nmls_checked_at: string | null;
 }
 
 export interface DraftPatch {
@@ -61,6 +76,7 @@ export interface DraftPatch {
   licensed_states?: string[];
   state_disclosures?: Record<string, string>;
   equal_housing_variant?: EqualHousingVariant;
+  free_calculator_slug?: string;
 }
 
 const STRING_LIMITS = {
@@ -232,13 +248,18 @@ export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
     hide_powered_by: row.hide_powered_by === true,
     company_attested_at: row.company_attested_at ?? null,
     company_attestation_text: row.company_attestation_text ?? null,
+    free_calculator_slug: freeCalculatorSlug(row.free_calculator_slug),
+    nmls_verified_id: row.nmls_verified_id ?? null,
+    nmls_check_result: row.nmls_check_result ?? null,
+    nmls_checked_at: row.nmls_checked_at ?? null,
   };
 }
 
 /**
  * Fields an LO may save on a draft.
- * nmls_manually_verified, published, owner_user_id, id, slug,
- * company_attested_at, and company_attestation_text are ignored.
+ * nmls_manually_verified, nmls_verified_id, nmls_check_result, published,
+ * owner_user_id, id, slug, company_attested_at, and company_attestation_text
+ * are ignored.
  */
 export function draftPatchFromBody(body: unknown): { ok: true; patch: DraftPatch } | { ok: false; error: string } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -298,6 +319,14 @@ export function draftPatchFromBody(body: unknown): { ok: true; patch: DraftPatch
     const parsed = parseDisclosures(record.state_disclosures, patch.licensed_states);
     if (!parsed.ok) return { ok: false, error: 'Shorten each state licensing line and try again.' };
     patch.state_disclosures = parsed.value;
+  }
+
+  if ('free_calculator_slug' in record) {
+    const slug = record.free_calculator_slug;
+    if (typeof slug !== 'string' || !isCatalogCalculatorSlug(slug.trim())) {
+      return { ok: false, error: 'Choose one calculator from the list.' };
+    }
+    patch.free_calculator_slug = slug.trim();
   }
 
   if ('equal_housing_variant' in record) {

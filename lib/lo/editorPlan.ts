@@ -14,17 +14,23 @@ export const BASE_YEAR_DOLLARS = 54;
 export const EXTRA_EACH_DOLLARS = 1;
 export const EXTRA_ALL_DOLLARS = 3;
 export const REMOVE_BRAND_DOLLARS = 20;
+/** Price of one property flyer after the free ones are used. */
 export const PAGE_COST_DOLLARS = 2;
-export const OPENING_CREDIT_DOLLARS = 20;
-export const TOP_UP_AT_DOLLARS = 15;
-export const TOP_UP_AMOUNT_DOLLARS = 20;
-
-/** Ledger and PaymentIntent amounts. 100 cents = $1. */
+/** PaymentIntent amount for one paid flyer. 100 cents = $1. */
 export const PAGE_COST_CENTS = 200;
-export const OPENING_CREDIT_CENTS = 2000;
-export const TOP_UP_THRESHOLD_CENTS = 1500;
-export const TOP_UP_AMOUNT_CENTS = 2000;
+/** Free flyers per NMLS ID, for the life of that NMLS ID. Never per account or email. */
+export const FREE_FLYERS_PER_NMLS = 2;
 export const PROPERTY_PAGE_LIFE_DAYS = 45;
+/** Calculators on a free page. The LO picks which one. */
+export const FREE_CALCULATORS = 1;
+
+export const FREE_PLAN_INCLUDED = [
+  'One NMLS-verified page at dett.io/lo/your-name',
+  'Your photo and name',
+  'Call, Email and Get pre-approved buttons',
+  '1 calculator of your choice from the full list of 16',
+  '"Powered by Dett.io" footer link (always on)',
+] as const;
 
 export const BASE_PLAN_INCLUDED = [
   'One LO page at dett.io/lo/your-name',
@@ -33,7 +39,9 @@ export const BASE_PLAN_INCLUDED = [
   'Call, Email and Get pre-approved buttons',
   'Save and share for borrowers',
   'Opt-in lead delivery by email',
-  'Dashboard and analytics',
+  'Analytics',
+  'QR codes for your page and each property flyer',
+  `Property flyers: first ${FREE_FLYERS_PER_NMLS} free, then $${PAGE_COST_DOLLARS} each`,
   'Dett.io branding on ("Powered by Dett.io")',
 ] as const;
 
@@ -56,15 +64,10 @@ export function planDueToday(args: {
   addon: CalculatorAddon;
   pickCount: number;
   removeBranding: boolean;
-}): { subscription: number; credits: number; total: number; addonsMonthly: number } {
+}): { subscription: number; total: number; addonsMonthly: number } {
   const addonsMonthly = addonMonthly(args.addon, args.pickCount, args.removeBranding);
   const subscription = args.billing === 'annual' ? BASE_YEAR_DOLLARS + addonsMonthly : BASE_MONTH_DOLLARS + addonsMonthly;
-  return {
-    subscription,
-    credits: OPENING_CREDIT_DOLLARS,
-    total: subscription + OPENING_CREDIT_DOLLARS,
-    addonsMonthly,
-  };
+  return { subscription, total: subscription, addonsMonthly };
 }
 
 /**
@@ -87,7 +90,6 @@ export interface ResolvedLoPlan {
   addon: CalculatorAddon;
   extraQuantity: number;
   removeBranding: boolean;
-  autoTopUp: boolean;
 }
 
 /**
@@ -102,7 +104,6 @@ export function resolveLoPlan(input: {
   addon: CalculatorAddon;
   pickCount: number;
   removeBranding: boolean;
-  autoTopUp: boolean;
 }): ResolvedLoPlan {
   const extras = extraCalculatorCount(input.pickCount);
   let addon = input.addon;
@@ -113,6 +114,5 @@ export function resolveLoPlan(input: {
     addon,
     extraQuantity: addon === 'each' ? extras : 0,
     removeBranding: input.removeBranding === true,
-    autoTopUp: input.autoTopUp !== false,
   };
 }

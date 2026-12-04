@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { FlyerQuotaChangedError, type FlyerChargeKind } from '@/lib/lo/flyerPricing';
 import { picksForResolvedPlan } from '@/lib/lo/entitlements';
-import { OPENING_CREDIT_CENTS, TOP_UP_AMOUNT_CENTS } from '@/lib/lo/editorPlan';
 import type { ResolvedLoPlan } from '@/lib/lo/editorPlan';
 import { editorPicksFromList, planCalculatorPickWrites } from '@/lib/lo/editor';
 import { propertyPageExpiresAt } from '@/lib/lo/propertyPages';
@@ -9,78 +9,11 @@ import type { Database, Json } from '@/lib/supabase/types';
 
 type Client = SupabaseClient<Database>;
 
+/** Legacy credit left from the old $20 pack. Spent on flyers before a card charge. */
 export async function loCreditBalanceCents(service: Client, profileId: string): Promise<number> {
   const { data, error } = await service.from('lo_credit_ledger').select('amount_cents').eq('profile_id', profileId);
   if (error) throw new Error('credit lookup failed');
   return (data ?? []).reduce((sum, row) => sum + row.amount_cents, 0);
-}
-
-export async function loOpeningCreditGranted(service: Client, profileId: string): Promise<boolean> {
-  const { count, error } = await service
-    .from('lo_credit_ledger')
-    .select('id', { count: 'exact', head: true })
-    .eq('profile_id', profileId)
-    .eq('reason', 'opening_pack');
-  if (error) throw new Error('credit lookup failed');
-  return (count ?? 0) > 0;
-}
-
-/** Inserts the opening pack once per Checkout Session id. */
-export async function grantOpeningCredit(service: Client, profileId: string, sessionId: string): Promise<'granted' | 'duplicate'> {
-  const { error } = await service.from('lo_credit_ledger').insert({
-    profile_id: profileId,
-    amount_cents: OPENING_CREDIT_CENTS,
-    reason: 'opening_pack',
-    stripe_ref: sessionId,
-  });
-  if (error) {
-    if (error.code === '23505') return 'duplicate';
-    throw new Error('credit grant failed');
-  }
-  return 'granted';
-}
-
-export async function grantTopUpCredit(service: Client, profileId: string, paymentIntentId: string): Promise<'granted' | 'duplicate'> {
-  const { error } = await service.from('lo_credit_ledger').insert({
-    profile_id: profileId,
-    amount_cents: TOP_UP_AMOUNT_CENTS,
-    reason: 'top_up',
-    stripe_ref: paymentIntentId,
-  });
-  if (error) {
-    if (error.code === '23505') return 'duplicate';
-    throw new Error('credit grant failed');
-  }
-  return 'granted';
-}
-
-export async function claimTopUp(service: Client, profileId: string): Promise<boolean> {
-  const { data, error } = await service.rpc('lo_claim_top_up', { target_id: profileId });
-  if (error) throw new Error('top-up lock failed');
-  return data === true;
-}
-
-export async function releaseTopUp(service: Client, profileId: string): Promise<void> {
-  const { error } = await service.rpc('lo_release_top_up', { target_id: profileId });
-  if (error) throw new Error('top-up lock failed');
-}
-
-export async function setPendingTopUpIntent(service: Client, profileId: string, intentId: string | null): Promise<void> {
-  const patch: Database['public']['Tables']['lo_billing']['Update'] = { pending_top_up_intent: intentId };
-  if (intentId === null) patch.top_up_failed = false;
-  const { error } = await service.from('lo_billing').update(patch).eq('profile_id', profileId);
-  if (error) throw new Error('top-up save failed');
-}
-
-export async function markTopUpFailed(service: Client, profileId: string): Promise<void> {
-  const { error } = await service.from('lo_billing').update({ top_up_failed: true }).eq('profile_id', profileId);
-  if (error) throw new Error('top-up save failed');
-}
-
-export async function debitPropertyPage(service: Client, profileId: string, flyer: Json | null = null): Promise<string> {
-  const { data, error } = await service.rpc('lo_debit_property_page', { target_id: profileId, flyer_data: flyer });
-  if (error || !data) throw new Error(error?.message ?? 'property page debit failed');
-  return data;
 }
 
 export async function insertExemptPropertyPage(
@@ -102,6 +35,36 @@ export async function insertExemptPropertyPage(
     .single();
   if (error || !data) throw new Error('property page save failed');
   return data.id;
+}
+
+/** Free flyers this NMLS ID has used, across every account that ever held it. */
+export async function freeFlyersUsed(service: Client, nmlsId: string): Promise<number> {
+  const { count, error } = await service
+    .from('lo_flyer_usage')
+    .select('id', { count: 'exact', head: true })
+    .eq('nmls_id', nmlsId)
+    .eq('charge', 'free');
+  if (error) throw new Error('flyer usage lookup failed');
+  return count ?? 0;
+}
+
+/**
+ * Runs lo_publish_flyer(). LF001 means the free flyers or legacy credit ran
+ * out between the read and the write, so the caller prices the flyer again.
+ */
+export async function publishFlyerRow(
+  service: Client,
+  input: { profileId: string; flyer: Json; kind: FlyerChargeKind; paymentRef?: string | null },
+): Promise<string> {
+  const { data, error } = await service.rpc('lo_publish_flyer', {
+    target_id: input.profileId,
+    flyer_data: input.flyer,
+    charge_kind: input.kind,
+    payment_ref: input.paymentRef ?? null,
+  });
+  if (error?.code === 'LF001') throw new FlyerQuotaChangedError();
+  if (error || typeof data !== 'string') throw new Error('flyer save failed');
+  return data;
 }
 
 /** Service-role pick replace. Affordability stays. Used after a paid plan change. */
