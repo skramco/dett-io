@@ -115,6 +115,14 @@ const PROFILE_CHECKS = [
   'new_york',
 ];
 
+/** The step where each publish check gets fixed. */
+export function publishCheckStep(id: string): EditorStep {
+  if (id === 'free_calculator' || id === 'affordability') return 'calculators';
+  if (id === 'plan') return 'plan';
+  if (id === 'company_attestation' || id === 'database' || id === 'db_update') return 'preview';
+  return 'profile';
+}
+
 function isEditorStep(value: string): value is EditorStep {
   return EDITOR_STEPS.some((step) => step.id === value);
 }
@@ -139,6 +147,8 @@ export function LoEditor({
   const [profile, setProfile] = useState(initialProfile);
   const [form, setForm] = useState(() => editorFormFromProfile(initialProfile, initialPicks));
   const [error, setError] = useState<string | null>(null);
+  /** Items the server named when it refused to publish. */
+  const [publishIssues, setPublishIssues] = useState<{ id: string; label: string }[]>([]);
   const [saved, setSaved] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [step, setStep] = useState<EditorStep>(initialStep);
@@ -350,6 +360,7 @@ export function LoEditor({
   async function setPublished(published: boolean) {
     setError(null);
     setSaved(null);
+    setPublishIssues([]);
     if (published) {
       const didSave = await saveDraft();
       if (!didSave) return;
@@ -361,9 +372,15 @@ export function LoEditor({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ published, company_attested: published ? attestationHolds : false }),
       });
-      const body = (await response.json()) as { ok?: boolean; profile?: LoDraftProfile; error?: string };
+      const body = (await response.json()) as {
+        ok?: boolean;
+        profile?: LoDraftProfile;
+        error?: string;
+        checks?: { id: string; label: string; met: boolean }[];
+      };
       if (!response.ok || !body.ok || !body.profile) {
         setError(body.error ?? UNAVAILABLE);
+        setPublishIssues((body.checks ?? []).filter((item) => !item.met));
         return;
       }
       setProfile(body.profile);
@@ -656,6 +673,23 @@ export function LoEditor({
             {error ? (
               <Box role="alert" sx={{ color: editorColors.bad, fontWeight: 600, mb: 2 }}>
                 {error}
+                {publishIssues.length ? (
+                  <Box component="ul" data-publish-issues="" sx={{ m: 0, mt: 0.75, pl: 2.5, fontWeight: 500 }}>
+                    {publishIssues.map((item) => (
+                      <li key={item.id}>
+                        Still needed: {item.label}.{' '}
+                        <Box
+                          component="button"
+                          type="button"
+                          onClick={() => go(publishCheckStep(item.id))}
+                          sx={{ border: 0, p: 0, bgcolor: 'transparent', color: editorColors.blue, textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}
+                        >
+                          Go to {EDITOR_STEPS.find((entry) => entry.id === publishCheckStep(item.id))?.label}
+                        </Box>
+                      </li>
+                    ))}
+                  </Box>
+                ) : null}
               </Box>
             ) : null}
 
