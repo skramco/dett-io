@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { buildAdminOverview, isAdminEmail, parseNmlsReviewAction, planNmlsReview } from '../lib/admin/admin';
-import { isLikelyBot, parseLoTrack, summarizeLoEvents, withQrSource } from '../lib/lo/analytics';
+import { countLoButtonClicks, isLikelyBot, parseLoTrack, summarizeLoEvents, withQrSource } from '../lib/lo/analytics';
 import { loPageStatus } from '../lib/lo/dashboard';
 import { licensingLineDraft } from '../lib/lo/licensingLine';
 import { parseSubscriptionAction, planSubscriptionChange } from '../lib/lo/subscriptionChange';
@@ -133,16 +133,31 @@ describe('LO analytics', () => {
         { kind: 'lead', calculator_slug: null, property_page_id: null, source: null, created_at: '2026-12-02T10:00:00.000Z' },
         { kind: 'share', calculator_slug: null, property_page_id: null, source: null, created_at: '2026-12-02T10:00:00.000Z' },
         { kind: 'page_view', calculator_slug: null, property_page_id: null, source: null, created_at: '2026-10-01T10:00:00.000Z' },
+        { kind: 'apply_click', calculator_slug: null, property_page_id: null, source: null, created_at: '2026-12-04T10:01:00.000Z' },
+        { kind: 'apply_click', calculator_slug: null, property_page_id: null, source: null, created_at: '2026-12-04T10:02:00.000Z' },
+        { kind: 'call_click', calculator_slug: null, property_page_id: null, source: null, created_at: '2026-12-04T10:03:00.000Z' },
+        { kind: 'email_click', calculator_slug: null, property_page_id: null, source: null, created_at: '2026-10-01T10:03:00.000Z' },
       ],
       now,
     );
     expect(summary).toMatchObject({ pageViews: 2, qrScans: 2, calculatorOpens: 3, flyerViews: 1, shares: 1, leads: 1 });
+    // Button taps count on their own and never as page views.
+    expect(summary.buttonClicks).toEqual({ apply: 2, call: 1, email: 0 });
     expect(summary.calculators).toEqual([
       { slug: 'va', count: 2 },
       { slug: 'fha', count: 1 },
     ]);
     expect(summary.daily).toHaveLength(30);
     expect(summary.daily.at(-1)).toEqual({ date: '2026-12-04', views: 1 });
+  });
+
+  it('accepts button taps and counts them by kind', () => {
+    expect(parseLoTrack({ slug: 'mark-test', kind: 'apply_click' })).toMatchObject({ kind: 'apply_click', calculator: null, pageId: null });
+    expect(parseLoTrack({ slug: 'mark-test', kind: 'call_click' })?.kind).toBe('call_click');
+    expect(parseLoTrack({ slug: 'mark-test', kind: 'button_mash' })).toBeNull();
+    expect(countLoButtonClicks([{ kind: 'apply_click' }, { kind: 'email_click' }, { kind: 'page_view' }])).toEqual({ apply: 1, call: 0, email: 1 });
+    const sql = readFileSync(path.join(root, 'lib/supabase/lo-button-clicks.sql'), 'utf8');
+    for (const kind of ['apply_click', 'call_click', 'email_click', 'page_view', 'qr_scan']) expect(sql).toContain(`'${kind}'`);
   });
 
   it('stores no IP address or user agent', () => {

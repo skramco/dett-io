@@ -6,7 +6,28 @@ import type { LoPageEventKind } from '@/lib/supabase/types';
  * the kind of event, the calculator, the flyer, and whether a QR code led
  * there. Bots that name themselves are skipped.
  */
-export const LO_TRACKED_KINDS = ['page_view', 'calculator_open', 'flyer_view'] as const;
+export const LO_TRACKED_KINDS = ['page_view', 'calculator_open', 'flyer_view', 'apply_click', 'call_click', 'email_click'] as const;
+
+/** Taps on the apply, Call, and Email buttons. Every plan sees these counts. */
+export const LO_BUTTON_CLICK_KINDS = ['apply_click', 'call_click', 'email_click'] as const;
+export type LoButtonClickKind = (typeof LO_BUTTON_CLICK_KINDS)[number];
+
+export interface LoButtonClicks {
+  apply: number;
+  call: number;
+  email: number;
+}
+
+/** Counts button taps by kind. Other rows are ignored. */
+export function countLoButtonClicks(rows: readonly { kind: string }[]): LoButtonClicks {
+  const out: LoButtonClicks = { apply: 0, call: 0, email: 0 };
+  for (const row of rows) {
+    if (row.kind === 'apply_click') out.apply += 1;
+    else if (row.kind === 'call_click') out.call += 1;
+    else if (row.kind === 'email_click') out.email += 1;
+  }
+  return out;
+}
 export type LoTrackedKind = (typeof LO_TRACKED_KINDS)[number];
 
 /** Query flag that QR codes add to the link, so scans can be counted. */
@@ -69,6 +90,7 @@ export interface LoAnalyticsSummary {
   flyerViews: number;
   shares: number;
   leads: number;
+  buttonClicks: LoButtonClicks;
   /** Most opened calculators first. */
   calculators: { slug: string; count: number }[];
   /** Views per day, oldest first, one entry per day in the window. */
@@ -91,6 +113,7 @@ export function summarizeLoEvents(rows: readonly LoEventRow[], now: Date, days =
     flyerViews: 0,
     shares: 0,
     leads: 0,
+    buttonClicks: { apply: 0, call: 0, email: 0 },
     calculators: [],
     daily: [],
   };
@@ -106,6 +129,9 @@ export function summarizeLoEvents(rows: readonly LoEventRow[], now: Date, days =
     else if (row.kind === 'flyer_view') summary.flyerViews += 1;
     else if (row.kind === 'share') summary.shares += 1;
     else if (row.kind === 'lead') summary.leads += 1;
+    else if (row.kind === 'apply_click') summary.buttonClicks.apply += 1;
+    else if (row.kind === 'call_click') summary.buttonClicks.call += 1;
+    else if (row.kind === 'email_click') summary.buttonClicks.email += 1;
     else if (row.kind === 'calculator_open') {
       summary.calculatorOpens += 1;
       if (row.calculator_slug) calculators.set(row.calculator_slug, (calculators.get(row.calculator_slug) ?? 0) + 1);

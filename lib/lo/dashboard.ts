@@ -1,5 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { summarizeLoEvents, type LoAnalyticsSummary } from '@/lib/lo/analytics';
+import {
+  countLoButtonClicks,
+  LO_BUTTON_CLICK_KINDS,
+  summarizeLoEvents,
+  type LoAnalyticsSummary,
+  type LoButtonClicks,
+} from '@/lib/lo/analytics';
 import { freeFlyersLeft } from '@/lib/lo/flyerPricing';
 import { isLoProfileReadyToPublish, loNmlsVerified, type LoCalculatorPick } from '@/lib/lo/profile';
 import { draftToPublishFields } from '@/lib/lo/auth/claim';
@@ -49,6 +55,8 @@ export interface LoDashboardData {
   analytics: LoAnalyticsSummary | null;
   /** Page visits in the last 30 days, the basic view every plan gets. Null if it could not be read. */
   pageViews30: number | null;
+  /** Apply, Call, and Email taps in the last 30 days, the basic view every plan gets. Null if it could not be read. */
+  buttonClicks30: LoButtonClicks | null;
 }
 
 /**
@@ -64,7 +72,7 @@ export async function loadLoDashboard(
   const tier = loPlanTier(profile);
   const since = new Date(deps.now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const fullAnalytics = loHasFeature(tier, 'analytics');
-  const [picksResult, billingResult, ledgerResult, flyersResult, usageResult, eventsResult, viewsResult] = await Promise.all([
+  const [picksResult, billingResult, ledgerResult, flyersResult, usageResult, eventsResult, viewsResult, clicksResult] = await Promise.all([
     deps.user
       .from('lo_profile_calculators')
       .select('calculator_slug, sort_order')
@@ -102,6 +110,16 @@ export async function loadLoDashboard(
           .eq('kind', 'page_view')
           .gte('created_at', since)
       : Promise.resolve(null),
+    // Free plan: button taps, read as the kind column only.
+    deps.service && !fullAnalytics
+      ? deps.service
+          .from('lo_page_events')
+          .select('kind')
+          .eq('profile_id', profile.id)
+          .in('kind', [...LO_BUTTON_CLICK_KINDS])
+          .gte('created_at', since)
+          .limit(20000)
+      : Promise.resolve(null),
   ]);
 
   const picks: LoCalculatorPick[] = (picksResult.data ?? []).map((pick) => ({
@@ -133,5 +151,10 @@ export async function loadLoDashboard(
     totalFlyers: flyers.length,
     analytics,
     pageViews30: analytics ? analytics.pageViews : viewsResult && !viewsResult.error ? (viewsResult.count ?? 0) : null,
+    buttonClicks30: analytics
+      ? analytics.buttonClicks
+      : clicksResult && !clicksResult.error
+        ? countLoButtonClicks(clicksResult.data ?? [])
+        : null,
   };
 }

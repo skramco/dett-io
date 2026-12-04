@@ -1,5 +1,14 @@
 export type NmlsCheckResultValue = 'verified' | 'mismatch' | 'not_found' | 'unavailable' | 'duplicate' | 'rejected';
-export type LoPageEventKind = 'page_view' | 'calculator_open' | 'share' | 'lead' | 'flyer_view' | 'qr_scan';
+export type LoPageEventKind =
+  | 'page_view'
+  | 'calculator_open'
+  | 'share'
+  | 'lead'
+  | 'flyer_view'
+  | 'qr_scan'
+  | 'apply_click'
+  | 'call_click'
+  | 'email_click';
 
 export type Json =
   | string
