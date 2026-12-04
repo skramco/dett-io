@@ -37,8 +37,7 @@ function completeProfile(overrides: Partial<LoProfilePublishFields> = {}): LoPro
     company_attested_at: '2026-11-30T00:00:00.000Z',
     company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
     company_domain: 'example.com',
-    nmls_verified_states: ['TX', 'CO'],
-    ny_dfs_website_confirmed_at: null,
+    ny_dfs_lo_confirmed_at: null,
     ...overrides,
   };
 }

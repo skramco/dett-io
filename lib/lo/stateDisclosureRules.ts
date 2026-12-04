@@ -321,11 +321,9 @@ export const STATE_DISCLOSURE_RULES: Readonly<Record<string, StateDisclosureRule
   NH: {
     code: 'NH',
     regulator: 'New Hampshire Banking Department',
-    licensePhrase: 'Licensed by the New Hampshire Banking Department.',
-    ownLicensureSentence: true,
-    review: 'baseline',
-    sources: [{ label: 'RSA 397-A (2013 HB 594)', url: 'https://www.gc.nh.gov/legislation/2013/HB0594.html' }],
-    notes: 'Phrase from 2013 enacted bill text; current RSA section to be confirmed. Sentinel to confirm.',
+    review: 'primary',
+    sources: [{ label: 'RSA 397-A:14-a(II)', url: 'https://gc.nh.gov/rsa/html/XXXV/397-A/397-A-14-a.htm' }],
+    notes: 'Current RSA 397-A:14-a (2016, 289:1) requires the NMLS ID on advertisements and websites. No "Licensed by" phrase is required.',
   },
   NJ: {
     code: 'NJ',

@@ -81,10 +81,7 @@ function draft(overrides: Partial<LoDraftProfile> = {}): LoDraftProfile {
     nmls_check_result: null,
     nmls_checked_at: null,
     company_domain: 'example.com',
-    nmls_verified_states: ['TX'],
-    nmls_states_checked_at: null,
     ny_dfs_lo_confirmed_at: null,
-    ny_dfs_website_confirmed_at: null,
     ...overrides,
   };
 }
@@ -394,7 +391,6 @@ describe('verify then publish', () => {
             subscription_status: 'active',
             company_attested_at: memory.saved()?.company_attested_at ?? null,
             company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
-            nmls_verified_states: ['TX'],
           }),
         },
         readyPicks,

@@ -68,14 +68,8 @@ export interface LoDraftProfile {
   nmls_checked_at: string | null;
   /** Company website domain, such as example.com. Required to publish. */
   company_domain: string | null;
-  /** Read-only. States an admin verified on NMLS Consumer Access. */
-  nmls_verified_states: string[];
-  /** Read-only. When an admin last checked the states. */
-  nmls_states_checked_at: string | null;
   /** The LO confirmed their company's New York DFS website authorization covers the page. */
   ny_dfs_lo_confirmed_at: string | null;
-  /** Read-only. An admin accepted the New York DFS confirmation. New York can be selected after this. */
-  ny_dfs_website_confirmed_at: string | null;
 }
 
 export interface DraftPatch {
@@ -285,10 +279,7 @@ export function toLoDraftProfile(row: LoProfileRow): LoDraftProfile {
     nmls_check_result: row.nmls_check_result ?? null,
     nmls_checked_at: row.nmls_checked_at ?? null,
     company_domain: row.company_domain ?? null,
-    nmls_verified_states: [...(row.nmls_verified_states ?? [])],
-    nmls_states_checked_at: row.nmls_states_checked_at ?? null,
     ny_dfs_lo_confirmed_at: row.ny_dfs_lo_confirmed_at ?? null,
-    ny_dfs_website_confirmed_at: row.ny_dfs_website_confirmed_at ?? null,
   };
 }
 

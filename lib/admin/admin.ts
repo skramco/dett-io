@@ -47,63 +47,6 @@ export function planNmlsReview(input: {
   };
 }
 
-export interface StateCheck {
-  code: string;
-  /** "Individual license active and authorized to represent {company}" */
-  individual: boolean;
-  /** "Company license active" */
-  company: boolean;
-}
-
-/**
- * Admin state check on NMLS Consumer Access (Dec 2026 review, A7). A state
- * counts as verified only when both boxes are ticked, and only for states the
- * LO selected. Anything else in the request is ignored.
- */
-export function planStateVerification(input: {
-  selected: readonly string[];
-  checks: unknown;
-  at: string;
-}): { ok: true; patch: ProfileUpdate; verified: string[] } | { ok: false; error: string } {
-  if (!Array.isArray(input.checks)) return { ok: false, error: 'Tick the boxes for each state and save again.' };
-  const selected = new Set(input.selected);
-  const verified: string[] = [];
-  for (const raw of input.checks) {
-    if (!raw || typeof raw !== 'object') return { ok: false, error: 'Tick the boxes for each state and save again.' };
-    const check = raw as Record<string, unknown>;
-    const code = typeof check.code === 'string' ? check.code.trim().toUpperCase() : '';
-    if (!selected.has(code)) continue;
-    if (check.individual === true && check.company === true && !verified.includes(code)) verified.push(code);
-  }
-  return { ok: true, verified, patch: { nmls_verified_states: verified, nmls_states_checked_at: input.at } };
-}
-
-export type NewYorkReviewAction = 'approve' | 'revoke';
-
-export function parseNewYorkReviewAction(value: unknown): NewYorkReviewAction | null {
-  return value === 'approve' || value === 'revoke' ? value : null;
-}
-
-/** Admin decision on the LO's New York DFS website confirmation (A8). Revoking also takes NY off the verified list. */
-export function planNewYorkReview(input: {
-  action: NewYorkReviewAction;
-  loConfirmedAt: string | null;
-  verifiedStates: readonly string[];
-  at: string;
-}): { ok: true; patch: ProfileUpdate } | { ok: false; error: string } {
-  if (input.action === 'approve') {
-    if (!input.loConfirmedAt) return { ok: false, error: 'The loan officer has not confirmed the DFS website authorization yet.' };
-    return { ok: true, patch: { ny_dfs_website_confirmed_at: input.at } };
-  }
-  return {
-    ok: true,
-    patch: {
-      ny_dfs_website_confirmed_at: null,
-      nmls_verified_states: input.verifiedStates.filter((code) => code !== 'NY'),
-    },
-  };
-}
-
 type ProfileRow = Database['public']['Tables']['lo_profiles']['Row'];
 type BillingRow = Pick<
   Database['public']['Tables']['lo_billing']['Row'],
@@ -123,14 +66,8 @@ export interface AdminProfileRow {
   company: string | null;
   states: string[];
   temporaryAuthorityStates: string[];
-  /** States an admin checked on NMLS. */
-  verifiedStates: string[];
-  statesCheckedAt: string | null;
-  companyLegalName: string | null;
-  companyNmlsId: string | null;
-  /** The LO confirmed the New York DFS website authorization covers the page. */
-  newYorkRequestedAt: string | null;
-  newYorkApprovedAt: string | null;
+  /** The LO confirmed their company's New York DFS website authorization covers the page. */
+  newYorkConfirmedAt: string | null;
   status: LoPageStatus;
   checkResult: string | null;
   approved: boolean;
@@ -219,12 +156,7 @@ export function buildAdminOverview(input: {
       company: profile.company_dba || profile.company_legal_name,
       states: profile.licensed_states ?? [],
       temporaryAuthorityStates: profile.temporary_authority_states ?? [],
-      verifiedStates: profile.nmls_verified_states ?? [],
-      statesCheckedAt: profile.nmls_states_checked_at ?? null,
-      companyLegalName: profile.company_legal_name,
-      companyNmlsId: profile.company_nmls_id,
-      newYorkRequestedAt: profile.ny_dfs_lo_confirmed_at ?? null,
-      newYorkApprovedAt: profile.ny_dfs_website_confirmed_at ?? null,
+      newYorkConfirmedAt: profile.ny_dfs_lo_confirmed_at ?? null,
       status,
       checkResult: profile.nmls_check_result,
       approved,

@@ -105,10 +105,7 @@ const profile: LoDraftProfile = {
   nmls_check_result: null,
   nmls_checked_at: null,
   company_domain: null,
-  nmls_verified_states: [],
-  nmls_states_checked_at: null,
   ny_dfs_lo_confirmed_at: null,
-  ny_dfs_website_confirmed_at: null,
 };
 
 function memoryClaimStore(options: {

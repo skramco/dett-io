@@ -154,12 +154,9 @@ export interface Database {
           /** Added by sql/7-lo-compliance-review.sql. */
           company_domain?: string | null
           /** Admin only. States checked on NMLS Consumer Access. */
-          nmls_verified_states?: string[]
-          nmls_states_checked_at?: string | null
           /** The LO confirmed the company DFS website authorization covers the page. */
           ny_dfs_lo_confirmed_at?: string | null
           /** Admin only. Admin accepted the New York DFS confirmation. */
-          ny_dfs_website_confirmed_at?: string | null
           equal_housing_variant: 'opportunity' | 'lender'
           nmls_manually_verified: boolean
           published: boolean
@@ -201,10 +198,7 @@ export interface Database {
           state_disclosures?: Json
           state_license_info?: Json
           company_domain?: string | null
-          nmls_verified_states?: string[]
-          nmls_states_checked_at?: string | null
           ny_dfs_lo_confirmed_at?: string | null
-          ny_dfs_website_confirmed_at?: string | null
           equal_housing_variant: 'opportunity' | 'lender'
           nmls_manually_verified?: boolean
           published?: boolean
@@ -246,10 +240,7 @@ export interface Database {
           state_disclosures?: Json
           state_license_info?: Json
           company_domain?: string | null
-          nmls_verified_states?: string[]
-          nmls_states_checked_at?: string | null
           ny_dfs_lo_confirmed_at?: string | null
-          ny_dfs_website_confirmed_at?: string | null
           equal_housing_variant?: 'opportunity' | 'lender'
           nmls_manually_verified?: boolean
           published?: boolean

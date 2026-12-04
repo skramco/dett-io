@@ -32,8 +32,8 @@ export const FREE_CALCULATORS = 1;
 /** Flyer price sentence (Dec 2026 review, A11). */
 export const FLYER_PRICE_SENTENCE = `Property flyers: your first ${FREE_FLYERS_PER_NMLS} are free. After that, $${PAGE_COST_DOLLARS} per flyer, paid from credits sold in packs of ${CREDIT_PACK_FLYERS} for $${CREDIT_PACK_DOLLARS}.`;
 
-/** Credit pack policy. Mark to confirm (expiry and refunds). */
-export const CREDIT_POLICY_SENTENCE = 'Credits do not expire and are not refundable.';
+/** Credit pack policy (Mark, Dec 4 2026). Refunds are handled by hand when an account is deleted. */
+export const CREDIT_POLICY_SENTENCE = 'Credits do not expire. Unused credits are refunded when you delete your account.';
 
 /** Branding add-on name and the line that always stays (Dec 2026 review, A11). */
 export const BRANDING_ADDON_NAME = 'Remove the Powered by Dett.io logo';

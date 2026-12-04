@@ -229,8 +229,7 @@ export function publishFieldsFromEditor(
     free_plan_chosen?: boolean;
     company_attested_at: string | null;
     company_attestation_text: string | null;
-    nmls_verified_states?: readonly string[];
-    ny_dfs_website_confirmed_at?: string | null;
+    ny_dfs_lo_confirmed_at?: string | null;
   },
 ): LoProfilePublishFields {
   const disclosures = editorStateLines(form);
@@ -254,8 +253,7 @@ export function publishFieldsFromEditor(
     company_attested_at: flags.company_attested_at,
     company_attestation_text: flags.company_attestation_text,
     company_domain: emptyToNull(form.company_domain),
-    nmls_verified_states: flags.nmls_verified_states ?? [],
-    ny_dfs_website_confirmed_at: flags.ny_dfs_website_confirmed_at ?? null,
+    ny_dfs_lo_confirmed_at: flags.ny_dfs_lo_confirmed_at ?? null,
   };
 }
 

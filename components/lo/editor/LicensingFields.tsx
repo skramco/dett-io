@@ -26,8 +26,6 @@ export function LicensingFields({
   onEqualHousing,
   onIndividualNmls,
   onCompanyNmls,
-  verifiedStates,
-  newYorkApproved,
   newYorkConfirmed,
   onNewYorkConfirm,
 }: {
@@ -47,10 +45,6 @@ export function LicensingFields({
   onEqualHousing: (value: 'opportunity' | 'lender') => void;
   onIndividualNmls: (value: string) => void;
   onCompanyNmls: (value: string) => void;
-  /** States Dett.io checked on NMLS Consumer Access. */
-  verifiedStates: readonly string[];
-  /** An admin accepted the New York DFS website confirmation. */
-  newYorkApproved: boolean;
   /** The LO's New York DFS confirmation checkbox. */
   newYorkConfirmed: boolean;
   onNewYorkConfirm: (value: boolean) => void;
@@ -125,7 +119,6 @@ export function LicensingFields({
           value={knownSelected}
           onChange={(_event, value) => onKnownStates(value)}
           getOptionLabel={(option) => option.name}
-          getOptionDisabled={(option) => option.code === 'NY' && !newYorkApproved && !form.licensed_states.includes('NY')}
           isOptionEqualToValue={(option, value) => option.code === value.code}
           filterOptions={(options, state) => {
             const allowed = new Set(filterLicenseStates(state.inputValue).map((item) => item.code));
@@ -140,11 +133,11 @@ export function LicensingFields({
           </FlowButton>
         </Box>
         <FieldHelp>
-          Pick only states where NMLS shows your license as active. Dett.io checks each state on your NMLS record before your page can publish.
+          Pick only states where NMLS shows your license as active, and enter any license number a state asks for. You confirm these are correct and kept current when you publish.
         </FieldHelp>
-        {!newYorkApproved ? (
+        {form.licensed_states.includes('NY') ? (
           <Box data-new-york-block="" sx={{ mt: 1.25, border: '1px solid #E3E6EC', borderRadius: '8px', p: 1.25, bgcolor: '#FAFBFD' }}>
-            <Box sx={{ fontSize: 13.5, fontWeight: 600 }}>Not available yet: New York requires DFS approval of this website.</Box>
+            <Box sx={{ fontSize: 13.5, fontWeight: 600 }}>New York: your company must have DFS authorization to advertise on this website.</Box>
             <FormControlLabel
               sx={{ m: 0, mt: 0.5, alignItems: 'flex-start', '& .MuiFormControlLabel-label': { fontSize: 13.5 } }}
               control={<Checkbox size="small" checked={newYorkConfirmed} onChange={(event) => onNewYorkConfirm(event.target.checked)} sx={{ pt: 0.25 }} />}
@@ -152,8 +145,8 @@ export function LicensingFields({
             />
             <FieldHelp>
               {newYorkConfirmed
-                ? 'Saved with your draft. Dett.io reviews it, then you can add New York.'
-                : 'Check this only if your company told you its DFS website authorization covers this page.'}
+                ? 'Saved with your draft. Your page can publish with New York.'
+                : 'Your page cannot publish with New York until this is checked. Check it only if your company confirmed its DFS website authorization covers this page.'}
             </FieldHelp>
           </Box>
         ) : null}
@@ -171,7 +164,6 @@ export function LicensingFields({
             key={code}
             form={form}
             code={code}
-            nmlsChecked={verifiedStates.includes(code)}
             onToggleTemporaryAuthority={onToggleTemporaryAuthority}
             onStateLicense={onStateLicense}
           />
@@ -211,13 +203,11 @@ export function LicensingFields({
 function StateFooterCard({
   form,
   code,
-  nmlsChecked,
   onToggleTemporaryAuthority,
   onStateLicense,
 }: {
   form: LoEditorForm;
   code: string;
-  nmlsChecked: boolean;
   onToggleTemporaryAuthority: (code: string) => void;
   onStateLicense: (code: string, key: keyof StateLicenseInfo, value: string) => void;
 }) {
@@ -235,9 +225,6 @@ function StateFooterCard({
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
           <Box sx={{ fontWeight: 700, fontSize: 14 }}>{name}</Box>
-          <Box component="span" data-state-nmls={nmlsChecked ? 'checked' : 'waiting'} sx={{ fontSize: 12.5, color: nmlsChecked ? editorColors.ok : editorColors.muted }}>
-            {nmlsChecked ? 'Checked on NMLS' : 'Waiting for Dett.io to check NMLS'}
-          </Box>
         </Box>
         <FormControlLabel
           sx={{ m: 0, '& .MuiFormControlLabel-label': { fontSize: 13 } }}

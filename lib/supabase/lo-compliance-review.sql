@@ -6,28 +6,22 @@
 -- What changes:
 -- 1. company_domain: the company website domain. Required to publish. The apply
 --    note says "Opens on {company}'s site." only when the link is on it.
--- 2. nmls_verified_states / nmls_states_checked_at: an admin ticks each state on
---    NMLS Consumer Access. Every selected state must be verified to publish.
---    Owners cannot write these. Removing a state drops its check; changing the
---    company name, DBA or company NMLS ID clears every check. There is no
---    monthly re-check: the loan officer attests they will keep it current.
--- 3. ny_dfs_lo_confirmed_at (owner) / ny_dfs_website_confirmed_at (admin):
---    New York cannot be added until an admin accepts the DFS confirmation.
+-- 2. States are not checked one by one. The only admin gate stays the NMLS ID
+--    and name check. The loan officer attests their states and license details
+--    are correct and kept current.
+-- 3. ny_dfs_lo_confirmed_at: the loan officer confirms their company's New York
+--    DFS website authorization covers the page. Needed to publish with New York.
 -- 4. Company approval (the attestation) also clears when state license details,
 --    the apply link or label, the equal housing logo, office address, phone or
 --    company domain change.
 -- 5. lo_company_apply_hosts: point-of-sale hosts an admin allowlists for a
 --    company (by company NMLS ID). Anyone can read them; only the service role writes.
 --
--- After running: pages that were live go private until an admin checks their
--- states on /admin and the loan officer adds a company domain and confirms
--- company approval again (the approval sentence changed).
+-- After running: live pages without a company domain, or with New York and no
+-- DFS confirmation, go private until the loan officer fixes them.
 
 ALTER TABLE lo_profiles ADD COLUMN IF NOT EXISTS company_domain TEXT;
-ALTER TABLE lo_profiles ADD COLUMN IF NOT EXISTS nmls_verified_states TEXT[] NOT NULL DEFAULT ARRAY[]::text[];
-ALTER TABLE lo_profiles ADD COLUMN IF NOT EXISTS nmls_states_checked_at TIMESTAMPTZ;
 ALTER TABLE lo_profiles ADD COLUMN IF NOT EXISTS ny_dfs_lo_confirmed_at TIMESTAMPTZ;
-ALTER TABLE lo_profiles ADD COLUMN IF NOT EXISTS ny_dfs_website_confirmed_at TIMESTAMPTZ;
 
 ALTER TABLE lo_profiles DROP CONSTRAINT IF EXISTS lo_profiles_company_domain_format;
 ALTER TABLE lo_profiles
@@ -59,13 +53,12 @@ REVOKE ALL ON TABLE lo_company_apply_hosts FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE lo_company_apply_hosts TO anon, authenticated;
 GRANT ALL ON TABLE lo_company_apply_hosts TO service_role;
 
--- Every selected state verified by an admin, a company domain, and New York
--- only with an admin-accepted DFS confirmation.
+-- A company domain, and New York only with the loan officer's DFS confirmation.
+DROP FUNCTION IF EXISTS lo_profile_review_ready(TEXT[], TEXT[], TEXT, TIMESTAMPTZ);
 CREATE OR REPLACE FUNCTION lo_profile_review_ready(
   p_licensed_states TEXT[],
-  p_verified_states TEXT[],
   p_company_domain TEXT,
-  p_ny_dfs_website_confirmed_at TIMESTAMPTZ
+  p_ny_dfs_lo_confirmed_at TIMESTAMPTZ
 )
 RETURNS BOOLEAN
 LANGUAGE sql
@@ -74,11 +67,10 @@ SET search_path = pg_temp
 AS $$
   SELECT
     btrim(coalesce(p_company_domain, '')) <> ''
-    AND coalesce(p_licensed_states, ARRAY[]::text[]) <@ coalesce(p_verified_states, ARRAY[]::text[])
-    AND (NOT ('NY' = ANY(coalesce(p_licensed_states, ARRAY[]::text[]))) OR p_ny_dfs_website_confirmed_at IS NOT NULL);
+    AND (NOT ('NY' = ANY(coalesce(p_licensed_states, ARRAY[]::text[]))) OR p_ny_dfs_lo_confirmed_at IS NOT NULL);
 $$;
-REVOKE ALL ON FUNCTION lo_profile_review_ready(TEXT[], TEXT[], TEXT, TIMESTAMPTZ) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION lo_profile_review_ready(TEXT[], TEXT[], TEXT, TIMESTAMPTZ) TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION lo_profile_review_ready(TEXT[], TEXT, TIMESTAMPTZ) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lo_profile_review_ready(TEXT[], TEXT, TIMESTAMPTZ) TO anon, authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION lo_profile_is_publishable(target_id UUID)
 RETURNS BOOLEAN
@@ -103,8 +95,8 @@ AS $$
         p.licensed_states,
         p.state_disclosures
       )
-      -- Seeded sample pages (billing_exempt) are fictional and have no NMLS record to check.
-      AND (p.billing_exempt IS TRUE OR lo_profile_review_ready(p.licensed_states, p.nmls_verified_states, p.company_domain, p.ny_dfs_website_confirmed_at))
+      -- Seeded sample pages (billing_exempt) are fictional.
+      AND (p.billing_exempt IS TRUE OR lo_profile_review_ready(p.licensed_states, p.company_domain, p.ny_dfs_lo_confirmed_at))
       AND lo_profile_has_affordability_first(p.id)
       AND lo_profile_plan_ready(p.billing_exempt, p.subscription_status, p.free_plan_chosen, p.free_calculator_slug)
   );
@@ -132,13 +124,6 @@ BEGIN
       NEW.nmls_check_result := NULL;
       NEW.nmls_checked_at := NULL;
       NEW.free_plan_chosen := FALSE;
-      NEW.nmls_verified_states := ARRAY[]::text[];
-      NEW.nmls_states_checked_at := NULL;
-      NEW.ny_dfs_website_confirmed_at := NULL;
-      IF 'NY' = ANY(coalesce(NEW.licensed_states, ARRAY[]::text[])) THEN
-        RAISE EXCEPTION 'New York requires DFS approval of this website first'
-          USING ERRCODE = '42501';
-      END IF;
     ELSE
       NEW.owner_user_id := OLD.owner_user_id;
       NEW.nmls_manually_verified := OLD.nmls_manually_verified;
@@ -152,30 +137,6 @@ BEGIN
       NEW.nmls_check_result := OLD.nmls_check_result;
       NEW.nmls_checked_at := OLD.nmls_checked_at;
       NEW.free_plan_chosen := OLD.free_plan_chosen;
-      NEW.nmls_verified_states := OLD.nmls_verified_states;
-      NEW.nmls_states_checked_at := OLD.nmls_states_checked_at;
-      NEW.ny_dfs_website_confirmed_at := OLD.ny_dfs_website_confirmed_at;
-      -- New York can be added only after an admin accepts the DFS website confirmation.
-      IF 'NY' = ANY(coalesce(NEW.licensed_states, ARRAY[]::text[]))
-         AND NOT ('NY' = ANY(coalesce(OLD.licensed_states, ARRAY[]::text[])))
-         AND NEW.ny_dfs_website_confirmed_at IS NULL
-      THEN
-        RAISE EXCEPTION 'New York requires DFS approval of this website first'
-          USING ERRCODE = '42501';
-      END IF;
-      -- A changed state list keeps verification only for states still selected.
-      NEW.nmls_verified_states := ARRAY(
-        SELECT v FROM unnest(coalesce(NEW.nmls_verified_states, ARRAY[]::text[])) AS verified(v)
-        WHERE v = ANY(coalesce(NEW.licensed_states, ARRAY[]::text[]))
-      );
-      -- Company identity changes clear every state check.
-      IF btrim(coalesce(NEW.company_legal_name, '')) IS DISTINCT FROM btrim(coalesce(OLD.company_legal_name, ''))
-         OR btrim(coalesce(NEW.company_dba, '')) IS DISTINCT FROM btrim(coalesce(OLD.company_dba, ''))
-         OR btrim(coalesce(NEW.company_nmls_id, '')) IS DISTINCT FROM btrim(coalesce(OLD.company_nmls_id, ''))
-      THEN
-        NEW.nmls_verified_states := ARRAY[]::text[];
-        NEW.nmls_states_checked_at := NULL;
-      END IF;
       -- A new NMLS ID or name needs a new check. The page goes private.
       IF btrim(coalesce(NEW.individual_nmls_id, ''))
            IS DISTINCT FROM btrim(coalesce(OLD.individual_nmls_id, ''))
@@ -187,8 +148,6 @@ BEGIN
         NEW.nmls_check_result := NULL;
         NEW.nmls_checked_at := NULL;
         NEW.nmls_manually_verified := FALSE;
-        NEW.nmls_verified_states := ARRAY[]::text[];
-        NEW.nmls_states_checked_at := NULL;
         NEW.published := FALSE;
       END IF;
       IF btrim(coalesce(NEW.company_legal_name, ''))
@@ -244,7 +203,7 @@ BEGIN
             NEW.phone,
             NEW.licensed_states,
             NEW.state_disclosures
-          ) OR NOT lo_profile_review_ready(NEW.licensed_states, NEW.nmls_verified_states, NEW.company_domain, NEW.ny_dfs_website_confirmed_at)
+          ) OR NOT lo_profile_review_ready(NEW.licensed_states, NEW.company_domain, NEW.ny_dfs_lo_confirmed_at)
           OR NOT lo_profile_has_affordability_first(NEW.id)
           OR NOT lo_profile_plan_ready(NEW.billing_exempt, NEW.subscription_status, NEW.free_plan_chosen, NEW.free_calculator_slug) THEN
           RAISE EXCEPTION 'This page is not ready to publish'
@@ -269,9 +228,9 @@ REVOKE ALL ON FUNCTION lo_profiles_lock_owner_fields() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lo_profiles_lock_owner_fields() TO authenticated, service_role;
 
 -- Live pages that no longer meet the rules go private now. Owners publish again
--- once an admin has checked their states and they confirm company approval.
+-- once they add a company domain (and the New York confirmation, if they list New York).
 UPDATE lo_profiles AS p
   SET published = FALSE
   WHERE p.published IS TRUE
     AND p.billing_exempt IS NOT TRUE
-    AND NOT lo_profile_review_ready(p.licensed_states, p.nmls_verified_states, p.company_domain, p.ny_dfs_website_confirmed_at);
+    AND NOT lo_profile_review_ready(p.licensed_states, p.company_domain, p.ny_dfs_lo_confirmed_at);

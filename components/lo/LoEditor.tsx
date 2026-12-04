@@ -112,7 +112,6 @@ const PROFILE_CHECKS = [
   'states',
   'disclosures',
   'company_domain',
-  'states_verified',
   'new_york',
 ];
 
@@ -167,6 +166,8 @@ export function LoEditor({
   // A changed name in the form needs a new NMLS check, the same as the database rule.
   const nameUnchanged = form.full_name.trim().toLowerCase() === (profile.full_name ?? '').trim().toLowerCase();
   const tier = loPlanTier(profile);
+  // Unsaved checkbox counts in the preview; the server stamps the real time on save.
+  const newYorkConfirmedAt = form.ny_dfs_confirm === null ? profile.ny_dfs_lo_confirmed_at : form.ny_dfs_confirm ? (profile.ny_dfs_lo_confirmed_at ?? 'pending') : null;
   const fields = useMemo(
     () =>
       publishFieldsFromEditor(form, {
@@ -177,12 +178,10 @@ export function LoEditor({
         subscription_status: profile.subscription_status,
         company_attested_at: attestationMet ? (profile.company_attested_at ?? 'pending') : null,
         company_attestation_text: attestationMet ? COMPANY_APPROVAL_ATTESTATION : null,
-        nmls_verified_states: profile.nmls_verified_states,
-        ny_dfs_website_confirmed_at: profile.ny_dfs_website_confirmed_at,
+        ny_dfs_lo_confirmed_at: newYorkConfirmedAt,
       }),
     [
-      profile.nmls_verified_states,
-      profile.ny_dfs_website_confirmed_at,
+      newYorkConfirmedAt,
       form,
       nameUnchanged,
       profile.nmls_manually_verified,
@@ -691,8 +690,6 @@ export function LoEditor({
                 onKnownStates={setKnownStates}
                 onToggleState={toggleState}
                 onToggleTemporaryAuthority={(code) => setForm((current) => toggleTemporaryAuthority(current, code))}
-                verifiedStates={profile.nmls_verified_states}
-                newYorkApproved={Boolean(profile.ny_dfs_website_confirmed_at)}
                 newYorkConfirmed={form.ny_dfs_confirm ?? Boolean(profile.ny_dfs_lo_confirmed_at)}
                 onNewYorkConfirm={(value) => setField('ny_dfs_confirm', value)}
                 onClear={() => setForm((current) => withLicensedStates(current, []))}
@@ -1096,8 +1093,6 @@ function ProfileStep({
   onToggleTemporaryAuthority,
   onClear,
   onStateLicense,
-  verifiedStates,
-  newYorkApproved,
   newYorkConfirmed,
   onNewYorkConfirm,
 }: {
@@ -1117,8 +1112,6 @@ function ProfileStep({
   onToggleTemporaryAuthority: (code: string) => void;
   onClear: () => void;
   onStateLicense: (code: string, key: keyof StateLicenseInfo, value: string) => void;
-  verifiedStates: readonly string[];
-  newYorkApproved: boolean;
   newYorkConfirmed: boolean;
   onNewYorkConfirm: (value: boolean) => void;
 }) {
@@ -1202,8 +1195,6 @@ function ProfileStep({
         onKnownStates={onKnownStates}
         onToggleState={onToggleState}
         onToggleTemporaryAuthority={onToggleTemporaryAuthority}
-        verifiedStates={verifiedStates}
-        newYorkApproved={newYorkApproved}
         newYorkConfirmed={newYorkConfirmed}
         onNewYorkConfirm={onNewYorkConfirm}
         onClear={onClear}

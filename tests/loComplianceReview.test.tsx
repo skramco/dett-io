@@ -1,7 +1,7 @@
 /**
  * Acceptance checks from the December 2026 compliance review (Section C),
- * adapted to Mark's decisions: no monthly NMLS re-check, no paid agent mode,
- * and the Realtor block stays on flyers.
+ * adapted to Mark's decisions: no per-state or monthly NMLS checks (the LO
+ * attests), no paid agent mode, and the Realtor block stays on flyers.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,15 +10,15 @@ import { describe, expect, it } from 'vitest';
 import { ApplyNotice } from '../components/lo/ApplyNotice';
 import { LoComplianceFooter } from '../components/lo/LoComplianceFooter';
 import { LoEditor } from '../components/lo/LoEditor';
-import { planNewYorkReview, planStateVerification } from '../lib/admin/admin';
 import { COMPANY_APPROVAL_ATTESTATION, companyLicensingChanged } from '../lib/lo/attestation';
-import { NEW_YORK_BLOCKED_ERROR, saveLoDraft, type ClaimStore } from '../lib/lo/auth/claim';
+import { saveLoDraft, type ClaimStore } from '../lib/lo/auth/claim';
 import type { LoDraftProfile } from '../lib/lo/auth/slugClaim';
 import { FLYER_PAYMENT_FIGURES } from '../lib/lo/compliance';
 import { toPublicLoProfile } from '../lib/lo/display';
 import {
   AUTO_RENEWAL_AGREE_LABEL,
   BRANDING_ADDON_SUBLINE,
+  CREDIT_POLICY_SENTENCE,
   FLYER_PRICE_SENTENCE,
   autoRenewalTerms,
 } from '../lib/lo/editorPlan';
@@ -32,7 +32,7 @@ import {
   preapprovalLabelText,
   preapprovalNotice,
 } from '../lib/lo/preapprovalLabel';
-import { isLoProfilePublishable, newYorkBlocked, unverifiedStates, type LoCalculatorPick } from '../lib/lo/profile';
+import { isLoProfilePublishable, loProfilePublishChecklist, newYorkBlocked, type LoCalculatorPick } from '../lib/lo/profile';
 import { compactStateFooter, licensedInSentence } from '../lib/lo/stateFooter';
 
 const root = path.join(__dirname, '..');
@@ -75,10 +75,7 @@ function draft(overrides: Partial<LoDraftProfile> = {}): LoDraftProfile {
     nmls_check_result: null,
     nmls_checked_at: null,
     company_domain: 'example.com',
-    nmls_verified_states: ['TX'],
-    nmls_states_checked_at: null,
     ny_dfs_lo_confirmed_at: null,
-    ny_dfs_website_confirmed_at: null,
     ...overrides,
   };
 }
@@ -104,6 +101,10 @@ function memoryStore(owned: LoDraftProfile) {
       return picks;
     },
     async replacePicks() {},
+    async clearCompanyAttestation() {
+      profile = { ...profile, published: false, company_attested_at: null, company_attestation_text: null };
+      return profile;
+    },
   } as unknown as ClaimStore;
   return { store, saved: () => profile };
 }
@@ -186,50 +187,50 @@ describe('verification wording', () => {
   });
 });
 
-describe('state verification and publishing', () => {
-  it('keeps a page private until every selected state is checked on NMLS', () => {
-    const fields = {
-      ...draft({ licensed_states: ['TX', 'FL'], nmls_verified_states: ['TX'], published: true }),
-      company_attested_at: '2026-12-01T00:00:00.000Z',
-      company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
-      state_disclosures: {},
-    };
-    expect(unverifiedStates(fields)).toEqual(['FL']);
-    expect(isLoProfilePublishable(fields as never, picks)).toBe(false);
-  });
+describe('states and publishing', () => {
+  const attested = {
+    company_attested_at: '2026-12-01T00:00:00.000Z',
+    company_attestation_text: COMPANY_APPROVAL_ATTESTATION,
+  };
 
-  it('counts a state only when both admin boxes are ticked and it is selected', () => {
-    const plan = planStateVerification({
-      selected: ['TX', 'FL'],
-      checks: [
-        { code: 'TX', individual: true, company: true },
-        { code: 'FL', individual: true, company: false },
-        { code: 'CA', individual: true, company: true },
-      ],
-      at: '2026-12-04T00:00:00.000Z',
-    });
-    expect(plan.ok && plan.verified).toEqual(['TX']);
+  it('publishes every selected state once its details are filled, with no per-state admin check', () => {
+    const fields = { ...draft({ licensed_states: ['TX', 'FL'], published: true }), ...attested, state_disclosures: {} };
+    const ready = { ...fields, state_disclosures: { TX: 'x', FL: 'y' } };
+    expect(isLoProfilePublishable(ready as never, picks)).toBe(true);
+    expect(loProfilePublishChecklist(ready as never, picks).map((item) => item.id)).not.toContain('states_verified');
+    const view = publicProfile({ licensed_states: ['TX', 'FL'] });
+    expect(view?.licensedStates).toEqual(['TX', 'FL']);
   });
 
   it('removes Select all from the state picker', () => {
     const html = renderToStaticMarkup(<LoEditor initialProfile={draft()} initialPicks={picks} checkoutAvailable={false} checkoutNotice={null} />);
     expect(html).not.toContain('Select all');
+    expect(html).not.toContain('Waiting for Dett.io to check NMLS');
   });
 });
 
 describe('New York', () => {
-  it('blocks New York until Dett.io accepts the DFS website confirmation', async () => {
+  it('needs the LO to confirm the DFS website authorization before publishing with New York', async () => {
     const memory = memoryStore(draft());
-    const saved = await saveLoDraft('user-1', { licensed_states: ['TX', 'NY'] }, memory.store);
-    expect(saved.status).toBe(400);
-    expect(saved.body.ok ? '' : saved.body.error).toBe(NEW_YORK_BLOCKED_ERROR);
-    expect(newYorkBlocked({ licensed_states: ['NY'], ny_dfs_website_confirmed_at: null })).toBe(true);
-    expect(newYorkBlocked({ licensed_states: ['NY'], ny_dfs_website_confirmed_at: '2026-12-04T00:00:00.000Z' })).toBe(false);
-    expect(planNewYorkReview({ action: 'approve', loConfirmedAt: null, verifiedStates: [], at: 'now' }).ok).toBe(false);
-    const revoked = planNewYorkReview({ action: 'revoke', loConfirmedAt: 'then', verifiedStates: ['NY', 'TX'], at: 'now' });
-    expect(revoked.ok && revoked.patch.nmls_verified_states).toEqual(['TX']);
+    const saved = await saveLoDraft('user-1', { licensed_states: ['TX', 'NY'], state_license_info: { TX: { license_type: 'mortgage_company' }, NY: { license_type: 'broker' } } }, memory.store);
+    expect(saved.status).toBe(200);
+    expect(newYorkBlocked({ licensed_states: ['NY'], ny_dfs_lo_confirmed_at: null })).toBe(true);
+    const ny = { ...memory.saved(), published: true, ...attested() };
+    expect(isLoProfilePublishable(ny as never, picks)).toBe(false);
+    const confirmed = await saveLoDraft('user-1', { ny_dfs_confirm: true }, memory.store);
+    expect(confirmed.status).toBe(200);
+    expect(memory.saved().ny_dfs_lo_confirmed_at).toMatch(/^\d{4}-/);
+    expect(newYorkBlocked({ licensed_states: ['NY'], ny_dfs_lo_confirmed_at: memory.saved().ny_dfs_lo_confirmed_at })).toBe(false);
+    const html = renderToStaticMarkup(
+      <LoEditor initialProfile={draft({ licensed_states: ['TX', 'NY'] })} initialPicks={picks} checkoutAvailable={false} checkoutNotice={null} />,
+    );
+    expect(html).toContain('data-new-york-block');
   });
 });
+
+function attested() {
+  return { company_attested_at: '2026-12-01T00:00:00.000Z', company_attestation_text: COMPANY_APPROVAL_ATTESTATION };
+}
 
 describe('attestation', () => {
   it('covers keeping details current and resets on every licensing field', () => {
@@ -253,7 +254,7 @@ describe('attestation', () => {
 
 describe('footer', () => {
   it('uses the Virginia NMLS format and links the company NMLS ID', () => {
-    const view = publicProfile({ licensed_states: ['VA'], nmls_verified_states: ['VA'], state_license_info: {} });
+    const view = publicProfile({ licensed_states: ['VA'], state_license_info: {} });
     const html = renderToStaticMarkup(<LoComplianceFooter profile={view!} />);
     expect(textOf(html)).toContain('NMLS ID # 0000002 (www.nmlsconsumeraccess.org)');
     expect(html).toContain('href="https://www.nmlsconsumeraccess.org/EntityDetails.aspx/COMPANY/0000002"');
@@ -269,9 +270,9 @@ describe('footer', () => {
     expect(licensedInSentence('Casey Demo', footer!.licensedIn)).toBe('Casey Demo is licensed in Texas.');
   });
 
-  it('shows only verified states on the public page', () => {
-    const view = publicProfile({ licensed_states: ['TX', 'FL'], nmls_verified_states: ['TX'] });
-    expect(view?.licensedStates ?? []).not.toContain('FL');
+  it('needs only the NMLS ID in New Hampshire', () => {
+    const footer = compactStateFooter({ ...draft(), state_license_info: {} }, ['NH']);
+    expect(footer?.licensedIn).toEqual(['New Hampshire']);
   });
 });
 
@@ -279,6 +280,7 @@ describe('pricing and checkout', () => {
   it('states flyer pricing, the branding line, and auto-renewal terms', () => {
     expect(FLYER_PRICE_SENTENCE).toContain('packs of 10 for $20');
     expect(BRANDING_ADDON_SUBLINE).toContain('Dett.io is not a lender.');
+    expect(CREDIT_POLICY_SENTENCE).toBe('Credits do not expire. Unused credits are refunded when you delete your account.');
     expect(autoRenewalTerms('monthly', 25)).toContain('$25/mo until you cancel');
     expect(autoRenewalTerms('annual', 54)).toContain('every year at $54');
   });

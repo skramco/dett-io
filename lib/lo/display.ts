@@ -76,11 +76,6 @@ export interface LoProfileHeaderSource {
   equal_housing_variant: EqualHousingVariant;
   /** Company website domain, for the apply link note. */
   company_domain?: string | null;
-  /**
-   * States an admin checked on NMLS Consumer Access. Public pages show only
-   * these. Undefined (older rows, tests) means not tracked: every selected state shows.
-   */
-  nmls_verified_states?: readonly string[] | null;
 }
 
 export interface ApplyButton {
@@ -219,13 +214,9 @@ export function stateDisclosureLines(
   return lines;
 }
 
-/** States to show: on a public page, only those an admin verified on NMLS. */
-export function displayStates(profile: LoProfileHeaderSource, publicPage: boolean): string[] {
-  const states = (profile.licensed_states ?? []).filter((code) => STATE_CODE.test(code));
-  // Seeded sample pages are fictional; they have no NMLS record to check.
-  if (!publicPage || profile.nmls_verified_states === undefined || profile.billing_exempt === true) return states;
-  const verified = new Set(profile.nmls_verified_states ?? []);
-  return states.filter((code) => verified.has(code));
+/** States to show. Every selected state shows; the LO attests they are correct. */
+export function displayStates(profile: LoProfileHeaderSource): string[] {
+  return (profile.licensed_states ?? []).filter((code) => STATE_CODE.test(code));
 }
 
 function complianceFields(
@@ -343,7 +334,7 @@ export function toOwnerPreviewProfile(profile: LoProfileHeaderSource, allowedApp
   const companyLegalName = filled(profile.company_legal_name) ? profile.company_legal_name.trim() : '';
   const companyNmlsId = filled(profile.company_nmls_id) ? profile.company_nmls_id.trim() : null;
   const phone = filled(profile.phone) ? profile.phone.trim() : null;
-  const states = displayStates(profile, false);
+  const states = displayStates(profile);
 
   return {
     fullName,
@@ -394,8 +385,8 @@ export function toPublicLoProfile(profile: LoProfileHeaderSource, allowedApplyHo
     nmlsUrl: nmlsConsumerAccessUrl(nmlsId),
     companyNmlsId,
     companyNmlsUrl: companyNmlsId ? nmlsCompanyConsumerAccessUrl(companyNmlsId) : null,
-    ...stateFields(profile, displayStates(profile, true)),
-    ...complianceFields(profile, displayStates(profile, true), allowedApplyHosts),
+    ...stateFields(profile, displayStates(profile)),
+    ...complianceFields(profile, displayStates(profile), allowedApplyHosts),
     address,
     equalHousingVariant: profile.equal_housing_variant === 'lender' ? 'lender' : 'opportunity',
     phone,

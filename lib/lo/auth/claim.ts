@@ -88,13 +88,9 @@ export function draftToPublishFields(profile: LoDraftProfile): LoProfilePublishF
     company_attested_at: profile.company_attested_at,
     company_attestation_text: profile.company_attestation_text,
     company_domain: profile.company_domain,
-    nmls_verified_states: profile.nmls_verified_states,
-    ny_dfs_website_confirmed_at: profile.ny_dfs_website_confirmed_at,
+    ny_dfs_lo_confirmed_at: profile.ny_dfs_lo_confirmed_at,
   };
 }
-
-/** New York can be selected only after an admin accepts the DFS website confirmation (3 NYCRR 38.2). */
-export const NEW_YORK_BLOCKED_ERROR = 'Not available yet: New York requires DFS approval of this website.';
 
 export interface LoSessionIdentity {
   id: string;
@@ -171,10 +167,6 @@ export async function saveLoDraft(userId: string, body: unknown, store: ClaimSto
   const owned = await store.ownedProfile(userId);
   if (!owned) {
     return { status: 404 as const, body: { ok: false as const, error: 'Claim a page before saving a draft.' } };
-  }
-  const addsNewYork = parsed.patch.licensed_states?.includes('NY') && !owned.licensed_states.includes('NY');
-  if (addsNewYork && !owned.ny_dfs_website_confirmed_at) {
-    return { status: 400 as const, body: { ok: false as const, error: NEW_YORK_BLOCKED_ERROR } };
   }
   let profile = await store.updateProfile(owned.id, userId, withGeneratedDisclosures(owned, parsed.patch));
   if (!profile) {
