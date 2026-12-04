@@ -927,3 +927,31 @@ describe('plan page on the free plan', () => {
     expect(html).toContain('&quot;Powered by Dett.io&quot; footer link (remove for $20/mo)');
   });
 });
+
+describe('editing a live page', () => {
+  function render(published: boolean) {
+    return renderToStaticMarkup(
+      <LoEditor
+        initialProfile={draft({ published })}
+        initialPicks={[{ calculator_slug: 'affordability', sort_order: 0 }]}
+        checkoutAvailable={false}
+        checkoutNotice={null}
+        initialStep="preview"
+      />,
+    );
+  }
+
+  it('says saves go live and drops the not-found line once published', () => {
+    const html = render(true);
+    expect(html).toContain('Save changes');
+    expect(html).not.toContain('Save draft');
+    expect(html).not.toContain('Visitors see a not-found page until you publish');
+    expect(html).toContain('each save updates it right away');
+  });
+
+  it('keeps the draft wording before the first publish', () => {
+    const html = render(false);
+    expect(html).toContain('Save draft');
+    expect(html).toContain('Visitors see a not-found page until you publish');
+  });
+});
