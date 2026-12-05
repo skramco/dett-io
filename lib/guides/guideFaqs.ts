@@ -7,6 +7,10 @@ import {
   RATE_SENSITIVITY_GUIDE_SLUG,
   rateSensitivityGuideFaqs,
 } from '@/lib/guides/rateSensitivityGuideExample';
+import {
+  DTI_BEFORE_BUYING_GUIDE_SLUG,
+  dtiBeforeBuyingGuideFaqs,
+} from '@/lib/guides/dtiBeforeBuyingGuideExample';
 import { DEFAULT_RATES, RATES_AS_OF_LABEL, formatRate } from '@/lib/rates/defaultRates';
 
 export interface GuideFaq {
@@ -328,6 +332,7 @@ export const guideFaqs: Record<string, GuideFaq[]> = {
   [DOWN_PAYMENT_GUIDE_SLUG]: downPaymentGuideFaqs,
   [MORTGAGE_INTEREST_GUIDE_SLUG]: mortgageInterestGuideFaqs,
   [RATE_SENSITIVITY_GUIDE_SLUG]: rateSensitivityGuideFaqs,
+  [DTI_BEFORE_BUYING_GUIDE_SLUG]: dtiBeforeBuyingGuideFaqs,
   'true-monthly-mortgage-payment': [
     { question: 'What is included in a monthly mortgage payment?', answer: 'A full mortgage payment includes principal, interest, property taxes, homeowners insurance (PITI), plus potentially PMI, HOA fees, and supplemental costs. The true cost is typically 40-60% higher than principal and interest alone.' },
     { question: 'How much are property taxes on a house?', answer: 'Property taxes vary widely by location, typically 0.5% to 2.5% of home value per year. On a $350,000 home, expect $1,750-$8,750/year or $146-$729/month.' },

@@ -14,9 +14,11 @@ import { BalanceTransferVsPersonalLoan } from '@/lib/guides/BalanceTransferVsPer
 import { HowMuchShouldIPutDown } from '@/lib/guides/HowMuchShouldIPutDown';
 import { WhyMostOfMyMortgagePaymentIsInterest } from '@/lib/guides/WhyMostOfMyMortgagePaymentIsInterest';
 import { HowMuchDoesAHigherRateChange } from '@/lib/guides/HowMuchDoesAHigherRateChange';
+import { WhatDebtToIncomeRatioShouldIHave } from '@/lib/guides/WhatDebtToIncomeRatioShouldIHave';
 import { DOWN_PAYMENT_GUIDE_SLUG } from '@/lib/guides/downPaymentGuideExample';
 import { MORTGAGE_INTEREST_GUIDE_SLUG } from '@/lib/guides/mortgageInterestGuideExample';
 import { RATE_SENSITIVITY_GUIDE_SLUG } from '@/lib/guides/rateSensitivityGuideExample';
+import { DTI_BEFORE_BUYING_GUIDE_SLUG } from '@/lib/guides/dtiBeforeBuyingGuideExample';
 
 function Callout({ children }: { children: React.ReactNode }) {
   return (
@@ -193,4 +195,5 @@ export const guideContent: Record<string, React.FC> = {
   [DOWN_PAYMENT_GUIDE_SLUG]: HowMuchShouldIPutDown,
   [MORTGAGE_INTEREST_GUIDE_SLUG]: WhyMostOfMyMortgagePaymentIsInterest,
   [RATE_SENSITIVITY_GUIDE_SLUG]: HowMuchDoesAHigherRateChange,
+  [DTI_BEFORE_BUYING_GUIDE_SLUG]: WhatDebtToIncomeRatioShouldIHave,
 };
