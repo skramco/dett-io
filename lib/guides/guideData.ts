@@ -6,6 +6,14 @@ import {
   DOWN_PAYMENT_GUIDE_SLUG,
   DOWN_PAYMENT_GUIDE_TITLE,
 } from '@/lib/guides/downPaymentGuideExample';
+import {
+  RATE_SENSITIVITY_EXAMPLE_DTI_HREF,
+  RATE_SENSITIVITY_EXAMPLE_HREF,
+  RATE_SENSITIVITY_GUIDE_DESCRIPTION,
+  RATE_SENSITIVITY_GUIDE_REVIEWED_ISO,
+  RATE_SENSITIVITY_GUIDE_SLUG,
+  RATE_SENSITIVITY_GUIDE_TITLE,
+} from '@/lib/guides/rateSensitivityGuideExample';
 
 export interface Guide {
   slug: string;
@@ -201,6 +209,25 @@ export const guides: Guide[] = [
       {
         name: 'DTI check (10% example)',
         href: DOWN_PAYMENT_EXAMPLE_DTI_HREF,
+      },
+    ],
+  },
+  {
+    slug: RATE_SENSITIVITY_GUIDE_SLUG,
+    title: RATE_SENSITIVITY_GUIDE_TITLE,
+    description: RATE_SENSITIVITY_GUIDE_DESCRIPTION,
+    category: 'decision',
+    readTime: '8 min',
+    datePublished: RATE_SENSITIVITY_GUIDE_REVIEWED_ISO,
+    dateModified: RATE_SENSITIVITY_GUIDE_REVIEWED_ISO,
+    calculators: [
+      {
+        name: 'Rate Sensitivity (labeled example)',
+        href: RATE_SENSITIVITY_EXAMPLE_HREF,
+      },
+      {
+        name: 'DTI check (example default rate)',
+        href: RATE_SENSITIVITY_EXAMPLE_DTI_HREF,
       },
     ],
   },
