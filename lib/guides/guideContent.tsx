@@ -12,7 +12,9 @@ import { CarStudentLoansHouseAffordability } from '@/lib/guides/CarStudentLoansH
 import { DebtAvalancheVsSnowball } from '@/lib/guides/DebtAvalancheVsSnowball';
 import { BalanceTransferVsPersonalLoan } from '@/lib/guides/BalanceTransferVsPersonalLoan';
 import { HowMuchShouldIPutDown } from '@/lib/guides/HowMuchShouldIPutDown';
+import { WhyMostOfMyMortgagePaymentIsInterest } from '@/lib/guides/WhyMostOfMyMortgagePaymentIsInterest';
 import { DOWN_PAYMENT_GUIDE_SLUG } from '@/lib/guides/downPaymentGuideExample';
+import { MORTGAGE_INTEREST_GUIDE_SLUG } from '@/lib/guides/mortgageInterestGuideExample';
 
 function Callout({ children }: { children: React.ReactNode }) {
   return (
@@ -187,4 +189,5 @@ export const guideContent: Record<string, React.FC> = {
   'debt-avalanche-vs-snowball': DebtAvalancheVsSnowball,
   'balance-transfer-vs-personal-loan': BalanceTransferVsPersonalLoan,
   [DOWN_PAYMENT_GUIDE_SLUG]: HowMuchShouldIPutDown,
+  [MORTGAGE_INTEREST_GUIDE_SLUG]: WhyMostOfMyMortgagePaymentIsInterest,
 };

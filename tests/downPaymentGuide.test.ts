@@ -88,7 +88,7 @@ describe('how much should I put down guide', () => {
     expect(guide?.dateModified).toBe('2026-11-30');
     expect(guide?.calculators[0]?.href).toBe(DOWN_PAYMENT_EXAMPLE_HREF);
     expect(guideFaqs[DOWN_PAYMENT_GUIDE_SLUG]?.length).toBeGreaterThanOrEqual(5);
-    expect(staticPageLastUpdated['/guides']).toBe('2026-11-30');
+    expect(staticPageLastUpdated['/guides']).toBe('2026-12-05');
     expect(DOWN_PAYMENT_GUIDE_REVIEWED_LABEL).toBe('November 30, 2026');
 
     const formatted = new Intl.DateTimeFormat('en-US', {
