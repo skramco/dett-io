@@ -22,6 +22,14 @@ import {
   RATE_SENSITIVITY_GUIDE_SLUG,
   RATE_SENSITIVITY_GUIDE_TITLE,
 } from '@/lib/guides/rateSensitivityGuideExample';
+import {
+  DTI_BEFORE_BUYING_GUIDE_DESCRIPTION,
+  DTI_BEFORE_BUYING_GUIDE_REVIEWED_ISO,
+  DTI_BEFORE_BUYING_GUIDE_SLUG,
+  DTI_BEFORE_BUYING_GUIDE_TITLE,
+  DTI_CAR_PAID_OFF_HREF,
+  DTI_TARGET_HREF,
+} from '@/lib/guides/dtiBeforeBuyingGuideExample';
 
 export interface Guide {
   slug: string;
@@ -320,6 +328,25 @@ export const guides: Guide[] = [
       {
         name: 'DTI check (example household)',
         href: EXAMPLE_DTI_HREF,
+      },
+    ],
+  },
+  {
+    slug: DTI_BEFORE_BUYING_GUIDE_SLUG,
+    title: DTI_BEFORE_BUYING_GUIDE_TITLE,
+    description: DTI_BEFORE_BUYING_GUIDE_DESCRIPTION,
+    category: 'decision',
+    readTime: '8 min',
+    datePublished: DTI_BEFORE_BUYING_GUIDE_REVIEWED_ISO,
+    dateModified: DTI_BEFORE_BUYING_GUIDE_REVIEWED_ISO,
+    calculators: [
+      {
+        name: 'DTI calculator (labeled example)',
+        href: DTI_TARGET_HREF,
+      },
+      {
+        name: 'DTI calculator (car payment removed)',
+        href: DTI_CAR_PAID_OFF_HREF,
       },
     ],
   },
