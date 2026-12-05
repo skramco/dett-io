@@ -35,7 +35,7 @@ export const calculatorLastUpdated: Record<string, string> = {
 export const staticPageLastUpdated: Record<string, string> = {
   '/': '2026-11-30', // homepage hero uses the mortgage-cost default rate
   '/calculators': '2026-11-30', // calculator index reflects calculator content
-  '/guides': '2026-12-05', // guides index includes the higher-rate payment guide
+  '/guides': '2026-12-05', // interest-early and higher-rate guides added
   '/learn': '2026-02-16',
   '/compare': '2026-11-19',
   '/privacy': '2026-10-18',

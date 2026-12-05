@@ -1,5 +1,9 @@
 import { DOWN_PAYMENT_GUIDE_SLUG, downPaymentGuideFaqs } from '@/lib/guides/downPaymentGuideExample';
 import {
+  MORTGAGE_INTEREST_GUIDE_SLUG,
+  mortgageInterestGuideFaqs,
+} from '@/lib/guides/mortgageInterestGuideExample';
+import {
   RATE_SENSITIVITY_GUIDE_SLUG,
   rateSensitivityGuideFaqs,
 } from '@/lib/guides/rateSensitivityGuideExample';
@@ -322,6 +326,7 @@ export const guideFaqs: Record<string, GuideFaq[]> = {
     },
   ],
   [DOWN_PAYMENT_GUIDE_SLUG]: downPaymentGuideFaqs,
+  [MORTGAGE_INTEREST_GUIDE_SLUG]: mortgageInterestGuideFaqs,
   [RATE_SENSITIVITY_GUIDE_SLUG]: rateSensitivityGuideFaqs,
   'true-monthly-mortgage-payment': [
     { question: 'What is included in a monthly mortgage payment?', answer: 'A full mortgage payment includes principal, interest, property taxes, homeowners insurance (PITI), plus potentially PMI, HOA fees, and supplemental costs. The true cost is typically 40-60% higher than principal and interest alone.' },

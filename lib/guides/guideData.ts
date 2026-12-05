@@ -7,6 +7,14 @@ import {
   DOWN_PAYMENT_GUIDE_TITLE,
 } from '@/lib/guides/downPaymentGuideExample';
 import {
+  EXAMPLE_AMORTIZATION_HREF,
+  EXAMPLE_DTI_HREF,
+  MORTGAGE_INTEREST_GUIDE_DESCRIPTION,
+  MORTGAGE_INTEREST_GUIDE_REVIEWED_ISO,
+  MORTGAGE_INTEREST_GUIDE_SLUG,
+  MORTGAGE_INTEREST_GUIDE_TITLE,
+} from '@/lib/guides/mortgageInterestGuideExample';
+import {
   RATE_SENSITIVITY_EXAMPLE_DTI_HREF,
   RATE_SENSITIVITY_EXAMPLE_HREF,
   RATE_SENSITIVITY_GUIDE_DESCRIPTION,
@@ -294,6 +302,25 @@ export const guides: Guide[] = [
       { name: 'True Monthly Mortgage Cost', href: '/calculators/mortgage-cost' },
       { name: 'PMI Calculator', href: '/calculators/pmi' },
       { name: 'Closing Cost Estimator', href: '/calculators/closing-costs' },
+    ],
+  },
+  {
+    slug: MORTGAGE_INTEREST_GUIDE_SLUG,
+    title: MORTGAGE_INTEREST_GUIDE_TITLE,
+    description: MORTGAGE_INTEREST_GUIDE_DESCRIPTION,
+    category: 'cost',
+    readTime: '9 min',
+    datePublished: MORTGAGE_INTEREST_GUIDE_REVIEWED_ISO,
+    dateModified: MORTGAGE_INTEREST_GUIDE_REVIEWED_ISO,
+    calculators: [
+      {
+        name: 'Amortization Schedule (labeled example)',
+        href: EXAMPLE_AMORTIZATION_HREF,
+      },
+      {
+        name: 'DTI check (example household)',
+        href: EXAMPLE_DTI_HREF,
+      },
     ],
   },
 ];
