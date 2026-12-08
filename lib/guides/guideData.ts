@@ -30,6 +30,14 @@ import {
   DTI_CAR_PAID_OFF_HREF,
   DTI_TARGET_HREF,
 } from '@/lib/guides/dtiBeforeBuyingGuideExample';
+import {
+  EXAMPLE_FIVE_YEAR_HREF,
+  EXAMPLE_TIMELINE_HREF,
+  TIMELINE_GUIDE_DESCRIPTION,
+  TIMELINE_GUIDE_REVIEWED_ISO,
+  TIMELINE_GUIDE_SLUG,
+  TIMELINE_GUIDE_TITLE,
+} from '@/lib/guides/timelineMoveGuideExample';
 
 export interface Guide {
   slug: string;
@@ -347,6 +355,25 @@ export const guides: Guide[] = [
       {
         name: 'DTI calculator (car payment removed)',
         href: DTI_CAR_PAID_OFF_HREF,
+      },
+    ],
+  },
+  {
+    slug: TIMELINE_GUIDE_SLUG,
+    title: TIMELINE_GUIDE_TITLE,
+    description: TIMELINE_GUIDE_DESCRIPTION,
+    category: 'decision',
+    readTime: '9 min',
+    datePublished: TIMELINE_GUIDE_REVIEWED_ISO,
+    dateModified: TIMELINE_GUIDE_REVIEWED_ISO,
+    calculators: [
+      {
+        name: 'Which Loan Fits My Timeline? (seven-year example)',
+        href: EXAMPLE_TIMELINE_HREF,
+      },
+      {
+        name: 'Which Loan Fits My Timeline? (five-year example)',
+        href: EXAMPLE_FIVE_YEAR_HREF,
       },
     ],
   },
