@@ -84,6 +84,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'yearly',
       priority: 0.3,
     },
+    {
+      url: `${BASE_URL}/affiliate-disclosure`,
+      lastModified: new Date(staticPageLastUpdated['/affiliate-disclosure']),
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
   ];
 
   const calculatorPages: MetadataRoute.Sitemap = Object.entries(calculatorLastUpdated).map(
