@@ -16,11 +16,13 @@ import { WhyMostOfMyMortgagePaymentIsInterest } from '@/lib/guides/WhyMostOfMyMo
 import { HowMuchDoesAHigherRateChange } from '@/lib/guides/HowMuchDoesAHigherRateChange';
 import { WhatDebtToIncomeRatioShouldIHave } from '@/lib/guides/WhatDebtToIncomeRatioShouldIHave';
 import { MortgageIfMovingInFiveToSevenYears } from '@/lib/guides/MortgageIfMovingInFiveToSevenYears';
+import { RecastRefinanceOrPrepayLumpSum } from '@/lib/guides/RecastRefinanceOrPrepayLumpSum';
 import { DOWN_PAYMENT_GUIDE_SLUG } from '@/lib/guides/downPaymentGuideExample';
 import { MORTGAGE_INTEREST_GUIDE_SLUG } from '@/lib/guides/mortgageInterestGuideExample';
 import { RATE_SENSITIVITY_GUIDE_SLUG } from '@/lib/guides/rateSensitivityGuideExample';
 import { DTI_BEFORE_BUYING_GUIDE_SLUG } from '@/lib/guides/dtiBeforeBuyingGuideExample';
 import { TIMELINE_GUIDE_SLUG } from '@/lib/guides/timelineMoveGuideExample';
+import { RECAST_GUIDE_SLUG } from '@/lib/guides/recastLumpSumGuideExample';
 
 function Callout({ children }: { children: React.ReactNode }) {
   return (
@@ -199,4 +201,5 @@ export const guideContent: Record<string, React.FC> = {
   [RATE_SENSITIVITY_GUIDE_SLUG]: HowMuchDoesAHigherRateChange,
   [DTI_BEFORE_BUYING_GUIDE_SLUG]: WhatDebtToIncomeRatioShouldIHave,
   [TIMELINE_GUIDE_SLUG]: MortgageIfMovingInFiveToSevenYears,
+  [RECAST_GUIDE_SLUG]: RecastRefinanceOrPrepayLumpSum,
 };

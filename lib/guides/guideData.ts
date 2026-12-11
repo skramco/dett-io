@@ -38,6 +38,15 @@ import {
   TIMELINE_GUIDE_SLUG,
   TIMELINE_GUIDE_TITLE,
 } from '@/lib/guides/timelineMoveGuideExample';
+import {
+  EXAMPLE_FULL_HREF,
+  EXAMPLE_RECAST_SAFE_HREF,
+  EXAMPLE_REFI_SAFE_HREF,
+  RECAST_GUIDE_DESCRIPTION,
+  RECAST_GUIDE_REVIEWED_ISO,
+  RECAST_GUIDE_SLUG,
+  RECAST_GUIDE_TITLE,
+} from '@/lib/guides/recastLumpSumGuideExample';
 
 export interface Guide {
   slug: string;
@@ -374,6 +383,29 @@ export const guides: Guide[] = [
       {
         name: 'Which Loan Fits My Timeline? (five-year example)',
         href: EXAMPLE_FIVE_YEAR_HREF,
+      },
+    ],
+  },
+  {
+    slug: RECAST_GUIDE_SLUG,
+    title: RECAST_GUIDE_TITLE,
+    description: RECAST_GUIDE_DESCRIPTION,
+    category: 'decision',
+    readTime: '9 min',
+    datePublished: RECAST_GUIDE_REVIEWED_ISO,
+    dateModified: RECAST_GUIDE_REVIEWED_ISO,
+    calculators: [
+      {
+        name: 'Recast vs Refinance (full lump sum)',
+        href: EXAMPLE_FULL_HREF,
+      },
+      {
+        name: 'Recast vs Refinance (reserve-safe recast)',
+        href: EXAMPLE_RECAST_SAFE_HREF,
+      },
+      {
+        name: 'Recast vs Refinance (reserve-safe refinance)',
+        href: EXAMPLE_REFI_SAFE_HREF,
       },
     ],
   },
