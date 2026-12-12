@@ -26,7 +26,7 @@ describe('ENG-604 copy', () => {
     const privacy = read('app/privacy/page.tsx');
     const about = read('app/about/page.tsx');
 
-    expect(privacy).toContain("const effectiveDate = 'November 30, 2026'");
+    expect(privacy).toContain("const effectiveDate = 'December 8, 2026'");
     expect(privacy).toContain('<h2>Calculator usage data</h2>');
     expect(privacy).toContain('Which calculator was used');
     expect(privacy).toContain('rounded or grouped into ranges');

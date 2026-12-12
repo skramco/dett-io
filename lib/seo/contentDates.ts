@@ -38,9 +38,10 @@ export const staticPageLastUpdated: Record<string, string> = {
   '/guides': '2026-12-05', // interest-early, higher-rate, and DTI-before-buying guides
   '/learn': '2026-02-16',
   '/compare': '2026-11-19',
-  '/privacy': '2026-10-18',
+  '/privacy': '2026-12-08', // paid-link disclosure
   '/terms': '2026-10-18',
-  '/about': '2026-10-18',
+  '/about': '2026-12-08', // independence bullet mentions paid links
+  '/affiliate-disclosure': '2026-12-08',
   '/scenario': '2026-10-18',
   '/embed': '2026-10-18',
   '/for-loan-officers': '2026-11-30',

@@ -37,7 +37,7 @@ export default async function Image() {
               <path d="M20 12h8c13.255 0 24 10.745 24 24S41.255 60 28 60h-8V12z" fill="#1d4ed8" />
               <path d="M24 20v24l20-12L24 20z" fill="white" />
             </svg>
-            <div style={{ fontSize: 64, fontWeight: 800, color: '#1e293b' }}>
+            <div style={{ display: 'flex', fontSize: 64, fontWeight: 800, color: '#1e293b' }}>
               dett<span style={{ color: '#2563eb' }}>.io</span>
             </div>
           </div>
@@ -61,7 +61,7 @@ export default async function Image() {
               lineHeight: 1.5,
             }}
           >
-            No ads. No lead capture. No signup. Just honest math.
+            No lead capture. No signup. Just honest math.
           </div>
         </div>
         <div

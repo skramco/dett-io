@@ -184,6 +184,11 @@ export function Footer() {
                 Terms
               </Typography>
             </Link>
+            <Link href="/affiliate-disclosure" style={{ textDecoration: 'none' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}>
+                Affiliate Disclosure
+              </Typography>
+            </Link>
           </Stack>
         </Box>
       </Container>

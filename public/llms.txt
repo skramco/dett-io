@@ -1,6 +1,6 @@
 # Dett.io
 
-> Free mortgage calculators and educational guides. No ads, no lead capture, no signup required.
+> Free mortgage calculators and educational guides. No lead capture, no signup required.
 
 Dett.io is a free mortgage education platform built by Knowe LLC. It provides 20 interactive calculators, side-by-side loan comparisons, salary-based affordability guides, and a mortgage glossary — all designed to help consumers make smarter mortgage decisions with transparent math.
 

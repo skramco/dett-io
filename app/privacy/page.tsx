@@ -10,7 +10,7 @@ import { Header } from '@/components/mui/Header';
 import { Footer } from '@/components/mui/Footer';
 
 export default function PrivacyPolicyPage() {
-  const effectiveDate = 'November 30, 2026';
+  const effectiveDate = 'December 8, 2026';
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -108,7 +108,7 @@ export default function PrivacyPolicyPage() {
               <li><strong>To Maintain Security:</strong> Detecting and preventing fraud, abuse, and unauthorized access.</li>
               <li><strong>To Comply with Legal Obligations:</strong> Responding to lawful requests from governmental authorities and complying with applicable laws and regulations.</li>
             </ul>
-            <p>We do not use your information for targeted advertising, lead generation, or sale to third parties. We do not sell, rent, or lease your personal information to any third party for any purpose.</p>
+            <p>We do not use your information for targeted advertising, lead generation, or sale to third parties. We do not sell, rent, or lease your personal information to any third party for any purpose. Some pages show links marked &apos;paid link&apos; to products from other companies. We do not send your calculator inputs or contact details to those companies.</p>
 
             <h2>4. How We Share Your Information</h2>
             <p>We may share your information only in the following limited circumstances:</p>
@@ -127,7 +127,7 @@ export default function PrivacyPolicyPage() {
               <li><strong>Functional Cookies:</strong> Enable enhanced functionality and personalization, such as remembering your calculator inputs during a session.</li>
             </ul>
             <p>You can control cookies through your browser settings. Most browsers allow you to refuse cookies or alert you when cookies are being sent. Please note that disabling cookies may affect the functionality of the Site.</p>
-            <p>We do not use advertising cookies or retargeting pixels. We do not serve ads on the Site.</p>
+            <p>We do not use advertising cookies or retargeting pixels, and we do not show banner or display ads. Some pages include labeled paid links to other companies. If you click one, you leave Dett.io, and the company you visit may set its own cookies under its own privacy policy. We do not receive your name, email, or application details from those companies.</p>
 
             <h2>6. Data Retention</h2>
             <p>We retain your information only for as long as necessary to fulfill the purposes described in this Privacy Policy:</p>
@@ -175,6 +175,7 @@ export default function PrivacyPolicyPage() {
 
             <h2>11. Third-Party Links</h2>
             <p>The Site may contain links to third-party websites or services that are not operated by us. We are not responsible for the privacy practices of such third parties. We encourage you to review the privacy policies of any third-party sites you visit. The inclusion of any link does not imply endorsement by Dett or Knowe LLC.</p>
+            <p>Some third-party links are paid links. If you click a link marked &apos;paid link&apos; and sign up or buy, Knowe LLC may earn a commission. See our <a href="/affiliate-disclosure" style={{ color: 'inherit' }}>Affiliate Disclosure</a>.</p>
 
             <h2>12. Changes to This Privacy Policy</h2>
             <p>We may update this Privacy Policy from time to time to reflect changes in our practices, technology, legal requirements, or other factors. When we make material changes, we will update the &quot;Effective Date&quot; at the top of this page and, where required by law, provide you with additional notice (such as a prominent notice on the Site). Your continued use of the Site after any changes constitutes your acceptance of the updated Privacy Policy.</p>
