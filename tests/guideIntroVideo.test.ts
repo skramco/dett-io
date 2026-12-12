@@ -61,7 +61,7 @@ describe('guide intro video', () => {
     });
   });
 
-  it('attaches intro videos to the recast guide and batch 1, 2, and 3 guides only', () => {
+  it('attaches a valid intro video to every published guide', () => {
     const guide = guides.find((item) => item.slug === RECAST_GUIDE_SLUG);
     expect(guide?.video).toEqual({
       muxPlaybackId: PLAYBACK_ID,
@@ -185,7 +185,64 @@ describe('guide intro video', () => {
       },
     } as const;
 
-    for (const [slug, video] of Object.entries({ ...batch1Videos, ...batch2Videos, ...batch3Videos })) {
+    const batch4And5Videos = {
+      'true-monthly-mortgage-payment': {
+        muxPlaybackId: 'KW2qmaSsQglu5MlVTQ9ki02NrrJ3fP02d1EE6Vyx5ul6g',
+        title: 'Understanding Your True Monthly Mortgage Payment',
+        description:
+          "Your true monthly mortgage payment is 25-40% higher than the principal and interest your lender quotes. Property taxes, insurance, PMI, and HOA fees add $500-$1,500/month. Here's the full breakdown.",
+        durationSeconds: 27,
+        uploadDate: '2026-12-11',
+      },
+      'how-much-should-i-put-down-on-a-house': {
+        muxPlaybackId: 'JEWAjKWAatAyjfx8DsdKrHldHe5Uf1vCKHyRrFDE9z00',
+        title: 'How Much Should I Put Down on a House?',
+        description:
+          'Compare 3%, 5%, 10%, and 20% down on one labeled example. It weighs cash left in reserve against the higher payment and PMI, then checks that payment against example income and monthly debts.',
+        durationSeconds: 27,
+        uploadDate: '2026-12-11',
+      },
+      'what-debt-to-income-ratio-should-i-have-before-buying-a-house': {
+        muxPlaybackId: '8hOe1OnZxnGlSg7veuKrC4az3dEC5PdqnpBVd3002cjk',
+        title: 'What Debt-to-Income Ratio Should I Have Before Buying a House?',
+        description:
+          'One labeled example household walks a target house payment through front-end and back-end debt-to-income, then shows how paying off the car payment or lowering the card minimum changes the ratios.',
+        durationSeconds: 29,
+        uploadDate: '2026-12-11',
+      },
+      'why-is-most-of-my-mortgage-payment-going-to-interest': {
+        muxPlaybackId: 'mNCW34ipZCVljBp9CFvFvJN8cbAqFxFWMHkUPxV4m6E',
+        title: 'Why Is Most of My Mortgage Payment Going to Interest?',
+        description:
+          'On one labeled loan, see why early payments are mostly interest, when principal passes interest, and whether that payment fits example income and monthly debts.',
+        durationSeconds: 28,
+        uploadDate: '2026-12-11',
+      },
+      'how-much-does-a-higher-rate-change-my-mortgage-payment': {
+        muxPlaybackId: 'w93VbXuXYS39VOs52yeTgJ3zJGAOOi3pJ2atiKTxlWE',
+        title: 'How Much Does a Higher Rate Change My Mortgage Payment?',
+        description:
+          'See how a 0.5% or 1% higher rate changes the monthly payment on one labeled example, then check each payment against example income and monthly debts.',
+        durationSeconds: 27,
+        uploadDate: '2026-12-11',
+      },
+      'mortgage-if-moving-in-five-to-seven-years': {
+        muxPlaybackId: '3dYCdJhnIjP1UjBKSRNsbFOC00Ihtkx1QqTnkYzfoXwQ',
+        title:
+          'If I Plan to Move in Five to Seven Years, How Do a 30-Year Fixed, a 15-Year Fixed, an ARM, and Points Compare?',
+        description:
+          'One labeled household compares a 30-year fixed, the same loan with discount points, a 5/6 ARM, and a 15-year fixed over a seven-year stay, including upfront points and the balance left at sale, then checks each payment against income and other monthly debts.',
+        durationSeconds: 27,
+        uploadDate: '2026-12-11',
+      },
+    } as const;
+
+    for (const [slug, video] of Object.entries({
+      ...batch1Videos,
+      ...batch2Videos,
+      ...batch3Videos,
+      ...batch4And5Videos,
+    })) {
       expect(guides.find((item) => item.slug === slug)?.video).toEqual(video);
     }
 
@@ -194,10 +251,25 @@ describe('guide intro video', () => {
       ...Object.keys(batch1Videos),
       ...Object.keys(batch2Videos),
       ...Object.keys(batch3Videos),
+      ...Object.keys(batch4And5Videos),
     ]);
-    const others = guides.filter((item) => !withVideo.has(item.slug));
-    expect(others.length).toBeGreaterThan(0);
-    expect(others.every((item) => item.video === undefined)).toBe(true);
+    expect(guides).toHaveLength(19);
+    expect(withVideo.size).toBe(19);
+    expect(guides.every((item) => withVideo.has(item.slug))).toBe(true);
+    expect(
+      guides.every((item) => {
+        const video = item.video;
+        return (
+          video !== undefined &&
+          video.muxPlaybackId.length > 0 &&
+          video.title.length > 0 &&
+          video.description.length > 0 &&
+          Number.isFinite(video.durationSeconds) &&
+          video.durationSeconds > 0 &&
+          /^\d{4}-\d{2}-\d{2}$/.test(video.uploadDate)
+        );
+      }),
+    ).toBe(true);
   });
 
   it('embeds the player from GuideLayout and keeps the new copy free of dashes and outside links', () => {

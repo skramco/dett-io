@@ -314,6 +314,14 @@ export const guides: Guide[] = [
     readTime: '9 min',
     datePublished: DOWN_PAYMENT_GUIDE_REVIEWED_ISO,
     dateModified: DOWN_PAYMENT_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: 'JEWAjKWAatAyjfx8DsdKrHldHe5Uf1vCKHyRrFDE9z00',
+      title: 'How Much Should I Put Down on a House?',
+      description:
+        'Compare 3%, 5%, 10%, and 20% down on one labeled example. It weighs cash left in reserve against the higher payment and PMI, then checks that payment against example income and monthly debts.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Down Payment Strategy (labeled example)',
@@ -333,6 +341,14 @@ export const guides: Guide[] = [
     readTime: '8 min',
     datePublished: RATE_SENSITIVITY_GUIDE_REVIEWED_ISO,
     dateModified: RATE_SENSITIVITY_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: 'w93VbXuXYS39VOs52yeTgJ3zJGAOOi3pJ2atiKTxlWE',
+      title: 'How Much Does a Higher Rate Change My Mortgage Payment?',
+      description:
+        'See how a 0.5% or 1% higher rate changes the monthly payment on one labeled example, then check each payment against example income and monthly debts.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Rate Sensitivity (labeled example)',
@@ -427,6 +443,14 @@ export const guides: Guide[] = [
     description: 'Your true monthly mortgage payment is 25-40% higher than the principal and interest your lender quotes. Property taxes, insurance, PMI, and HOA fees add $500-$1,500/month. Here\'s the full breakdown.',
     category: 'cost',
     readTime: '7 min',
+    video: {
+      muxPlaybackId: 'KW2qmaSsQglu5MlVTQ9ki02NrrJ3fP02d1EE6Vyx5ul6g',
+      title: 'Understanding Your True Monthly Mortgage Payment',
+      description:
+        "Your true monthly mortgage payment is 25-40% higher than the principal and interest your lender quotes. Property taxes, insurance, PMI, and HOA fees add $500-$1,500/month. Here's the full breakdown.",
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       { name: 'True Monthly Mortgage Cost', href: '/calculators/mortgage-cost' },
       { name: 'PMI Calculator', href: '/calculators/pmi' },
@@ -441,6 +465,14 @@ export const guides: Guide[] = [
     readTime: '9 min',
     datePublished: MORTGAGE_INTEREST_GUIDE_REVIEWED_ISO,
     dateModified: MORTGAGE_INTEREST_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: 'mNCW34ipZCVljBp9CFvFvJN8cbAqFxFWMHkUPxV4m6E',
+      title: 'Why Is Most of My Mortgage Payment Going to Interest?',
+      description:
+        'On one labeled loan, see why early payments are mostly interest, when principal passes interest, and whether that payment fits example income and monthly debts.',
+      durationSeconds: 28,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Amortization Schedule (labeled example)',
@@ -460,6 +492,14 @@ export const guides: Guide[] = [
     readTime: '8 min',
     datePublished: DTI_BEFORE_BUYING_GUIDE_REVIEWED_ISO,
     dateModified: DTI_BEFORE_BUYING_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: '8hOe1OnZxnGlSg7veuKrC4az3dEC5PdqnpBVd3002cjk',
+      title: 'What Debt-to-Income Ratio Should I Have Before Buying a House?',
+      description:
+        'One labeled example household walks a target house payment through front-end and back-end debt-to-income, then shows how paying off the car payment or lowering the card minimum changes the ratios.',
+      durationSeconds: 29,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'DTI calculator (labeled example)',
@@ -479,6 +519,14 @@ export const guides: Guide[] = [
     readTime: '9 min',
     datePublished: TIMELINE_GUIDE_REVIEWED_ISO,
     dateModified: TIMELINE_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: '3dYCdJhnIjP1UjBKSRNsbFOC00Ihtkx1QqTnkYzfoXwQ',
+      title: 'If I Plan to Move in Five to Seven Years, How Do a 30-Year Fixed, a 15-Year Fixed, an ARM, and Points Compare?',
+      description:
+        'One labeled household compares a 30-year fixed, the same loan with discount points, a 5/6 ARM, and a 15-year fixed over a seven-year stay, including upfront points and the balance left at sale, then checks each payment against income and other monthly debts.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Which Loan Fits My Timeline? (seven-year example)',
