@@ -61,7 +61,7 @@ describe('guide intro video', () => {
     });
   });
 
-  it('attaches intro videos to the recast guide and batch 1 guides only', () => {
+  it('attaches intro videos to the recast guide, batch 1, and batch 2 guides only', () => {
     const guide = guides.find((item) => item.slug === RECAST_GUIDE_SLUG);
     expect(guide?.video).toEqual({
       muxPlaybackId: PLAYBACK_ID,
@@ -115,11 +115,50 @@ describe('guide intro video', () => {
       },
     } as const;
 
-    for (const [slug, video] of Object.entries(batch1Videos)) {
+    const batch2Videos = {
+      'car-student-loans-house-affordability': {
+        muxPlaybackId: 'k7wVWteNisMeofnwhAOYhrkDg4GWTHwG2HRJ1ThrStY',
+        title: 'How Car Payments and Student Loans Change How Much House You Can Afford',
+        description:
+          'Auto and student loan payments count in DTI and shrink affordability. Worked examples at $100K income with prefilled DTI and affordability calculators.',
+        durationSeconds: 24,
+        uploadDate: '2026-12-11',
+      },
+      'debt-avalanche-vs-snowball': {
+        muxPlaybackId: 'ay2YKS669O3IDseHE1oEAd3dbqoyU3Pc6grMi1D4T8w',
+        title: 'Debt Avalanche vs. Debt Snowball: Which Payoff Order Fits You?',
+        description:
+          'Avalanche targets highest APR first; snowball clears the smallest balances for momentum. Examples use the payoff calculator for disciplined extra payments.',
+        durationSeconds: 27,
+        uploadDate: '2026-12-11',
+      },
+      'balance-transfer-vs-personal-loan': {
+        muxPlaybackId: 'aRMRStB00wDqWQ9zMmWiUDPuZ003l1nSuMWr01N8ygMxiM',
+        title: 'Balance Transfer Card vs. Personal Loan for Credit Card Debt',
+        description:
+          '0% promos vs fixed installment payments: fees, deadlines, and whether the monthly payment fits your budget. DTI examples before and after consolidation.',
+        durationSeconds: 27,
+        uploadDate: '2026-12-11',
+      },
+      'rent-vs-buy-guide': {
+        muxPlaybackId: 'rlpTURMBc02dYm4aIlVeJbnVGkECfrRbv9rOyN200WMYc',
+        title: 'Rent vs Buy: The Complete Guide',
+        description:
+          'Worked rent vs buy example with a pre-filled calculator, crossover year, and links to the comparison page. Full ownership cost vs renting plus invested down payment, not just mortgage payment vs rent.',
+        durationSeconds: 27,
+        uploadDate: '2026-12-11',
+      },
+    } as const;
+
+    for (const [slug, video] of Object.entries({ ...batch1Videos, ...batch2Videos })) {
       expect(guides.find((item) => item.slug === slug)?.video).toEqual(video);
     }
 
-    const withVideo = new Set<string>([RECAST_GUIDE_SLUG, ...Object.keys(batch1Videos)]);
+    const withVideo = new Set<string>([
+      RECAST_GUIDE_SLUG,
+      ...Object.keys(batch1Videos),
+      ...Object.keys(batch2Videos),
+    ]);
     const others = guides.filter((item) => !withVideo.has(item.slug));
     expect(others.length).toBeGreaterThan(0);
     expect(others.every((item) => item.video === undefined)).toBe(true);

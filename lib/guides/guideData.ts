@@ -161,6 +161,14 @@ export const guides: Guide[] = [
       'Auto and student loan payments count in DTI and shrink affordability. Worked examples at $100K income with prefilled DTI and affordability calculators.',
     category: 'decision',
     readTime: '8 min',
+    video: {
+      muxPlaybackId: 'k7wVWteNisMeofnwhAOYhrkDg4GWTHwG2HRJ1ThrStY',
+      title: 'How Car Payments and Student Loans Change How Much House You Can Afford',
+      description:
+        'Auto and student loan payments count in DTI and shrink affordability. Worked examples at $100K income with prefilled DTI and affordability calculators.',
+      durationSeconds: 24,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Affordability (moderate other debts)',
@@ -179,6 +187,14 @@ export const guides: Guide[] = [
       'Avalanche targets highest APR first; snowball clears the smallest balances for momentum. Examples use the payoff calculator for disciplined extra payments.',
     category: 'decision',
     readTime: '7 min',
+    video: {
+      muxPlaybackId: 'ay2YKS669O3IDseHE1oEAd3dbqoyU3Pc6grMi1D4T8w',
+      title: 'Debt Avalanche vs. Debt Snowball: Which Payoff Order Fits You?',
+      description:
+        'Avalanche targets highest APR first; snowball clears the smallest balances for momentum. Examples use the payoff calculator for disciplined extra payments.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Pay Off Faster (high-rate example)',
@@ -197,6 +213,14 @@ export const guides: Guide[] = [
       '0% promos vs fixed installment payments: fees, deadlines, and whether the monthly payment fits your budget. DTI examples before and after consolidation.',
     category: 'decision',
     readTime: '8 min',
+    video: {
+      muxPlaybackId: 'aRMRStB00wDqWQ9zMmWiUDPuZ003l1nSuMWr01N8ygMxiM',
+      title: 'Balance Transfer Card vs. Personal Loan for Credit Card Debt',
+      description:
+        '0% promos vs fixed installment payments: fees, deadlines, and whether the monthly payment fits your budget. DTI examples before and after consolidation.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'DTI (revolving minimums)',
@@ -239,6 +263,14 @@ export const guides: Guide[] = [
       'Worked rent vs buy example with a pre-filled calculator, crossover year, and links to the comparison page. Full ownership cost vs renting plus invested down payment — not just mortgage payment vs rent.',
     category: 'decision',
     readTime: '10 min',
+    video: {
+      muxPlaybackId: 'rlpTURMBc02dYm4aIlVeJbnVGkECfrRbv9rOyN200WMYc',
+      title: 'Rent vs Buy: The Complete Guide',
+      description:
+        'Worked rent vs buy example with a pre-filled calculator, crossover year, and links to the comparison page. Full ownership cost vs renting plus invested down payment, not just mortgage payment vs rent.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Rent vs Buy (pre-filled)',
