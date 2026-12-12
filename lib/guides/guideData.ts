@@ -30,6 +30,23 @@ import {
   DTI_CAR_PAID_OFF_HREF,
   DTI_TARGET_HREF,
 } from '@/lib/guides/dtiBeforeBuyingGuideExample';
+import {
+  EXAMPLE_FIVE_YEAR_HREF,
+  EXAMPLE_TIMELINE_HREF,
+  TIMELINE_GUIDE_DESCRIPTION,
+  TIMELINE_GUIDE_REVIEWED_ISO,
+  TIMELINE_GUIDE_SLUG,
+  TIMELINE_GUIDE_TITLE,
+} from '@/lib/guides/timelineMoveGuideExample';
+import {
+  EXAMPLE_FULL_HREF,
+  EXAMPLE_RECAST_SAFE_HREF,
+  EXAMPLE_REFI_SAFE_HREF,
+  RECAST_GUIDE_DESCRIPTION,
+  RECAST_GUIDE_REVIEWED_ISO,
+  RECAST_GUIDE_SLUG,
+  RECAST_GUIDE_TITLE,
+} from '@/lib/guides/recastLumpSumGuideExample';
 
 export interface Guide {
   slug: string;
@@ -42,6 +59,14 @@ export interface Guide {
   datePublished?: string;
   /** ISO date for Article JSON-LD dateModified. Omit to match datePublished. */
   dateModified?: string;
+  /** Talking-head intro. When set, the guide layout embeds the player and VideoObject JSON-LD. */
+  video?: {
+    muxPlaybackId: string;
+    title: string;
+    description: string;
+    durationSeconds: number;
+    uploadDate: string; // YYYY-MM-DD
+  };
 }
 
 export const guides: Guide[] = [
@@ -52,6 +77,14 @@ export const guides: Guide[] = [
       "Salary-band estimates from $40K to $200K using Dett's affordability calculator math, illustrative 7.11% PMMS rate (week of Nov 12, 2026), and common DTI guidelines. Estimates only — not a loan offer.",
     category: 'salary',
     readTime: '10 min',
+    video: {
+      muxPlaybackId: '02m00LA2MnS4jsDeHudKv7AXhY6mCmGEntqEkuqQ7j7Ho',
+      title: 'How Much House Can I Afford on My Salary?',
+      description:
+        'Estimates from $40,000 to $200,000 a year using common debt-to-income guidelines, counting monthly debts, taxes and insurance, with the affordability calculator.',
+      durationSeconds: 26,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'How Much House Can I Afford?',
@@ -76,6 +109,14 @@ export const guides: Guide[] = [
       'Compare prepaying principal vs investing the same cash with identical monthly outflow. Worked examples use Dett\'s payoff calculator and a 6.75% illustrative mortgage rate — not investment advice.',
     category: 'decision',
     readTime: '8 min',
+    video: {
+      muxPlaybackId: 'DRE9xUSqtoxbQT6dNkGBOx5IOU02QWARXE9qnf9rq01fc',
+      title: 'Should I Pay Extra on My Mortgage or Invest the Money?',
+      description:
+        'Compares prepaying principal with investing the same monthly amount and lays out the tradeoffs, with the payoff calculator (not investment advice).',
+      durationSeconds: 28,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Pay Off Faster (prepay vs invest)',
@@ -94,6 +135,14 @@ export const guides: Guide[] = [
       'Weigh closing costs, payment shock, secured vs unsecured debt, and the risk of running cards back up. Example uses the cash-out refinance calculator — not a loan offer.',
     category: 'decision',
     readTime: '9 min',
+    video: {
+      muxPlaybackId: 'b6NLJ1Dr01qlDBtOVv2DH72nEQ7vl5BnHM26VAewJ0202o',
+      title: 'Is a Cash-Out Refinance Worth It to Pay Off Credit Card Debt?',
+      description:
+        'Weighs closing costs, the new monthly payment, moving card debt onto your home and the risk of running the cards back up, with the cash-out refinance calculator.',
+      durationSeconds: 29,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Cash-Out Refinance (card payoff example)',
@@ -112,6 +161,14 @@ export const guides: Guide[] = [
       'Auto and student loan payments count in DTI and shrink affordability. Worked examples at $100K income with prefilled DTI and affordability calculators.',
     category: 'decision',
     readTime: '8 min',
+    video: {
+      muxPlaybackId: 'k7wVWteNisMeofnwhAOYhrkDg4GWTHwG2HRJ1ThrStY',
+      title: 'How Car Payments and Student Loans Change How Much House You Can Afford',
+      description:
+        'Auto and student loan payments count in DTI and shrink affordability. Worked examples at $100K income with prefilled DTI and affordability calculators.',
+      durationSeconds: 24,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Affordability (moderate other debts)',
@@ -130,6 +187,14 @@ export const guides: Guide[] = [
       'Avalanche targets highest APR first; snowball clears the smallest balances for momentum. Examples use the payoff calculator for disciplined extra payments.',
     category: 'decision',
     readTime: '7 min',
+    video: {
+      muxPlaybackId: 'ay2YKS669O3IDseHE1oEAd3dbqoyU3Pc6grMi1D4T8w',
+      title: 'Debt Avalanche vs. Debt Snowball: Which Payoff Order Fits You?',
+      description:
+        'Avalanche targets highest APR first; snowball clears the smallest balances for momentum. Examples use the payoff calculator for disciplined extra payments.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Pay Off Faster (high-rate example)',
@@ -148,6 +213,14 @@ export const guides: Guide[] = [
       '0% promos vs fixed installment payments: fees, deadlines, and whether the monthly payment fits your budget. DTI examples before and after consolidation.',
     category: 'decision',
     readTime: '8 min',
+    video: {
+      muxPlaybackId: 'aRMRStB00wDqWQ9zMmWiUDPuZ003l1nSuMWr01N8ygMxiM',
+      title: 'Balance Transfer Card vs. Personal Loan for Credit Card Debt',
+      description:
+        '0% promos vs fixed installment payments: fees, deadlines, and whether the monthly payment fits your budget. DTI examples before and after consolidation.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'DTI (revolving minimums)',
@@ -166,6 +239,14 @@ export const guides: Guide[] = [
       'Refinance break-even is closing costs divided by monthly P&I savings — then compare how long you will keep the loan. Worked example: a 7.0% to 6.75% refi with $5,000 closing costs. CFPB sources; estimates only.',
     category: 'decision',
     readTime: '9 min',
+    video: {
+      muxPlaybackId: 'sPBYyKtjMMVUe5V00AblmZRm02AsItUo6th6zs02TSXHnY',
+      title: 'Should I Refinance My Mortgage?',
+      description:
+        "How to find a refinance break-even point (closing costs divided by monthly savings) and compare it to how long you'll keep the loan, with the refinance break-even calculator.",
+      durationSeconds: 30,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Refinance Break-Even (pre-filled)',
@@ -182,6 +263,14 @@ export const guides: Guide[] = [
       'Worked rent vs buy example with a pre-filled calculator, crossover year, and links to the comparison page. Full ownership cost vs renting plus invested down payment — not just mortgage payment vs rent.',
     category: 'decision',
     readTime: '10 min',
+    video: {
+      muxPlaybackId: 'rlpTURMBc02dYm4aIlVeJbnVGkECfrRbv9rOyN200WMYc',
+      title: 'Rent vs Buy: The Complete Guide',
+      description:
+        'Worked rent vs buy example with a pre-filled calculator, crossover year, and links to the comparison page. Full ownership cost vs renting plus invested down payment, not just mortgage payment vs rent.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Rent vs Buy (pre-filled)',
@@ -203,6 +292,14 @@ export const guides: Guide[] = [
     description: 'FHA loans require 3.5% down with a 580 credit score; conventional loans require 3-5% down with a 620+ score. FHA has lifetime mortgage insurance; conventional PMI drops at 80% LTV. Here\'s the full comparison.',
     category: 'decision',
     readTime: '8 min',
+    video: {
+      muxPlaybackId: 'Urlwi02nRKKMti9iwZ5AV57ipjMeOPqXzSjbD02d75Xss',
+      title: 'FHA vs Conventional: Which Loan Is Right for You?',
+      description:
+        "FHA loans require 3.5% down with a 580 credit score; conventional loans require 3-5% down with a 620+ score. FHA has lifetime mortgage insurance; conventional PMI drops at 80% LTV. Here's the full comparison.",
+      durationSeconds: 25,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       { name: 'FHA Loan Calculator', href: '/calculators/fha' },
       { name: 'PMI Calculator', href: '/calculators/pmi' },
@@ -217,6 +314,14 @@ export const guides: Guide[] = [
     readTime: '9 min',
     datePublished: DOWN_PAYMENT_GUIDE_REVIEWED_ISO,
     dateModified: DOWN_PAYMENT_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: 'JEWAjKWAatAyjfx8DsdKrHldHe5Uf1vCKHyRrFDE9z00',
+      title: 'How Much Should I Put Down on a House?',
+      description:
+        'Compare 3%, 5%, 10%, and 20% down on one labeled example. It weighs cash left in reserve against the higher payment and PMI, then checks that payment against example income and monthly debts.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Down Payment Strategy (labeled example)',
@@ -236,6 +341,14 @@ export const guides: Guide[] = [
     readTime: '8 min',
     datePublished: RATE_SENSITIVITY_GUIDE_REVIEWED_ISO,
     dateModified: RATE_SENSITIVITY_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: 'w93VbXuXYS39VOs52yeTgJ3zJGAOOi3pJ2atiKTxlWE',
+      title: 'How Much Does a Higher Rate Change My Mortgage Payment?',
+      description:
+        'See how a 0.5% or 1% higher rate changes the monthly payment on one labeled example, then check each payment against example income and monthly debts.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Rate Sensitivity (labeled example)',
@@ -255,6 +368,14 @@ export const guides: Guide[] = [
       'VA funding fee rates by loan purpose, down payment tier, and first vs subsequent use — plus who qualifies for a full waiver. Worked examples match Dett\'s VA calculator and VA.gov charts (effective April 7, 2023). Estimates only.',
     category: 'cost',
     readTime: '8 min',
+    video: {
+      muxPlaybackId: 'R3glkrT9grjyGjt00u2WxAL101s4Z71vIPk3M00MGjuXg4',
+      title: 'How Is the VA Funding Fee Calculated, and When Is It Waived?',
+      description:
+        "VA funding fee rates by loan purpose, down payment tier, and first vs subsequent use, plus who qualifies for a full waiver. Worked examples match Dett's VA calculator and VA.gov charts (effective April 7, 2023). Estimates only.",
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'VA Loan Calculator',
@@ -276,6 +397,14 @@ export const guides: Guide[] = [
     description: 'Closing costs are 2-5% of the purchase price and include lender fees, title insurance, appraisal, and prepaid taxes/insurance. On a $400K home, expect $8,000-$20,000. Here\'s every fee explained.',
     category: 'cost',
     readTime: '7 min',
+    video: {
+      muxPlaybackId: 'onxPyHTIt3IPeI2Y4k1D8NZSExjUoYBeLSJNhMxgDCw',
+      title: 'What Are Closing Costs? A Complete Breakdown',
+      description:
+        "Closing costs are 2-5% of the purchase price and include lender fees, title insurance, appraisal, and prepaid taxes/insurance. On a $400K home, expect $8,000-$20,000. Here's every fee explained.",
+      durationSeconds: 26,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       { name: 'Closing Cost Estimator', href: '/calculators/closing-costs' },
       { name: 'Down Payment Strategy', href: '/calculators/down-payment' },
@@ -288,6 +417,14 @@ export const guides: Guide[] = [
       'What PMI costs, when it ends at 78% and 80% LTV (CFPB / Homeowners Protection Act), how FHA MIP differs (HUD), and a pre-filled calculator example on a $400,000 home with 10% down.',
     category: 'cost',
     readTime: '9 min',
+    video: {
+      muxPlaybackId: 'qykgpgaBBeSD4HXdBOw3XXuv2ysMR1nY0100Y42MdVzMc',
+      title: 'How Much Is PMI and How to Avoid It',
+      description:
+        'What PMI costs, when it ends at 78% and 80% LTV (CFPB / Homeowners Protection Act), how FHA MIP differs (HUD), and a pre-filled calculator example on a $400,000 home with 10% down.',
+      durationSeconds: 26,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'PMI Calculator (pre-filled)',
@@ -306,6 +443,14 @@ export const guides: Guide[] = [
     description: 'Your true monthly mortgage payment is 25-40% higher than the principal and interest your lender quotes. Property taxes, insurance, PMI, and HOA fees add $500-$1,500/month. Here\'s the full breakdown.',
     category: 'cost',
     readTime: '7 min',
+    video: {
+      muxPlaybackId: 'KW2qmaSsQglu5MlVTQ9ki02NrrJ3fP02d1EE6Vyx5ul6g',
+      title: 'Understanding Your True Monthly Mortgage Payment',
+      description:
+        "Your true monthly mortgage payment is 25-40% higher than the principal and interest your lender quotes. Property taxes, insurance, PMI, and HOA fees add $500-$1,500/month. Here's the full breakdown.",
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       { name: 'True Monthly Mortgage Cost', href: '/calculators/mortgage-cost' },
       { name: 'PMI Calculator', href: '/calculators/pmi' },
@@ -320,6 +465,14 @@ export const guides: Guide[] = [
     readTime: '9 min',
     datePublished: MORTGAGE_INTEREST_GUIDE_REVIEWED_ISO,
     dateModified: MORTGAGE_INTEREST_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: 'mNCW34ipZCVljBp9CFvFvJN8cbAqFxFWMHkUPxV4m6E',
+      title: 'Why Is Most of My Mortgage Payment Going to Interest?',
+      description:
+        'On one labeled loan, see why early payments are mostly interest, when principal passes interest, and whether that payment fits example income and monthly debts.',
+      durationSeconds: 28,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Amortization Schedule (labeled example)',
@@ -339,6 +492,14 @@ export const guides: Guide[] = [
     readTime: '8 min',
     datePublished: DTI_BEFORE_BUYING_GUIDE_REVIEWED_ISO,
     dateModified: DTI_BEFORE_BUYING_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: '8hOe1OnZxnGlSg7veuKrC4az3dEC5PdqnpBVd3002cjk',
+      title: 'What Debt-to-Income Ratio Should I Have Before Buying a House?',
+      description:
+        'One labeled example household walks a target house payment through front-end and back-end debt-to-income, then shows how paying off the car payment or lowering the card minimum changes the ratios.',
+      durationSeconds: 29,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'DTI calculator (labeled example)',
@@ -347,6 +508,64 @@ export const guides: Guide[] = [
       {
         name: 'DTI calculator (car payment removed)',
         href: DTI_CAR_PAID_OFF_HREF,
+      },
+    ],
+  },
+  {
+    slug: TIMELINE_GUIDE_SLUG,
+    title: TIMELINE_GUIDE_TITLE,
+    description: TIMELINE_GUIDE_DESCRIPTION,
+    category: 'decision',
+    readTime: '9 min',
+    datePublished: TIMELINE_GUIDE_REVIEWED_ISO,
+    dateModified: TIMELINE_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: '3dYCdJhnIjP1UjBKSRNsbFOC00Ihtkx1QqTnkYzfoXwQ',
+      title: 'If I Plan to Move in Five to Seven Years, How Do a 30-Year Fixed, a 15-Year Fixed, an ARM, and Points Compare?',
+      description:
+        'One labeled household compares a 30-year fixed, the same loan with discount points, a 5/6 ARM, and a 15-year fixed over a seven-year stay, including upfront points and the balance left at sale, then checks each payment against income and other monthly debts.',
+      durationSeconds: 27,
+      uploadDate: '2026-12-11',
+    },
+    calculators: [
+      {
+        name: 'Which Loan Fits My Timeline? (seven-year example)',
+        href: EXAMPLE_TIMELINE_HREF,
+      },
+      {
+        name: 'Which Loan Fits My Timeline? (five-year example)',
+        href: EXAMPLE_FIVE_YEAR_HREF,
+      },
+    ],
+  },
+  {
+    slug: RECAST_GUIDE_SLUG,
+    title: RECAST_GUIDE_TITLE,
+    description: RECAST_GUIDE_DESCRIPTION,
+    category: 'decision',
+    readTime: '9 min',
+    datePublished: RECAST_GUIDE_REVIEWED_ISO,
+    dateModified: RECAST_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: 'TOVTLtyaFAJLNOyfP7X9YUTlPVNOVOBQcCeV5DODwZA',
+      title: 'Recast, Refinance, or Prepay a Lump Sum on Your Mortgage',
+      description:
+        'A 30-second overview comparing a mortgage recast, refinance, principal prepayment, and keeping cash in reserves for a lump sum.',
+      durationSeconds: 29,
+      uploadDate: '2026-12-11',
+    },
+    calculators: [
+      {
+        name: 'Recast vs Refinance (full lump sum)',
+        href: EXAMPLE_FULL_HREF,
+      },
+      {
+        name: 'Recast vs Refinance (reserve-safe recast)',
+        href: EXAMPLE_RECAST_SAFE_HREF,
+      },
+      {
+        name: 'Recast vs Refinance (reserve-safe refinance)',
+        href: EXAMPLE_REFI_SAFE_HREF,
       },
     ],
   },
