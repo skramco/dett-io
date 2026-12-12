@@ -1,3 +1,5 @@
+import { buildVideoObjectJsonLd, type GuideVideo } from '@/lib/guides/guideVideo';
+
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <script
@@ -172,6 +174,11 @@ export function DefinitionJsonLd({
       }}
     />
   );
+}
+
+// VideoObject schema for guide pages with a talking-head intro
+export function VideoObjectJsonLd({ video }: { video: GuideVideo }) {
+  return <JsonLd data={buildVideoObjectJsonLd(video)} />;
 }
 
 // FAQPage schema — for guides with Q&A style content
