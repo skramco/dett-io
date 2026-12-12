@@ -61,7 +61,7 @@ describe('guide intro video', () => {
     });
   });
 
-  it('attaches intro videos to the recast guide, batch 1, and batch 2 guides only', () => {
+  it('attaches intro videos to the recast guide and batch 1, 2, and 3 guides only', () => {
     const guide = guides.find((item) => item.slug === RECAST_GUIDE_SLUG);
     expect(guide?.video).toEqual({
       muxPlaybackId: PLAYBACK_ID,
@@ -150,7 +150,42 @@ describe('guide intro video', () => {
       },
     } as const;
 
-    for (const [slug, video] of Object.entries({ ...batch1Videos, ...batch2Videos })) {
+    const batch3Videos = {
+      'fha-vs-conventional': {
+        muxPlaybackId: 'Urlwi02nRKKMti9iwZ5AV57ipjMeOPqXzSjbD02d75Xss',
+        title: 'FHA vs Conventional: Which Loan Is Right for You?',
+        description:
+          "FHA loans require 3.5% down with a 580 credit score; conventional loans require 3-5% down with a 620+ score. FHA has lifetime mortgage insurance; conventional PMI drops at 80% LTV. Here's the full comparison.",
+        durationSeconds: 25,
+        uploadDate: '2026-12-11',
+      },
+      'va-funding-fee-and-waiver': {
+        muxPlaybackId: 'R3glkrT9grjyGjt00u2WxAL101s4Z71vIPk3M00MGjuXg4',
+        title: 'How Is the VA Funding Fee Calculated, and When Is It Waived?',
+        description:
+          "VA funding fee rates by loan purpose, down payment tier, and first vs subsequent use, plus who qualifies for a full waiver. Worked examples match Dett's VA calculator and VA.gov charts (effective April 7, 2023). Estimates only.",
+        durationSeconds: 27,
+        uploadDate: '2026-12-11',
+      },
+      'what-are-closing-costs': {
+        muxPlaybackId: 'onxPyHTIt3IPeI2Y4k1D8NZSExjUoYBeLSJNhMxgDCw',
+        title: 'What Are Closing Costs? A Complete Breakdown',
+        description:
+          "Closing costs are 2-5% of the purchase price and include lender fees, title insurance, appraisal, and prepaid taxes/insurance. On a $400K home, expect $8,000-$20,000. Here's every fee explained.",
+        durationSeconds: 26,
+        uploadDate: '2026-12-11',
+      },
+      'how-much-is-pmi': {
+        muxPlaybackId: 'qykgpgaBBeSD4HXdBOw3XXuv2ysMR1nY0100Y42MdVzMc',
+        title: 'How Much Is PMI and How to Avoid It',
+        description:
+          'What PMI costs, when it ends at 78% and 80% LTV (CFPB / Homeowners Protection Act), how FHA MIP differs (HUD), and a pre-filled calculator example on a $400,000 home with 10% down.',
+        durationSeconds: 26,
+        uploadDate: '2026-12-11',
+      },
+    } as const;
+
+    for (const [slug, video] of Object.entries({ ...batch1Videos, ...batch2Videos, ...batch3Videos })) {
       expect(guides.find((item) => item.slug === slug)?.video).toEqual(video);
     }
 
@@ -158,6 +193,7 @@ describe('guide intro video', () => {
       RECAST_GUIDE_SLUG,
       ...Object.keys(batch1Videos),
       ...Object.keys(batch2Videos),
+      ...Object.keys(batch3Videos),
     ]);
     const others = guides.filter((item) => !withVideo.has(item.slug));
     expect(others.length).toBeGreaterThan(0);
