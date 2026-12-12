@@ -20,7 +20,8 @@ import {
 import { Header } from '@/components/mui/Header';
 import { Footer } from '@/components/mui/Footer';
 import type { Guide } from '@/lib/guides/guideData';
-import { ArticleJsonLd, FAQJsonLd } from '@/components/JsonLd';
+import { ArticleJsonLd, FAQJsonLd, VideoObjectJsonLd } from '@/components/JsonLd';
+import { GuideIntroVideo } from '@/components/mui/guides/GuideIntroVideo';
 import { guideFaqs } from '@/lib/guides/guideFaqs';
 
 interface GuideLayoutProps {
@@ -58,6 +59,7 @@ export function GuideLayout({ guide, children }: GuideLayoutProps) {
       {guideFaqs[guide.slug] && (
         <FAQJsonLd questions={guideFaqs[guide.slug]} />
       )}
+      {guide.video && <VideoObjectJsonLd video={guide.video} />}
       <Header />
 
       <Box component="main" sx={{ flex: 1 }}>
@@ -115,7 +117,14 @@ export function GuideLayout({ guide, children }: GuideLayoutProps) {
         </Box>
 
         {/* Article Content */}
-        <Container maxWidth="md" sx={{ py: { xs: 6, md: 8 } }}>
+        <Container
+          maxWidth="md"
+          sx={{
+            pt: guide.video ? { xs: 4, md: 5 } : { xs: 6, md: 8 },
+            pb: { xs: 6, md: 8 },
+          }}
+        >
+          {guide.video && <GuideIntroVideo video={guide.video} />}
           <Box
             sx={{
               '& h2': {

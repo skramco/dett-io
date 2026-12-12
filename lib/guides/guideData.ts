@@ -59,6 +59,14 @@ export interface Guide {
   datePublished?: string;
   /** ISO date for Article JSON-LD dateModified. Omit to match datePublished. */
   dateModified?: string;
+  /** Talking-head intro. When set, the guide layout embeds the player and VideoObject JSON-LD. */
+  video?: {
+    muxPlaybackId: string;
+    title: string;
+    description: string;
+    durationSeconds: number;
+    uploadDate: string; // YYYY-MM-DD
+  };
 }
 
 export const guides: Guide[] = [
@@ -394,6 +402,14 @@ export const guides: Guide[] = [
     readTime: '9 min',
     datePublished: RECAST_GUIDE_REVIEWED_ISO,
     dateModified: RECAST_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: 'TOVTLtyaFAJLNOyfP7X9YUTlPVNOVOBQcCeV5DODwZA',
+      title: 'Recast, Refinance, or Prepay a Lump Sum on Your Mortgage',
+      description:
+        'A 30-second overview comparing a mortgage recast, refinance, principal prepayment, and keeping cash in reserves for a lump sum.',
+      durationSeconds: 29,
+      uploadDate: '2026-12-11',
+    },
     calculators: [
       {
         name: 'Recast vs Refinance (full lump sum)',
