@@ -61,7 +61,7 @@ describe('guide intro video', () => {
     });
   });
 
-  it('attaches the recast intro video and leaves every other guide without one', () => {
+  it('attaches intro videos to the recast guide and batch 1 guides only', () => {
     const guide = guides.find((item) => item.slug === RECAST_GUIDE_SLUG);
     expect(guide?.video).toEqual({
       muxPlaybackId: PLAYBACK_ID,
@@ -80,7 +80,47 @@ describe('guide intro video', () => {
     expect(jsonLd.contentUrl).toBe(`https://stream.mux.com/${PLAYBACK_ID}.m3u8`);
     expect(jsonLd.uploadDate).toBe('2026-12-11');
 
-    const others = guides.filter((item) => item.slug !== RECAST_GUIDE_SLUG);
+    const batch1Videos = {
+      'should-i-refinance': {
+        muxPlaybackId: 'sPBYyKtjMMVUe5V00AblmZRm02AsItUo6th6zs02TSXHnY',
+        title: 'Should I Refinance My Mortgage?',
+        description:
+          "How to find a refinance break-even point (closing costs divided by monthly savings) and compare it to how long you'll keep the loan, with the refinance break-even calculator.",
+        durationSeconds: 30,
+        uploadDate: '2026-12-11',
+      },
+      'how-much-house-can-i-afford-by-salary': {
+        muxPlaybackId: '02m00LA2MnS4jsDeHudKv7AXhY6mCmGEntqEkuqQ7j7Ho',
+        title: 'How Much House Can I Afford on My Salary?',
+        description:
+          'Estimates from $40,000 to $200,000 a year using common debt-to-income guidelines, counting monthly debts, taxes and insurance, with the affordability calculator.',
+        durationSeconds: 26,
+        uploadDate: '2026-12-11',
+      },
+      'pay-extra-mortgage-or-invest': {
+        muxPlaybackId: 'DRE9xUSqtoxbQT6dNkGBOx5IOU02QWARXE9qnf9rq01fc',
+        title: 'Should I Pay Extra on My Mortgage or Invest the Money?',
+        description:
+          'Compares prepaying principal with investing the same monthly amount and lays out the tradeoffs, with the payoff calculator (not investment advice).',
+        durationSeconds: 28,
+        uploadDate: '2026-12-11',
+      },
+      'cash-out-refinance-pay-credit-card-debt': {
+        muxPlaybackId: 'b6NLJ1Dr01qlDBtOVv2DH72nEQ7vl5BnHM26VAewJ0202o',
+        title: 'Is a Cash-Out Refinance Worth It to Pay Off Credit Card Debt?',
+        description:
+          'Weighs closing costs, the new monthly payment, moving card debt onto your home and the risk of running the cards back up, with the cash-out refinance calculator.',
+        durationSeconds: 29,
+        uploadDate: '2026-12-11',
+      },
+    } as const;
+
+    for (const [slug, video] of Object.entries(batch1Videos)) {
+      expect(guides.find((item) => item.slug === slug)?.video).toEqual(video);
+    }
+
+    const withVideo = new Set<string>([RECAST_GUIDE_SLUG, ...Object.keys(batch1Videos)]);
+    const others = guides.filter((item) => !withVideo.has(item.slug));
     expect(others.length).toBeGreaterThan(0);
     expect(others.every((item) => item.video === undefined)).toBe(true);
   });
