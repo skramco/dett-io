@@ -180,6 +180,11 @@ export function HowMuchIsPMI() {
         servicer agrees and you meet their conditions — potentially a few months earlier than automatic termination.
       </p>
 
+      <p>
+        To see PMI alongside principal, interest, taxes, and insurance at your price and down payment, use the{' '}
+        <Link href="/calculators/mortgage-cost">mortgage calculator</Link>. It estimates PMI from your credit score and down payment.
+      </p>
+
       <h2>Ways to avoid or shorten PMI</h2>
       <ol>
         <li>

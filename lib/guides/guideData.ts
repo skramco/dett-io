@@ -178,6 +178,7 @@ export const guides: Guide[] = [
         name: 'DTI (car, student, housing)',
         href: '/calculators/dti?monthlyGrossIncome=8333&carPayments=450&studentLoans=350&creditCardMinimums=120&mortgagePayment=2200&propertyTax=4500&homeInsurance=1800',
       },
+      { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
     ],
   },
   {
@@ -304,6 +305,7 @@ export const guides: Guide[] = [
       { name: 'FHA Loan Calculator', href: '/calculators/fha' },
       { name: 'PMI Calculator', href: '/calculators/pmi' },
       { name: 'DTI Calculator', href: '/calculators/dti' },
+      { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
     ],
   },
   {
@@ -331,6 +333,7 @@ export const guides: Guide[] = [
         name: 'DTI check (10% example)',
         href: DOWN_PAYMENT_EXAMPLE_DTI_HREF,
       },
+      { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
     ],
   },
   {
@@ -358,6 +361,7 @@ export const guides: Guide[] = [
         name: 'DTI check (example default rate)',
         href: RATE_SENSITIVITY_EXAMPLE_DTI_HREF,
       },
+      { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
     ],
   },
   // Cost articles
@@ -389,6 +393,7 @@ export const guides: Guide[] = [
         name: 'VA Loan Calculator (funding fee waived)',
         href: '/calculators/va?homePrice=400000&downPaymentPercent=0&loanPurpose=purchase&firstTimeUse=true&disabilityExempt=true',
       },
+      { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
     ],
   },
   {
@@ -408,6 +413,7 @@ export const guides: Guide[] = [
     calculators: [
       { name: 'Closing Cost Estimator', href: '/calculators/closing-costs' },
       { name: 'Down Payment Strategy', href: '/calculators/down-payment' },
+      { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
     ],
   },
   {
@@ -435,6 +441,7 @@ export const guides: Guide[] = [
         name: 'Pay Off Faster (reach 80% sooner)',
         href: '/calculators/payoff?loanAmount=360000&interestRate=6.75&loanTerm=30&extraMonthlyPayment=200',
       },
+      { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
     ],
   },
   {
@@ -482,6 +489,7 @@ export const guides: Guide[] = [
         name: 'DTI check (example household)',
         href: EXAMPLE_DTI_HREF,
       },
+      { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
     ],
   },
   {
@@ -509,6 +517,7 @@ export const guides: Guide[] = [
         name: 'DTI calculator (car payment removed)',
         href: DTI_CAR_PAID_OFF_HREF,
       },
+      { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
     ],
   },
   {

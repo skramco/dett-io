@@ -371,6 +371,10 @@ export function WhyMostOfMyMortgagePaymentIsInterest() {
           <Link href="/compare/biweekly-vs-extra-payments">biweekly comparison</Link>, and the{' '}
           <Link href="/guides/pay-extra-mortgage-or-invest">extra-payment guide</Link> cover those choices.
         </li>
+        <li>
+          To see how interest fits into the whole monthly payment with taxes and insurance, use the{' '}
+          <Link href="/calculators/mortgage-cost">mortgage calculator</Link>.
+        </li>
       </ol>
 
       <h2>Sources</h2>

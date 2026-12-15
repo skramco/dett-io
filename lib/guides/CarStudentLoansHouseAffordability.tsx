@@ -227,6 +227,11 @@ export function CarStudentLoansHouseAffordability() {
         </li>
       </ul>
 
+      <p>
+        Once you know the housing payment you can carry, check what a specific home would cost each month in the{' '}
+        <Link href="/calculators/mortgage-cost">mortgage calculator</Link>, with taxes and insurance included.
+      </p>
+
       <h2>Tradeoffs before you house-hunt</h2>
       <ul>
         <li>

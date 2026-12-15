@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeRegistry } from "@/components/ThemeRegistry";
@@ -78,9 +79,11 @@ export default function RootLayout({
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <GoogleTagManagerNoScript />
-        <ThemeRegistry>
-          {children}
-        </ThemeRegistry>
+        <AppRouterCacheProvider options={{ key: 'css' }}>
+          <ThemeRegistry>
+            {children}
+          </ThemeRegistry>
+        </AppRouterCacheProvider>
       </body>
     </html>
   );

@@ -15,7 +15,8 @@ import {
   Stack,
 } from '@mui/material';
 import { ArrowBack, Calculate, EventAvailable, OpenInNew } from '@mui/icons-material';
-import { formatLastUpdated, getCalculatorLastUpdated } from '@/lib/calculators/calculatorMeta';
+import { formatLastUpdated } from '@/lib/calculators/calculatorMeta';
+import { getCalculatorLastUpdated } from '@/lib/seo/contentDates';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { RelatedCalculators } from './calculator/RelatedCalculators';
