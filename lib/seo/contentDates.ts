@@ -13,7 +13,7 @@
 /** Calculator pages: slug -> last meaningful content change (YYYY-MM-DD). */
 export const calculatorLastUpdated: Record<string, string> = {
   // 2026-11-30: PMMS fallback rates and served as-of disclosure (ENG-598)
-  'mortgage-cost': '2026-11-30',
+  'mortgage-cost': '2026-12-15', // H1 and title lead with "Mortgage Calculator"
   affordability: '2026-11-30',
   'down-payment': '2026-11-30',
   'rent-vs-buy': '2026-11-30',
@@ -45,6 +45,7 @@ export const staticPageLastUpdated: Record<string, string> = {
   '/scenario': '2026-10-18',
   '/embed': '2026-10-18',
   '/for-loan-officers': '2026-11-30',
+  '/methodology': '2026-11-30',
 };
 
 /**

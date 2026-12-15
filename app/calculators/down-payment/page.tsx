@@ -112,7 +112,7 @@ export default function DownPaymentCalculator() {
       description="Compare different down payment amounts to see how they affect your monthly payment, PMI costs, and total cash needed at closing."
       relatedCalculators={[
         { slug: 'affordability', name: 'How Much House Can I Afford?' },
-        { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+        { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
         { slug: 'closing-costs', name: 'Closing Cost Estimator' },
         { slug: 'rent-vs-buy', name: 'Rent vs Buy Analysis' },
       ]}

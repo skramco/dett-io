@@ -128,7 +128,7 @@ export const definitions: Definition[] = [
     example: 'Lender A offers 6.5% rate with $3,000 in fees (APR: 6.65%). Lender B offers 6.375% rate with $6,000 in fees (APR: 6.62%). Despite the lower rate, Lender B\'s higher fees make the APR similar. If you plan to keep the loan 30 years, Lender B saves slightly more. If you\'ll refinance in 5 years, Lender A is better because you\'ll pay less in upfront fees.',
     relatedTerms: ['interest-rate', 'origination-fee', 'discount-points'],
     relatedCalculators: [
-      { name: 'True Monthly Mortgage Cost', slug: 'mortgage-cost' },
+      { name: 'Mortgage Calculator', slug: 'mortgage-cost' },
       { name: 'Which Loan Fits My Timeline?', slug: 'loan-timeline' },
       { name: 'Refinance Calculator', slug: 'refinance' },
     ],
@@ -178,7 +178,7 @@ export const definitions: Definition[] = [
     example: 'Your property taxes are $6,000/year and homeowners insurance is $1,800/year. Total annual escrow: $7,800. Monthly escrow payment: $650. This is added to your principal and interest payment. If taxes increase to $6,600, your escrow payment rises to $700/month.',
     relatedTerms: ['piti', 'property-taxes', 'homeowners-insurance'],
     relatedCalculators: [
-      { name: 'True Monthly Mortgage Cost', slug: 'mortgage-cost' },
+      { name: 'Mortgage Calculator', slug: 'mortgage-cost' },
       { name: 'Closing Cost Estimator', slug: 'closing-costs' },
     ],
     faq: [
@@ -382,7 +382,7 @@ export const definitions: Definition[] = [
     example: 'Loan: $360,000 at 6.75% for 30 years. Principal & Interest: $2,335. Property taxes: $500/month. Homeowners insurance: $150/month. PMI: $150/month. Total PITI: $3,135/month. The P&I alone is only 74% of your actual payment.',
     relatedTerms: ['escrow', 'dti', 'pmi'],
     relatedCalculators: [
-      { name: 'True Monthly Mortgage Cost', slug: 'mortgage-cost' },
+      { name: 'Mortgage Calculator', slug: 'mortgage-cost' },
       { name: 'Affordability Calculator', slug: 'affordability' },
       { name: 'DTI Calculator', slug: 'dti' },
     ],

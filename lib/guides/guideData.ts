@@ -91,7 +91,7 @@ export const guides: Guide[] = [
         href: '/calculators/affordability?annualIncome=100000&monthlyDebts=400&downPayment=40000&interestRate=7.11&loanTerm=30&propertyTaxRate=1.2&homeInsuranceAnnual=1800&hoaFees=0&creditScore=740',
       },
       {
-        name: 'True Monthly Mortgage Cost',
+        name: 'Mortgage Calculator',
         href: '/calculators/mortgage-cost?homePrice=340500&downPayment=40000&interestRate=7.11&loanTerm=30&propertyTax=4086&homeInsurance=1800&hoaFees=0&creditScore=740&pmi=0',
       },
       {
@@ -281,7 +281,7 @@ export const guides: Guide[] = [
         href: '/calculators/affordability?annualIncome=95000&monthlyDebts=350&downPayment=70000&interestRate=6.75&loanTerm=30&propertyTaxRate=1.2&homeInsuranceAnnual=1800&creditScore=740',
       },
       {
-        name: 'True Monthly Mortgage Cost',
+        name: 'Mortgage Calculator',
         href: '/calculators/mortgage-cost?homePrice=350000&downPayment=70000&interestRate=6.75&loanTerm=30&propertyTaxRate=1.2&homeInsuranceAnnual=1800',
       },
     ],
@@ -452,7 +452,7 @@ export const guides: Guide[] = [
       uploadDate: '2026-12-11',
     },
     calculators: [
-      { name: 'True Monthly Mortgage Cost', href: '/calculators/mortgage-cost' },
+      { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
       { name: 'PMI Calculator', href: '/calculators/pmi' },
       { name: 'Closing Cost Estimator', href: '/calculators/closing-costs' },
     ],

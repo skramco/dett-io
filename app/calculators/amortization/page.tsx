@@ -109,7 +109,7 @@ export default function AmortizationCalculator() {
       title="Amortization Schedule Calculator"
       description="See a complete month-by-month breakdown of every mortgage payment. Understand exactly how much goes to principal vs interest over the life of your loan."
       relatedCalculators={[
-        { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+        { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
         { slug: 'payoff', name: 'Pay Off Faster' },
         { slug: 'refinance', name: 'Should I Refinance?' },
       ]}

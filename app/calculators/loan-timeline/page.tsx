@@ -160,7 +160,7 @@ export default function LoanTimelineCalculator() {
       relatedCalculators={[
         { slug: 'interest-sensitivity', name: 'Rate Sensitivity' },
         { slug: 'dti', name: 'Debt-to-Income Ratio' },
-        { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+        { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
       ]}
       actionBarData={result ? { summary: result.summary, details: result.details, insights: result.insights, inputs: inputs as unknown as Record<string, unknown> } : undefined}
     >

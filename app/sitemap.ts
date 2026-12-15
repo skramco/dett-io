@@ -68,7 +68,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${BASE_URL}/methodology`,
-      lastModified: new Date(),
+      lastModified: new Date(staticPageLastUpdated['/methodology']),
       changeFrequency: 'monthly',
       priority: 0.5,
     },
