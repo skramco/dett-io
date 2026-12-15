@@ -41,6 +41,7 @@ Dett.io is a free mortgage education platform built by Knowe LLC. It provides 20
 - [What Are Closing Costs?](https://dett.io/guides/what-are-closing-costs): Every closing cost fee explained
 - [How Much Is PMI?](https://dett.io/guides/how-much-is-pmi): PMI costs and elimination strategies
 - [True Monthly Payment](https://dett.io/guides/true-monthly-mortgage-payment): Why your real payment is higher than quoted
+- [HELOC vs Cash-Out Refinance](https://dett.io/guides/heloc-vs-cash-out-refinance): Compare a HELOC or home equity loan with a cash-out refinance on one labeled example, with payments checked against income and monthly debts
 
 ## Glossary
 

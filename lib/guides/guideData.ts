@@ -47,6 +47,16 @@ import {
   RECAST_GUIDE_SLUG,
   RECAST_GUIDE_TITLE,
 } from '@/lib/guides/recastLumpSumGuideExample';
+import {
+  DTI_CASH_OUT_HREF,
+  DTI_EQUITY_HREF,
+  DTI_TODAY_HREF,
+  EXAMPLE_CASH_OUT_HREF,
+  HELOC_VS_CASH_OUT_GUIDE_DESCRIPTION,
+  HELOC_VS_CASH_OUT_GUIDE_REVIEWED_ISO,
+  HELOC_VS_CASH_OUT_GUIDE_SLUG,
+  HELOC_VS_CASH_OUT_GUIDE_TITLE,
+} from '@/lib/guides/helocVsCashOutGuideExample';
 
 export interface Guide {
   slug: string;
@@ -575,6 +585,41 @@ export const guides: Guide[] = [
       {
         name: 'Recast vs Refinance (reserve-safe refinance)',
         href: EXAMPLE_REFI_SAFE_HREF,
+      },
+    ],
+  },
+  {
+    slug: HELOC_VS_CASH_OUT_GUIDE_SLUG,
+    title: HELOC_VS_CASH_OUT_GUIDE_TITLE,
+    description: HELOC_VS_CASH_OUT_GUIDE_DESCRIPTION,
+    category: 'decision',
+    readTime: '8 min',
+    datePublished: HELOC_VS_CASH_OUT_GUIDE_REVIEWED_ISO,
+    dateModified: HELOC_VS_CASH_OUT_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: 'jALwNaOIXX2ECDUgxYXLny6D2fVO5j6PURGSuqOIlhQ',
+      title: 'HELOC vs Cash-Out Refinance: Which Fits When You Want to Keep Your Low Mortgage Rate?',
+      description:
+        'One labeled household with a 3.25% mortgage compares a cash-out refinance with a fixed home equity loan for $40,000 of card debt, including monthly payments, total paid, and whether each payment fits example income and monthly debts.',
+      durationSeconds: 29,
+      uploadDate: '2026-12-15',
+    },
+    calculators: [
+      {
+        name: 'Cash-Out Refinance (labeled example)',
+        href: EXAMPLE_CASH_OUT_HREF,
+      },
+      {
+        name: 'DTI check (today, with card minimums)',
+        href: DTI_TODAY_HREF,
+      },
+      {
+        name: 'DTI check (after cash-out refinance)',
+        href: DTI_CASH_OUT_HREF,
+      },
+      {
+        name: 'DTI check (after home equity loan)',
+        href: DTI_EQUITY_HREF,
       },
     ],
   },

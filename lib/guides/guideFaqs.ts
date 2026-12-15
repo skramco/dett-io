@@ -19,6 +19,10 @@ import {
   RECAST_GUIDE_SLUG,
   recastLumpSumGuideFaqs,
 } from '@/lib/guides/recastLumpSumGuideExample';
+import {
+  HELOC_VS_CASH_OUT_GUIDE_SLUG,
+  helocVsCashOutGuideFaqs,
+} from '@/lib/guides/helocVsCashOutGuideExample';
 import { DEFAULT_RATES, RATES_AS_OF_LABEL, formatRate } from '@/lib/rates/defaultRates';
 
 export interface GuideFaq {
@@ -343,6 +347,7 @@ export const guideFaqs: Record<string, GuideFaq[]> = {
   [DTI_BEFORE_BUYING_GUIDE_SLUG]: dtiBeforeBuyingGuideFaqs,
   [TIMELINE_GUIDE_SLUG]: timelineMoveGuideFaqs,
   [RECAST_GUIDE_SLUG]: recastLumpSumGuideFaqs,
+  [HELOC_VS_CASH_OUT_GUIDE_SLUG]: helocVsCashOutGuideFaqs,
   'true-monthly-mortgage-payment': [
     { question: 'What is included in a monthly mortgage payment?', answer: 'A full mortgage payment includes principal, interest, property taxes, homeowners insurance (PITI), plus potentially PMI, HOA fees, and supplemental costs. The true cost is typically 40-60% higher than principal and interest alone.' },
     { question: 'How much are property taxes on a house?', answer: 'Property taxes vary widely by location, typically 0.5% to 2.5% of home value per year. On a $350,000 home, expect $1,750-$8,750/year or $146-$729/month.' },
