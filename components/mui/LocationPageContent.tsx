@@ -313,7 +313,7 @@ export function LocationPageContent({
                 {[
                   { name: 'Closing Cost Estimator', href: '/calculators/closing-costs' },
                   { name: 'How Much House Can I Afford?', href: '/calculators/affordability' },
-                  { name: 'Mortgage Calculator', href: '/calculators/mortgage-cost' },
+                  { name: `${label} Mortgage Calculator`, href: `/mortgage-calculator/${location.slug}` },
                   { name: 'Down Payment Strategy', href: '/calculators/down-payment' },
                 ].map((calc) => (
                   <Chip
