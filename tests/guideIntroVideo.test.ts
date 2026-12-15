@@ -235,6 +235,14 @@ describe('guide intro video', () => {
         durationSeconds: 27,
         uploadDate: '2026-12-11',
       },
+      'heloc-vs-cash-out-refinance': {
+        muxPlaybackId: 'jALwNaOIXX2ECDUgxYXLny6D2fVO5j6PURGSuqOIlhQ',
+        title: 'HELOC vs Cash-Out Refinance: Which Fits When You Want to Keep Your Low Mortgage Rate?',
+        description:
+          'One labeled household with a 3.25% mortgage compares a cash-out refinance with a fixed home equity loan for $40,000 of card debt, including monthly payments, total paid, and whether each payment fits example income and monthly debts.',
+        durationSeconds: 29,
+        uploadDate: '2026-12-15',
+      },
     } as const;
 
     for (const [slug, video] of Object.entries({
@@ -253,8 +261,8 @@ describe('guide intro video', () => {
       ...Object.keys(batch3Videos),
       ...Object.keys(batch4And5Videos),
     ]);
-    expect(guides).toHaveLength(19);
-    expect(withVideo.size).toBe(19);
+    expect(guides).toHaveLength(20);
+    expect(withVideo.size).toBe(20);
     expect(guides.every((item) => withVideo.has(item.slug))).toBe(true);
     expect(
       guides.every((item) => {
