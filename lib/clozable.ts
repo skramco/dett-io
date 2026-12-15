@@ -85,6 +85,6 @@ export const CLOZABLE_BLURBS = {
   footer: {
     before: 'Getting ready to buy or refinance? Start with ',
     link: 'Clozable',
-    after: ' \u2014 a sibling Knowe product.',
+    after: ', a sibling Knowe product.',
   },
 } as const;

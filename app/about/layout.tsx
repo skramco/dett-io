@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     canonical: 'https://dett.io/about',
   },
   openGraph: {
-    title: 'About Dett.io — a Knowe LLC company',
+    title: 'About Dett.io, a Knowe LLC company',
     description:
       'Dett.io is built by Knowe LLC, a team of 30+ year mortgage industry veterans and mortgage technologists. Free calculators, no signup.',
     url: 'https://dett.io/about',

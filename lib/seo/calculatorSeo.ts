@@ -100,7 +100,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     slug: 'rent-vs-buy',
     title: 'Rent vs Buy Calculator - Should I Rent or Buy a Home? | Dett',
     description:
-      'Compare the true cost of renting vs buying a home. Includes rent inflation, home appreciation, maintenance, selling costs, and a Monte Carlo scenario range — not a single path. Free analysis.',
+      'Compare the true cost of renting vs buying a home. Includes rent inflation, home appreciation, maintenance, selling costs, and a Monte Carlo scenario range, not a single path. Free analysis.',
     keywords: [
       'rent vs buy calculator',
       'should I rent or buy',
@@ -231,7 +231,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     slug: 'payoff',
     title: 'Mortgage Payoff Calculator - Pay Off Your Mortgage Faster | Dett',
     description:
-      'See how extra payments, lump sums, and biweekly payments shorten your mortgage and cut interest. Compare every payoff strategy — including the free DIY biweekly alternative — and whether investing beats prepaying.',
+      'See how extra payments, lump sums, and biweekly payments shorten your mortgage and cut interest. Compare every payoff strategy, including the free DIY biweekly alternative, and whether investing beats prepaying.',
     keywords: [
       'mortgage payoff calculator',
       'pay off mortgage faster calculator',
@@ -363,7 +363,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     slug: 'dti',
     title: 'Debt-to-Income (DTI) Calculator - See What Lenders See | Dett',
     description:
-      'Calculate your front-end and back-end DTI ratios — the key numbers lenders review when sizing a mortgage. Compare your ratios to typical conventional, FHA, and VA guidelines.',
+      'Calculate your front-end and back-end DTI ratios, the key numbers lenders review when sizing a mortgage. Compare your ratios to typical conventional, FHA, and VA guidelines.',
     keywords: [
       'DTI calculator',
       'debt to income ratio calculator',

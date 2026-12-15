@@ -84,7 +84,7 @@ export const guides: Guide[] = [
     slug: 'how-much-house-can-i-afford-by-salary',
     title: 'How Much House Can I Afford on My Salary?',
     description:
-      "Salary-band estimates from $40K to $200K using Dett's affordability calculator math, illustrative 7.11% PMMS rate (week of Nov 12, 2026), and common DTI guidelines. Estimates only — not a loan offer.",
+      "Salary-band estimates from $40K to $200K using Dett's affordability calculator math, illustrative 7.11% PMMS rate (week of Nov 12, 2026), and common DTI guidelines. Estimates only, not a loan offer.",
     category: 'salary',
     readTime: '10 min',
     video: {
@@ -116,7 +116,7 @@ export const guides: Guide[] = [
     slug: 'pay-extra-mortgage-or-invest',
     title: 'Should I Pay Extra on My Mortgage or Invest the Money?',
     description:
-      'Compare prepaying principal vs investing the same cash with identical monthly outflow. Worked examples use Dett\'s payoff calculator and a 6.75% illustrative mortgage rate — not investment advice.',
+      'Compare prepaying principal vs investing the same cash with identical monthly outflow. Worked examples use Dett\'s payoff calculator and a 6.75% illustrative mortgage rate, not investment advice.',
     category: 'decision',
     readTime: '8 min',
     video: {
@@ -142,7 +142,7 @@ export const guides: Guide[] = [
     slug: 'cash-out-refinance-pay-credit-card-debt',
     title: 'Is a Cash-Out Refinance Worth It to Pay Off Credit Card Debt?',
     description:
-      'Weigh closing costs, payment shock, secured vs unsecured debt, and the risk of running cards back up. Example uses the cash-out refinance calculator — not a loan offer.',
+      'Weigh closing costs, payment shock, secured vs unsecured debt, and the risk of running cards back up. Example uses the cash-out refinance calculator, not a loan offer.',
     category: 'decision',
     readTime: '9 min',
     video: {
@@ -247,7 +247,7 @@ export const guides: Guide[] = [
     slug: 'should-i-refinance',
     title: 'Should I Refinance My Mortgage?',
     description:
-      'Refinance break-even is closing costs divided by monthly P&I savings — then compare how long you will keep the loan. Worked example: a 7.0% to 6.75% refi with $5,000 closing costs. CFPB sources; estimates only.',
+      'Refinance break-even is closing costs divided by monthly P&I savings. Then compare how long you will keep the loan. Worked example: a 7.0% to 6.75% refi with $5,000 closing costs. CFPB sources; estimates only.',
     category: 'decision',
     readTime: '9 min',
     video: {
@@ -271,7 +271,7 @@ export const guides: Guide[] = [
     slug: 'rent-vs-buy-guide',
     title: 'Rent vs Buy: The Complete Guide',
     description:
-      'Worked rent vs buy example with a pre-filled calculator, crossover year, and links to the comparison page. Full ownership cost vs renting plus invested down payment — not just mortgage payment vs rent.',
+      'Worked rent vs buy example with a pre-filled calculator, crossover year, and links to the comparison page. Full ownership cost vs renting plus invested down payment, not just mortgage payment vs rent.',
     category: 'decision',
     readTime: '10 min',
     video: {
@@ -379,7 +379,7 @@ export const guides: Guide[] = [
     slug: 'va-funding-fee-and-waiver',
     title: 'How Is the VA Funding Fee Calculated, and When Is It Waived?',
     description:
-      'VA funding fee rates by loan purpose, down payment tier, and first vs subsequent use — plus who qualifies for a full waiver. Worked examples match Dett\'s VA calculator and VA.gov charts (effective April 7, 2023). Estimates only.',
+      'VA funding fee rates by loan purpose, down payment tier, and first vs subsequent use, plus who qualifies for a full waiver. Worked examples match Dett\'s VA calculator and VA.gov charts (effective April 7, 2023). Estimates only.',
     category: 'cost',
     readTime: '8 min',
     video: {

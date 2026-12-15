@@ -64,7 +64,7 @@ export default function TermsOfUsePage() {
               <li>Dett.io does <strong>not</strong> originate, fund, service, approve, or deny mortgage loans or any other financial products.</li>
               <li>Dett.io does <strong>not</strong> make any representations or guarantees regarding mortgage approval, interest rates, loan terms, or any financial outcome.</li>
               <li>Output should <strong>not</strong> be relied upon as the sole basis for any financial decision, including but not limited to purchasing a home, refinancing a mortgage, or selecting a loan product.</li>
-              <li>You should consult with qualified professionals — including licensed mortgage loan originators, financial advisors, tax professionals, and attorneys — before making any financial decisions.</li>
+              <li>You should consult with qualified professionals, including licensed mortgage loan originators, financial advisors, tax professionals, and attorneys, before making any financial decisions.</li>
               <li>Actual mortgage terms, rates, payments, costs, and eligibility will vary based on factors not captured by our calculators, including but not limited to your complete credit history, employment verification, property appraisal, lender underwriting criteria, and current market conditions.</li>
             </ul>
 
@@ -86,7 +86,7 @@ export default function TermsOfUsePage() {
             </ul>
 
             <h2>6. Intellectual Property</h2>
-            <p>All content, features, and functionality of the Site — including but not limited to text, graphics, logos, icons, images, audio clips, digital downloads, data compilations, software, calculator algorithms, and the design, selection, and arrangement thereof — are the exclusive property of Knowe LLC or its licensors and are protected by United States and international copyright, trademark, patent, trade secret, and other intellectual property or proprietary rights laws.</p>
+            <p>All content, features, and functionality of the Site, including but not limited to text, graphics, logos, icons, images, audio clips, digital downloads, data compilations, software, calculator algorithms, and the design, selection, and arrangement thereof, are the exclusive property of Knowe LLC or its licensors and are protected by United States and international copyright, trademark, patent, trade secret, and other intellectual property or proprietary rights laws.</p>
             <p>The &quot;Dett,&quot; &quot;Dett.io,&quot; and &quot;Knowe&quot; names, logos, and all related names, logos, product and service names, designs, and slogans are trademarks of Knowe LLC. You may not use such marks without our prior written permission.</p>
             <p>You are granted a limited, non-exclusive, non-transferable, revocable license to access and use the Site and Services for your personal, non-commercial use, subject to these Terms.</p>
 

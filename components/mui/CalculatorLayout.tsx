@@ -60,7 +60,7 @@ interface CalculatorLayoutProps {
 // Reg Z hygiene: shown with every assumptions block so rate figures are never
 // mistaken for an advertised APR or an offer of credit.
 const RATE_APR_NOTE =
-  'Rates shown are interest rates used for estimation only — not APRs and not offers. APR reflects fees and other loan costs and may differ from the interest rate shown.';
+  'Rates shown are interest rates used for estimation only, not APRs and not offers. APR reflects fees and other loan costs and may differ from the interest rate shown.';
 
 // Dotted background pattern
 const dottedBackground = {
@@ -229,7 +229,7 @@ export default function CalculatorLayout({ children, title, description, related
         >
           <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between" spacing={1}>
             <Typography variant="caption" sx={{ color: 'grey.500' }}>
-              Free calculator — estimates only, not financial advice. Dett.io is owned by Knowe LLC.
+              Free calculator. Estimates only, not financial advice. Dett.io is owned by Knowe LLC.
             </Typography>
             <Box
               component="a"

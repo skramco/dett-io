@@ -38,6 +38,7 @@ describe('CLOZABLE_BLURBS', () => {
     for (const [placement, copy] of Object.entries(CLOZABLE_BLURBS)) {
       const text = `${copy.before}${copy.link}${copy.after}`;
       expect(text, placement).not.toMatch(FORBIDDEN);
+      expect(text, placement).not.toMatch(/[—–]/);
       expect(copy.link).toBe('Clozable');
     }
   });
