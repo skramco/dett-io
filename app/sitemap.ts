@@ -147,8 +147,29 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
+  // State mortgage calculators share the state dataset's review dates.
+  const stateMortgagePages: MetadataRoute.Sitemap = [
+    {
+      url: `${BASE_URL}/mortgage-calculator`,
+      lastModified: new Date(staticPageLastUpdated['/mortgage-calculator']),
+      changeFrequency: 'monthly' as const,
+      priority: 0.9,
+    },
+    ...locations.map((loc) => ({
+      url: `${BASE_URL}/mortgage-calculator/${loc.slug}`,
+      lastModified: new Date(
+        loc.lastUpdated > staticPageLastUpdated['/mortgage-calculator']
+          ? loc.lastUpdated
+          : staticPageLastUpdated['/mortgage-calculator']
+      ),
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    })),
+  ];
+
   return [
     ...staticPages,
+    ...stateMortgagePages,
     ...calculatorPages,
     ...guidePages,
     ...comparePages,

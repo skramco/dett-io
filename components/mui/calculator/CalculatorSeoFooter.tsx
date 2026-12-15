@@ -9,7 +9,9 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { ExpandMore, HelpOutline, FactCheck } from '@mui/icons-material';
+import { ExpandMore, HelpOutline, FactCheck, Place } from '@mui/icons-material';
+import NextLink from 'next/link';
+import { locations } from '@/lib/locations/locationData';
 import { calculatorFaqs } from '@/lib/seo/calculatorFaqs';
 import { getCalculatorLastUpdated } from '@/lib/seo/contentDates';
 import {
@@ -30,6 +32,9 @@ function formatDate(iso: string): string {
     timeZone: 'UTC',
   });
 }
+
+/** Calculators that link out to every state mortgage calculator page. */
+const STATE_LINK_CALCULATORS = new Set(['mortgage-cost', 'affordability']);
 
 interface CalculatorSeoFooterProps {
   calculatorSlug: string;
@@ -82,6 +87,49 @@ export function CalculatorSeoFooter({ calculatorSlug }: CalculatorSeoFooterProps
               </AccordionDetails>
             </Accordion>
           ))}
+        </Box>
+      )}
+
+      {/* State mortgage calculators */}
+      {STATE_LINK_CALCULATORS.has(calculatorSlug) && (
+        <Box sx={{ mb: 4 }}>
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+            <Place sx={{ color: '#196bc0' }} />
+            <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>
+              Mortgage Calculator by State
+            </Typography>
+          </Stack>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, lineHeight: 1.7 }}>
+            See typical payments with your state&apos;s property tax and insurance built in.{' '}
+            <MuiLink component={NextLink} href="/mortgage-calculator">
+              Compare all 50 states
+            </MuiLink>
+            .
+          </Typography>
+          <Box
+            component="ul"
+            sx={{
+              m: 0,
+              p: 0,
+              listStyle: 'none',
+              columnCount: { xs: 2, sm: 3, md: 4 },
+              columnGap: 2,
+            }}
+          >
+            {locations.map((loc) => (
+              <Box component="li" key={loc.slug} sx={{ breakInside: 'avoid', py: 0.25 }}>
+                <MuiLink
+                  component={NextLink}
+                  href={`/mortgage-calculator/${loc.slug}`}
+                  variant="body2"
+                  underline="hover"
+                  color="text.secondary"
+                >
+                  {loc.name} mortgage calculator
+                </MuiLink>
+              </Box>
+            ))}
+          </Box>
         </Box>
       )}
 

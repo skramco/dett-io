@@ -46,6 +46,7 @@ export const staticPageLastUpdated: Record<string, string> = {
   '/embed': '2026-10-18',
   '/for-loan-officers': '2026-11-30',
   '/methodology': '2026-11-30',
+  '/mortgage-calculator': '2026-12-15', // state mortgage calculator pages launched
 };
 
 /**

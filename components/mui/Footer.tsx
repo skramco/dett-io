@@ -15,6 +15,7 @@ const footerLinks = {
   resources: [
     { label: 'Mortgage Guides', href: '/guides' },
     { label: 'Loan Comparisons', href: '/compare' },
+    { label: 'Mortgage Calculator by State', href: '/mortgage-calculator' },
     { label: 'Closing Costs by State', href: '/closing-costs' },
     { label: 'Learn About Debt', href: '/learn' },
     { label: 'Embed Calculators', href: '/embed' },
