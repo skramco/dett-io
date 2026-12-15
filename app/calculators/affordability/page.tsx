@@ -122,7 +122,7 @@ export default function AffordabilityCalculator() {
       title="How Much House Can I Afford?"
       description="Calculate your maximum home price based on income, debts, and down payment. See conservative, moderate, and aggressive affordability ranges with DTI analysis."
       relatedCalculators={[
-        { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+        { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
         { slug: 'down-payment', name: 'Down Payment Strategy' },
         { slug: 'rent-vs-buy', name: 'Rent vs Buy Analysis' },
       ]}

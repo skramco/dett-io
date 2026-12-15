@@ -131,7 +131,7 @@ export default function DTICalculator() {
       description="Calculate your front-end and back-end DTI ratios — the key numbers lenders review when sizing a mortgage. See exactly what lenders see."
       relatedCalculators={[
         { slug: 'affordability', name: 'How Much House Can I Afford?' },
-        { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+        { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
         { slug: 'refinance', name: 'Should I Refinance?' },
       ]}
       actionBarData={result ? { summary: result.summary, details: result.details, insights: result.insights, inputs: inputs as unknown as Record<string, unknown> } : undefined}

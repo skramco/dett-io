@@ -137,7 +137,7 @@ export default function RentVsBuyCalculator() {
       description="Compare the long-term financial impact of renting vs buying. See net worth projections, a Monte Carlo scenario range (not a single path), and disclosed assumptions."
       relatedCalculators={[
         { slug: 'affordability', name: 'How Much House Can I Afford?' },
-        { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+        { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
         { slug: 'down-payment', name: 'Down Payment Strategy' },
       ]}
       actionBarData={result ? { summary: result.summary, details: result.details, insights: result.insights, inputs: inputs as unknown as Record<string, unknown> } : undefined}

@@ -20,9 +20,9 @@ const BASE_URL = 'https://dett.io';
 export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
   'mortgage-cost': {
     slug: 'mortgage-cost',
-    title: 'Mortgage Payment Calculator - Free Monthly Payment Estimator | Dett',
+    title: 'Mortgage Calculator: Monthly Payment with Taxes, Insurance & PMI | Dett',
     description:
-      'Calculate your true monthly mortgage payment including principal, interest, taxes, insurance, PMI, and HOA fees. Free, no signup required. See the real cost of your home loan.',
+      'Free mortgage calculator that shows your true monthly payment: principal, interest, taxes, insurance, PMI, and HOA, with today\'s rates. No signup. See the real cost of your home loan.',
     keywords: [
       'mortgage calculator',
       'mortgage payment calculator',
@@ -39,7 +39,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
       { slug: 'refinance', name: 'Should I Refinance?' },
     ],
     jsonLd: {
-      name: 'Mortgage Payment Calculator',
+      name: 'Mortgage Calculator',
       description:
         'Calculate your true monthly mortgage payment including PITI, HOA, and PMI. See the real cost of your home loan.',
       applicationCategory: 'FinanceApplication',
@@ -60,7 +60,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
       'home buying budget calculator',
     ],
     relatedCalculators: [
-      { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+      { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
       { slug: 'down-payment', name: 'Down Payment Strategy' },
       { slug: 'rent-vs-buy', name: 'Rent vs Buy Analysis' },
     ],
@@ -86,7 +86,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     ],
     relatedCalculators: [
       { slug: 'affordability', name: 'How Much House Can I Afford?' },
-      { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+      { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
       { slug: 'pmi', name: 'PMI Calculator' },
     ],
     jsonLd: {
@@ -111,7 +111,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     ],
     relatedCalculators: [
       { slug: 'affordability', name: 'How Much House Can I Afford?' },
-      { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+      { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
       { slug: 'down-payment', name: 'Down Payment Strategy' },
     ],
     jsonLd: {
@@ -161,7 +161,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     relatedCalculators: [
       { slug: 'refinance', name: 'Should I Refinance?' },
       { slug: 'recast-vs-refi', name: 'Recast vs Refinance' },
-      { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+      { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
     ],
     jsonLd: {
       name: 'Cash-Out Refinance Calculator',
@@ -218,7 +218,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     relatedCalculators: [
       { slug: 'interest-sensitivity', name: 'Rate Sensitivity' },
       { slug: 'refinance', name: 'Should I Refinance?' },
-      { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+      { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
     ],
     jsonLd: {
       name: 'Which Loan Fits My Timeline? Calculator',
@@ -323,7 +323,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     ],
     relatedCalculators: [
       { slug: 'down-payment', name: 'Down Payment Strategy' },
-      { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+      { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
       { slug: 'affordability', name: 'How Much House Can I Afford?' },
     ],
     jsonLd: {
@@ -350,7 +350,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     relatedCalculators: [
       { slug: 'affordability', name: 'How Much House Can I Afford?' },
       { slug: 'down-payment', name: 'Down Payment Strategy' },
-      { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+      { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
     ],
     jsonLd: {
       name: 'Closing Cost Calculator',
@@ -375,7 +375,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     ],
     relatedCalculators: [
       { slug: 'affordability', name: 'How Much House Can I Afford?' },
-      { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+      { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
       { slug: 'refinance', name: 'Should I Refinance?' },
     ],
     jsonLd: {
@@ -400,7 +400,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
       'monthly mortgage breakdown',
     ],
     relatedCalculators: [
-      { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+      { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
       { slug: 'payoff', name: 'Pay Off Faster' },
       { slug: 'refinance', name: 'Should I Refinance?' },
     ],
@@ -426,7 +426,7 @@ export const calculatorSeoConfigs: Record<string, CalculatorSeoConfig> = {
     relatedCalculators: [
       { slug: 'refinance', name: 'Should I Refinance?' },
       { slug: 'loan-timeline', name: 'Which Loan Fits My Timeline?' },
-      { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+      { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
     ],
     jsonLd: {
       name: 'Rate Sensitivity Calculator',

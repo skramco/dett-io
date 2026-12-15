@@ -98,7 +98,7 @@ const wizardSteps: Record<string, WizardStep> = {
           title: "Understand Your True Cost",
           description: "Most calculators only show P&I. These show you the full picture.",
           calculators: [
-            { name: "True Monthly Mortgage Cost", href: "/calculators/mortgage-cost", why: "See PITI + HOA + PMI — your real monthly cost" },
+            { name: "Mortgage Calculator", href: "/calculators/mortgage-cost", why: "See PITI + HOA + PMI — your real monthly cost" },
             { name: "PMI Calculator", href: "/calculators/pmi", why: "See your PMI cost and when it drops off" },
             { name: "Closing Cost Estimator", href: "/calculators/closing-costs", why: "Know how much cash you need at closing" },
           ],
@@ -183,7 +183,7 @@ const wizardSteps: Record<string, WizardStep> = {
           description: "See exactly where every dollar of your payment goes.",
           calculators: [
             { name: "Amortization Schedule", href: "/calculators/amortization", why: "Month-by-month breakdown of principal vs interest" },
-            { name: "True Monthly Mortgage Cost", href: "/calculators/mortgage-cost", why: "See your full PITI payment breakdown" },
+            { name: "Mortgage Calculator", href: "/calculators/mortgage-cost", why: "See your full PITI payment breakdown" },
             { name: "Rate Sensitivity", href: "/calculators/interest-sensitivity", why: "See how rate changes would affect your payment" },
           ],
         },

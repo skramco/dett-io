@@ -83,7 +83,7 @@ export default function PMICalculator() {
       description="Calculate your private mortgage insurance (PMI) cost based on your down payment, credit score, and loan details. See when PMI drops off and how to eliminate it faster."
       relatedCalculators={[
         { slug: 'down-payment', name: 'Down Payment Strategy' },
-        { slug: 'mortgage-cost', name: 'True Monthly Mortgage Cost' },
+        { slug: 'mortgage-cost', name: 'Mortgage Calculator' },
         { slug: 'affordability', name: 'How Much House Can I Afford?' },
       ]}
       actionBarData={result ? { summary: result.summary, details: result.details, insights: result.insights, inputs: inputs as unknown as Record<string, unknown> } : undefined}
