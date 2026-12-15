@@ -2,7 +2,7 @@
 
 > Free mortgage calculators and educational guides. No lead capture, no signup required.
 
-Dett.io is a free mortgage education platform built by Knowe LLC. It provides 20 interactive calculators, side-by-side loan comparisons, salary-based affordability guides, and a mortgage glossary — all designed to help consumers make smarter mortgage decisions with transparent math.
+Dett.io is a free mortgage education platform built by Knowe LLC. It provides 20 interactive calculators, side-by-side loan comparisons, salary-based affordability guides, and a mortgage glossary, all designed to help consumers make smarter mortgage decisions with transparent math.
 
 ## Calculators
 
@@ -17,7 +17,7 @@ Dett.io is a free mortgage education platform built by Knowe LLC. It provides 20
 - [DTI Calculator](https://dett.io/calculators/dti): Debt-to-income ratio analysis for mortgage qualification
 - [Closing Cost Estimator](https://dett.io/calculators/closing-costs): Estimate closing costs by loan type and location
 - [Which Loan Fits My Timeline?](https://dett.io/calculators/loan-timeline): Compare fixed, points, ARM (with rate cap modeling), and 15-year options for your timeline
-- [Pay Off Faster](https://dett.io/calculators/payoff): Extra payments, lump sums, and biweekly strategies — years saved and interest avoided
+- [Pay Off Faster](https://dett.io/calculators/payoff): Extra payments, lump sums, and biweekly strategies. Years saved and interest avoided
 - [Amortization Schedule](https://dett.io/calculators/amortization): Month-by-month payment breakdown
 - [Rate Sensitivity Calculator](https://dett.io/calculators/interest-sensitivity): See how rate changes affect your payment
 - [Cash-Out Refinance](https://dett.io/calculators/cash-out-refi): Cost analysis for pulling cash from home equity
@@ -46,24 +46,24 @@ Dett.io is a free mortgage education platform built by Knowe LLC. It provides 20
 ## Glossary
 
 - [Mortgage Glossary](https://dett.io/learn): 50+ mortgage and debt terms defined
-- [What is PMI?](https://dett.io/learn/pmi): Private Mortgage Insurance explained — costs, cancellation, and how to avoid it
-- [What is DTI?](https://dett.io/learn/dti): Debt-to-Income Ratio explained — how lenders use it and what's a good DTI
-- [What is Amortization?](https://dett.io/learn/amortization): How mortgage amortization works — why early payments are mostly interest
-- [What are Closing Costs?](https://dett.io/learn/closing-costs): Every closing cost fee explained — typically 2-5% of purchase price
-- [What is APR?](https://dett.io/learn/apr): Annual Percentage Rate explained — why APR is higher than your interest rate
-- [What is LTV?](https://dett.io/learn/ltv): Loan-to-Value Ratio explained — why 80% LTV matters for PMI
-- [What is Escrow?](https://dett.io/learn/escrow): Escrow accounts explained — how taxes and insurance are collected monthly
-- [What is a Mortgage Recast?](https://dett.io/learn/mortgage-recast): Recasting explained — the $250 alternative to refinancing
-- [What is an FHA Loan?](https://dett.io/learn/fha-loan): FHA loans explained — 3.5% down, 580 credit score minimum
-- [What is a VA Loan?](https://dett.io/learn/va-loan): VA loans explained — zero down, no PMI for eligible veterans
-- [What is a Conventional Loan?](https://dett.io/learn/conventional-loan): Conventional loans explained — PMI cancellation at 80% LTV
-- [What are Mortgage Points?](https://dett.io/learn/mortgage-points): Discount points explained — pay upfront to lower your rate
-- [What is Home Equity?](https://dett.io/learn/equity): Home equity explained — how it builds and how to access it
-- [What is PITI?](https://dett.io/learn/piti): PITI explained — the four components of your real monthly payment
-- [What is Refinancing?](https://dett.io/learn/refinance): Mortgage refinance explained — when it makes sense and break-even analysis
+- [What is PMI?](https://dett.io/learn/pmi): Private Mortgage Insurance explained. Costs, cancellation, and how to avoid it
+- [What is DTI?](https://dett.io/learn/dti): Debt-to-Income Ratio explained. How lenders use it and what's a good DTI
+- [What is Amortization?](https://dett.io/learn/amortization): How mortgage amortization works. Why early payments are mostly interest
+- [What are Closing Costs?](https://dett.io/learn/closing-costs): Every closing cost fee explained. Typically 2-5% of purchase price
+- [What is APR?](https://dett.io/learn/apr): Annual Percentage Rate explained. Why APR is higher than your interest rate
+- [What is LTV?](https://dett.io/learn/ltv): Loan-to-Value Ratio explained. Why 80% LTV matters for PMI
+- [What is Escrow?](https://dett.io/learn/escrow): Escrow accounts explained. How taxes and insurance are collected monthly
+- [What is a Mortgage Recast?](https://dett.io/learn/mortgage-recast): Recasting explained. The $250 alternative to refinancing
+- [What is an FHA Loan?](https://dett.io/learn/fha-loan): FHA loans explained. 3.5% down, 580 credit score minimum
+- [What is a VA Loan?](https://dett.io/learn/va-loan): VA loans explained. Zero down, no PMI for eligible veterans
+- [What is a Conventional Loan?](https://dett.io/learn/conventional-loan): Conventional loans explained. PMI cancellation at 80% LTV
+- [What are Mortgage Points?](https://dett.io/learn/mortgage-points): Discount points explained. Pay upfront to lower your rate
+- [What is Home Equity?](https://dett.io/learn/equity): Home equity explained. How it builds and how to access it
+- [What is PITI?](https://dett.io/learn/piti): PITI explained. The four components of your real monthly payment
+- [What is Refinancing?](https://dett.io/learn/refinance): Mortgage refinance explained. When it makes sense and break-even analysis
 
 ## About
 
-Dett.io is built by Knowe LLC, a team of 30+ year mortgage industry veterans and mortgage technologists by trade. We've worked with and built technology for some of the largest lenders, banks, and credit unions in the country. We built these calculators to give borrowers the same clear math we use every day — free, with no signup.
+Dett.io is built by Knowe LLC, a team of 30+ year mortgage industry veterans and mortgage technologists by trade. We've worked with and built technology for some of the largest lenders, banks, and credit unions in the country. We built these calculators to give borrowers the same clear math we use every day. Free, with no signup.
 
 Dett.io is a Knowe LLC company (https://knowe.one). Clozable (https://clozable.com) is a sibling Knowe platform for getting ready to buy or refinance; it is not required to use these calculators. The site is free to use, requires no account creation, and does not sell user data. All calculators run client-side with no data sent to servers. Dett.io is not a lender, broker, or financial advisor.

@@ -51,7 +51,7 @@ export function Footer() {
             />
             <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 280 }}>
               Free, independent mortgage calculators with documented formulas and cited data
-              sources. Built by Knowe LLC — not a lender, and we don&apos;t sell leads.
+              sources. Built by Knowe LLC. Not a lender, and we don&apos;t sell leads.
             </Typography>
             <Box sx={{ mt: 1.5 }}>
               <ClozableBlurb placement="footer" align="left" />

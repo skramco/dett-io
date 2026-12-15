@@ -368,7 +368,7 @@ export const definitions: Definition[] = [
   {
     slug: 'piti',
     term: 'PITI (Principal, Interest, Taxes, Insurance)',
-    shortDefinition: 'PITI stands for Principal, Interest, Taxes, and Insurance — the four components that make up your total monthly mortgage payment. PITI is what lenders use to calculate your housing expense ratio.',
+    shortDefinition: 'PITI stands for Principal, Interest, Taxes, and Insurance, the four components that make up your total monthly mortgage payment. PITI is what lenders use to calculate your housing expense ratio.',
     fullExplanation: 'PITI represents your complete monthly housing cost. Principal is the portion that reduces your loan balance. Interest is the cost of borrowing. Taxes are your property taxes (collected monthly via escrow). Insurance includes homeowners insurance and, if applicable, mortgage insurance (PMI or MIP). Many borrowers are surprised that their actual monthly payment is significantly higher than the principal and interest alone. On a $360,000 loan at 6.75%, the P&I payment is $2,335, but after adding taxes ($500/month), insurance ($150/month), and PMI ($150/month), the true PITI is $3,135. Some payments also include HOA fees, making the total even higher. Lenders use PITI to calculate your front-end DTI ratio (PITI ÷ gross monthly income).',
     keyFacts: [
       'P = Principal (reduces your loan balance)',

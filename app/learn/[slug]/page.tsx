@@ -17,13 +17,13 @@ export async function generateMetadata({
   if (!def) return {};
 
   return {
-    title: `${def.term} — What It Means & Why It Matters | Dett.io`,
+    title: `${def.term}. What It Means & Why It Matters | Dett.io`,
     description: def.shortDefinition,
     alternates: {
       canonical: `https://dett.io/learn/${slug}`,
     },
     openGraph: {
-      title: `${def.term} — Mortgage Term Explained`,
+      title: `${def.term}. Mortgage Term Explained`,
       description: def.shortDefinition,
       url: `https://dett.io/learn/${slug}`,
       siteName: 'Dett.io',
