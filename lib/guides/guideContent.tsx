@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Box, Alert, Typography } from '@mui/material';
 import { AffordHouseBySalary } from '@/lib/guides/AffordHouseBySalary';
 import { VaFundingFeeAndWaiver } from '@/lib/guides/VaFundingFeeAndWaiver';
@@ -80,7 +81,7 @@ function FHAvsConventional() {
       <Callout>If you start with FHA and your credit improves, you can refinance into a conventional loan later to drop the MIP. Many buyers use FHA as a stepping stone.</Callout>
 
       <h2>The Bottom Line</h2>
-      <p>FHA is a great tool for getting into homeownership when your credit or savings aren't perfect. Conventional is better when you have strong credit and can put more down. Run both scenarios with our calculators to see which saves you more in your specific situation.</p>
+      <p>FHA is a great tool for getting into homeownership when your credit or savings aren't perfect. Conventional is better when you have strong credit and can put more down. Run both scenarios in the <Link href="/calculators/fha">FHA calculator</Link> and the <Link href="/calculators/mortgage-cost">mortgage calculator</Link> to see which saves you more in your specific situation.</p>
     </>
   );
 }
@@ -129,7 +130,7 @@ function WhatAreClosingCosts() {
       <Callout>Always compare the Loan Estimate (LE) to the Closing Disclosure (CD) you receive 3 days before closing. Some fees can increase, but many are capped by law.</Callout>
 
       <h2>The Bottom Line</h2>
-      <p>Closing costs are a significant expense that catches many first-time buyers off guard. Budget for 3% of the purchase price as a starting estimate, and use our Closing Cost Estimator to get a detailed breakdown for your specific situation.</p>
+      <p>Closing costs are a significant expense that catches many first-time buyers off guard. Budget for 3% of the purchase price as a starting estimate, and use our <Link href="/calculators/closing-costs">closing cost estimator</Link> to get a detailed breakdown for your specific situation. See typical figures in our <Link href="/closing-costs">closing costs by state</Link> guides.</p>
     </>
   );
 }
@@ -177,7 +178,7 @@ function TrueMonthlyPayment() {
       </ol>
 
       <h2>The Bottom Line</h2>
-      <p>Your mortgage payment is just the starting point. Understanding the true monthly cost of homeownership prevents financial surprises and helps you buy a home that fits your budget — not only a payment that fits a guideline. Use our True Monthly Mortgage Cost calculator to see every component of your real payment.</p>
+      <p>Your mortgage payment is just the starting point. Understanding the true monthly cost of homeownership prevents financial surprises and helps you buy a home that fits your budget — not only a payment that fits a guideline. Use our <Link href="/calculators/mortgage-cost">mortgage calculator</Link> to see every component of your real payment, or start from your state's taxes and insurance with a <Link href="/mortgage-calculator">state mortgage calculator</Link>.</p>
     </>
   );
 }

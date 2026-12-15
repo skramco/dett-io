@@ -339,6 +339,11 @@ export function HowMuchShouldIPutDown() {
           For how PMI is priced and when it can come off, use the{' '}
           <Link href="/guides/how-much-is-pmi">PMI guide</Link> instead of guessing from the down payment alone.
         </li>
+        <li>
+          Check the full payment, with taxes, insurance, PMI, and HOA, in the{' '}
+          <Link href="/calculators/mortgage-cost">mortgage calculator</Link>. The{' '}
+          <Link href="/mortgage-calculator">state mortgage calculators</Link> fill in your state's tax and insurance.
+        </li>
       </ol>
 
       <h2>Sources</h2>

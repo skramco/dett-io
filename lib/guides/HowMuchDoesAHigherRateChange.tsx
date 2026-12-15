@@ -358,6 +358,10 @@ export function HowMuchDoesAHigherRateChange() {
           If you already have a mortgage and you are comparing a new loan against it, use the{' '}
           <Link href="/guides/should-i-refinance">refinance guide</Link> instead of this page.
         </li>
+        <li>
+          See the full monthly payment at your rate, including taxes, insurance, and PMI, in the{' '}
+          <Link href="/calculators/mortgage-cost">mortgage calculator</Link>.
+        </li>
       </ol>
 
       <h2>Sources</h2>

@@ -1,10 +1,9 @@
 /**
  * Per-calculator review metadata.
  *
- * `lastUpdated` is the date (ISO 8601, YYYY-MM-DD) the calculator's formulas,
- * rate tables, and assumptions were last reviewed. Update the value here when
- * a calculator's math or data sources change — it drives the "Last updated"
- * label shown on every calculator page.
+ * Deprecated for display: the visible "Last updated" label on calculator pages
+ * now reads lib/seo/contentDates.ts, the same source as the sitemap lastmod
+ * and JSON-LD dateModified, so the three dates always agree.
  */
 export interface CalculatorMeta {
   lastUpdated: string;

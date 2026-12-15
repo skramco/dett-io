@@ -16,6 +16,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^7.3.7",
     "@mui/material": "^7.3.7",
+    "@mui/material-nextjs": "^7.3.10",
     "@react-email/components": "^1.0.6",
     "@react-email/render": "^2.0.4",
     "@supabase/ssr": "^0.12.7",

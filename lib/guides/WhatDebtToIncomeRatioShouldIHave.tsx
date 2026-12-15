@@ -290,6 +290,10 @@ export function WhatDebtToIncomeRatioShouldIHave() {
           <Link href="/guides/how-much-should-i-put-down-on-a-house">down payment guide</Link>. This page does not repeat
           those comparisons.
         </li>
+        <li>
+          Use the{' '}
+          <Link href="/calculators/mortgage-cost">mortgage calculator</Link> to get the full housing payment (PITI plus PMI and HOA) that lenders count in your DTI.
+        </li>
       </ol>
 
       <h2>Sources</h2>
