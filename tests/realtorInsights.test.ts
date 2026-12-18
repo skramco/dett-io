@@ -228,3 +228,13 @@ describe('realtor insights SQL and copy', () => {
     expect(dashboard).not.toMatch(/lead/i);
   });
 });
+
+describe('demo flyers', () => {
+  it('treats DEMO- MLS numbers as demo flyers that search engines skip', async () => {
+    const { isDemoFlyer } = await import('../lib/lo/flyer');
+    expect(isDemoFlyer({ mlsNumber: 'DEMO-A1001' })).toBe(true);
+    expect(isDemoFlyer({ mlsNumber: 'A1001' })).toBe(false);
+    expect(isDemoFlyer({ mlsNumber: null })).toBe(false);
+    expect(read('app/lo/[slug]/p/[pageId]/page.tsx')).toContain('if (isDemoFlyer(flyer)) return { title: flyerSeoTitle(flyer), robots: NO_INDEX };');
+  });
+});
