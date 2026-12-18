@@ -28,7 +28,7 @@ export const FLYER_PRINT_CSS = `
   display:flex; flex-direction:column; -webkit-print-color-adjust:exact; print-color-adjust:exact; box-sizing:border-box; }
 .fps * { box-sizing:border-box; }
 .fps > * { flex:none; }
-.fps-hero { flex:1 1 3.3in; min-height:2.65in; display:grid; grid-template-columns: 1fr 2.4in; gap:4px; }
+.fps-hero { flex:1 1 3.3in; min-height:2.4in; display:grid; grid-template-columns: 1fr 2.4in; gap:4px; }
 .fps-hero.one { grid-template-columns: 1fr; }
 .fps-main { position:relative; background:#3D4148 center/cover no-repeat; }
 .fps-side { display:grid; grid-template-rows:1fr 1fr; gap:4px; }
@@ -106,9 +106,10 @@ export const FLYER_PRINT_CSS = `
 .fps-role { font-size:9px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--mu); }
 .fps-name { font-size:15.5px; font-weight:800; margin-top:1px; }
 .fps-meta { font-size:10.5px; color:#3B414B; line-height:1.4; overflow-wrap:anywhere; }
-.fps-fine { font-size:8px; color:#6B7280; line-height:1.35; padding:6px 24px 10px; background:#F4F6F9; display:flex; gap:10px; align-items:flex-start; }
+.fps-fine { font-size:7px; color:#6B7280; line-height:1.3; padding:5px 24px 8px; background:#F4F6F9; display:flex; gap:10px; align-items:flex-start; }
 .fps-fine-text { flex:1; min-width:0; }
-.fps-fine-text p { margin:0 0 1px; }
+.fps-fine-text { column-count:2; column-gap:16px; }
+.fps-fine-text p { margin:0 0 1px; break-inside:avoid; }
 .fps-eho { width:34px; height:auto; flex-shrink:0; display:block; }
 @media print { .fps { width:auto; height:10.98in; } .fps + .fps { margin-top:0; } }
 `;
