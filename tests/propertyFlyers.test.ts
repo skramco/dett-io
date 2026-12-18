@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PAGE_COST_CENTS, PROPERTY_PAGE_LIFE_DAYS } from '../lib/lo/editorPlan';
+import { mergeRefreshedFlyer, flyerNeedsRefresh } from '../lib/lo/flyerRefresh';
 import {
+  flyerGalleryPhotos,
+  flyerPrintPhotos,
   FLYER_MAX_PHOTOS,
   flyerCalculatorInputs,
   flyerDraftFromSources,
@@ -361,3 +364,43 @@ describe('RealtyAPI agent profile', () => {
     });
   });
 });
+
+describe('printed flyer photos', () => {
+  const photos = Array.from({ length: 14 }, (_, i) => `https://img.example.com/${i}.jpg`);
+
+  it('uses the officer picks in photo order, at most three, or the first three', () => {
+    expect(flyerPrintPhotos(flyer({ photos }))).toEqual(photos.slice(0, 3));
+    const picked = sanitizeFlyer({ address: '123 Main St, Austin, TX, 78701', photos, printPhotos: [photos[9], photos[4], 'https://elsewhere.com/x.jpg', photos[7], photos[8]] });
+    expect(picked?.printPhotos).toEqual([photos[4], photos[7], photos[8]]);
+  });
+
+  it('adds a page two gallery only when turned on, without page one photos', () => {
+    expect(flyerGalleryPhotos(flyer({ photos }))).toEqual([]);
+    const gallery = flyerGalleryPhotos(flyer({ photos, printPhotos: [photos[1]], printGallery: true }));
+    expect(gallery).toHaveLength(9);
+    expect(gallery).not.toContain(photos[1]);
+    expect(gallery[0]).toBe(photos[0]);
+  });
+});
+
+describe('refreshing existing flyers', () => {
+  it('adds details and stats, keeps picks, and fills photos cut at the old cap', () => {
+    const old = flyer({ photos: photos12(), photoSource: 'listing', printPhotos: [photos12()[2]] });
+    expect(flyerNeedsRefresh(old)).toBe(true);
+    const fresh = flyer({
+      photos: [...photos12(), 'https://img.example.com/new.jpg'],
+      market: { zipCode: '78701', medianPrice: 1, medianPricePerSqft: null, medianDaysOnMarket: null, totalListings: null, medianRent: null, asOf: null },
+    });
+    const merged = mergeRefreshedFlyer(old, fresh);
+    expect(merged.market?.zipCode).toBe('78701');
+    expect(merged.photos).toHaveLength(13);
+    expect(merged.printPhotos).toEqual([photos12()[2]]);
+    expect(flyerNeedsRefresh(merged)).toBe(false);
+    const fewer = mergeRefreshedFlyer(flyer({ photos: photos12().slice(0, 5), photoSource: 'listing' }), fresh);
+    expect(fewer.photos).toHaveLength(5);
+  });
+});
+
+function photos12() {
+  return Array.from({ length: 12 }, (_, i) => `https://img.example.com/p${i}.jpg`);
+}
