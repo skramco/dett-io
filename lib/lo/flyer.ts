@@ -58,10 +58,12 @@ export interface FlyerData {
   photoSource: 'listing' | 'upload' | null;
   details: FlyerDetails | null;
   market: FlyerMarket | null;
-  /** Photos on the printed flyer's first page, in photo order. Empty means the first three. */
+  /** Photos on the printed flyer's first page, main photo first. Empty means the first three. */
   printPhotos: string[];
-  /** Adds a second printed page with the photos not on page one. */
+  /** Adds a second printed page of photos. */
   printGallery: boolean;
+  /** Page 2 photos the officer picked. Empty means the first photos not on page one. */
+  galleryPhotos: string[];
 }
 
 export const FLYER_MAX_PHOTOS = 50;
@@ -180,23 +182,29 @@ function sanitizeMarket(value: unknown): FlyerMarket | null {
   return any ? market : null;
 }
 
-/** Picks that are among the flyer's photos, kept in photo order, at most FLYER_PRINT_PHOTOS. */
-function sanitizePrintPhotos(value: unknown, photos: readonly string[]): string[] {
+/** Picks that are among the flyer's photos, in the order given (main first), without repeats. */
+function sanitizePicks(value: unknown, photos: readonly string[], max: number, exclude: readonly string[] = []): string[] {
   if (!Array.isArray(value)) return [];
-  const picked = new Set(value.map((raw) => safeImageUrl(raw)).filter((url): url is string => url !== null));
-  return photos.filter((photo) => picked.has(photo)).slice(0, FLYER_PRINT_PHOTOS);
+  const out: string[] = [];
+  for (const raw of value) {
+    const url = safeImageUrl(raw);
+    if (url && photos.includes(url) && !exclude.includes(url) && !out.includes(url)) out.push(url);
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
-/** Page one photos: the officer's picks, or the first three. */
+/** Page one photos, main first: the officer's picks, or the first three. */
 export function flyerPrintPhotos(flyer: Pick<FlyerData, 'photos' | 'printPhotos'>): string[] {
   return flyer.printPhotos.length ? flyer.printPhotos : flyer.photos.slice(0, FLYER_PRINT_PHOTOS);
 }
 
-/** Page two photos: everything not on page one, when the officer turned the gallery on. */
-export function flyerGalleryPhotos(flyer: Pick<FlyerData, 'photos' | 'printPhotos' | 'printGallery'>): string[] {
+/** Page two photos when the gallery is on: the officer's picks, or the first photos not on page one. */
+export function flyerGalleryPhotos(flyer: Pick<FlyerData, 'photos' | 'printPhotos' | 'printGallery' | 'galleryPhotos'>): string[] {
   if (!flyer.printGallery) return [];
   const first = new Set(flyerPrintPhotos(flyer));
-  return flyer.photos.filter((photo) => !first.has(photo)).slice(0, FLYER_GALLERY_PHOTOS);
+  const pool = flyer.galleryPhotos.length ? flyer.galleryPhotos : flyer.photos;
+  return pool.filter((photo) => !first.has(photo)).slice(0, FLYER_GALLERY_PHOTOS);
 }
 
 /** Accepts browser or stored input. Returns null when there is no usable address. */
@@ -236,8 +244,9 @@ export function sanitizeFlyer(value: unknown): FlyerData | null {
     photoSource: photos.length > 0 ? photoSource : null,
     details: sanitizeDetails(value.details),
     market: sanitizeMarket(value.market),
-    printPhotos: sanitizePrintPhotos(value.printPhotos, photos),
+    printPhotos: sanitizePicks(value.printPhotos, photos, FLYER_PRINT_PHOTOS),
     printGallery: value.printGallery === true,
+    galleryPhotos: sanitizePicks(value.galleryPhotos, photos, FLYER_GALLERY_PHOTOS, sanitizePicks(value.printPhotos, photos, FLYER_PRINT_PHOTOS)),
   };
 }
 
@@ -247,6 +256,7 @@ export function flyerToJson(flyer: FlyerData): { [key: string]: unknown } {
     realtor: flyer.realtor ? { ...flyer.realtor } : null,
     photos: [...flyer.photos],
     printPhotos: [...flyer.printPhotos],
+    galleryPhotos: [...flyer.galleryPhotos],
     details: flyer.details ? { ...flyer.details } : null,
     market: flyer.market ? { ...flyer.market } : null,
   };

@@ -371,7 +371,7 @@ describe('printed flyer photos', () => {
   it('uses the officer picks in photo order, at most three, or the first three', () => {
     expect(flyerPrintPhotos(flyer({ photos }))).toEqual(photos.slice(0, 3));
     const picked = sanitizeFlyer({ address: '123 Main St, Austin, TX, 78701', photos, printPhotos: [photos[9], photos[4], 'https://elsewhere.com/x.jpg', photos[7], photos[8]] });
-    expect(picked?.printPhotos).toEqual([photos[4], photos[7], photos[8]]);
+    expect(picked?.printPhotos).toEqual([photos[9], photos[4], photos[7]]);
   });
 
   it('adds a page two gallery only when turned on, without page one photos', () => {
@@ -412,10 +412,34 @@ describe('editing a published flyer', () => {
     expect(parseFlyerPrintOptions({ printPhotos: [], printGallery: 'yes' })).toBeNull();
     const photos = photos12();
     const base = flyer({ photos, listPrice: 500000, headline: 'Keep me' });
-    const next = withPrintOptions(base, { printPhotos: [photos[5], photos[1], 'https://evil.example/x.jpg', photos[9], photos[10]], printGallery: true });
-    expect(next).toMatchObject({ listPrice: 500000, headline: 'Keep me', photos, printPhotos: [photos[1], photos[5], photos[9]], printGallery: true });
+    const next = withPrintOptions(base, { printPhotos: [photos[5], photos[1], 'https://evil.example/x.jpg', photos[9], photos[10]], printGallery: true, galleryPhotos: [photos[1], photos[3]] });
+    expect(next).toMatchObject({ listPrice: 500000, headline: 'Keep me', photos, printPhotos: [photos[5], photos[1], photos[9]], printGallery: true, galleryPhotos: [photos[3]] });
     const route = readFileSync(path.join(root, 'app/api/lo/flyers/[pageId]/route.ts'), 'utf8');
     expect(route).toContain("blockWhileActing(session.user, 'flyer_print_edit')");
     expect(readFileSync(path.join(root, 'lib/lo/editFlyerPrint.ts'), 'utf8')).toContain(".eq('profile_id', profileId)");
+  });
+});
+
+describe('photo roles on the printed flyer', () => {
+  it('lets the officer pick the main photo and page 2 photos', async () => {
+    const { photoRoles, roleAvailable, setPhotoRole } = await import('../lib/lo/flyerPhotoRoles');
+    const photos = photos12();
+    let choice = { printPhotos: [] as string[], printGallery: false, galleryPhotos: [] as string[] };
+    expect(photoRoles(photos, choice).get(photos[0])).toBe('main');
+    // A new main keeps the old main on page 1 and drops the last page 1 photo.
+    choice = setPhotoRole(photos, choice, photos[6], 'main');
+    expect(choice.printPhotos).toEqual([photos[6], photos[0], photos[1]]);
+    expect(roleAvailable(photos, choice, photos[8], 'page1')).toBe(false);
+    // Page 2 turns the gallery on and keeps only the picked photos.
+    choice = setPhotoRole(photos, choice, photos[10], 'page2');
+    expect(choice.printGallery).toBe(true);
+    const roles = photoRoles(photos, choice);
+    expect(roles.get(photos[10])).toBe('page2');
+    expect([...roles.values()].filter((r) => r === 'page2')).toHaveLength(1);
+    // Once page 2 is explicit, a page 1 photo moved there leaves page 1.
+    choice = setPhotoRole(photos, choice, photos[1], 'page2');
+    expect(choice.printPhotos).toEqual([photos[6], photos[0]]);
+    const flyerWith = flyer({ photos, ...choice });
+    expect(flyerGalleryPhotos(flyerWith)).not.toContain(photos[6]);
   });
 });

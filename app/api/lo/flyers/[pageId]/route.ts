@@ -69,7 +69,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     const result = await updateOwnedFlyerPrint(service, profile.id, pageId, options);
     if (!result.ok) return NextResponse.json({ ok: false, error: 'That flyer was not found.' }, { status: 404 });
-    return NextResponse.json({ ok: true, printPhotos: result.flyer.printPhotos, printGallery: result.flyer.printGallery });
+    return NextResponse.json({ ok: true, printPhotos: result.flyer.printPhotos, printGallery: result.flyer.printGallery, galleryPhotos: result.flyer.galleryPhotos });
   } catch {
     console.error('[flyer-print-edit] failed');
     return NextResponse.json({ ok: false, error: SAVE_UNAVAILABLE }, { status: 503 });
