@@ -344,6 +344,57 @@ export interface Database {
         }
         Relationships: []
       }
+      realtor_sign_in_codes: {
+        Row: {
+          id: string
+          email: string
+          code_salt: string
+          code_hash: string
+          sent_at: string
+          failed_attempts: number
+          invalidated_at: string | null
+        }
+        Insert: {
+          id?: string
+          email: string
+          code_salt: string
+          code_hash: string
+          sent_at?: string
+          failed_attempts?: number
+          invalidated_at?: string | null
+        }
+        Update: {
+          id?: string
+          email?: string
+          code_salt?: string
+          code_hash?: string
+          sent_at?: string
+          failed_attempts?: number
+          invalidated_at?: string | null
+        }
+        Relationships: []
+      }
+      realtor_sessions: {
+        Row: {
+          token_hash: string
+          email: string
+          created_at: string
+          expires_at: string
+        }
+        Insert: {
+          token_hash: string
+          email: string
+          created_at?: string
+          expires_at: string
+        }
+        Update: {
+          token_hash?: string
+          email?: string
+          created_at?: string
+          expires_at?: string
+        }
+        Relationships: []
+      }
       lo_auth_email_sends: {
         Row: {
           id: string
@@ -730,6 +781,33 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
+      realtor_listing_flyers: {
+        Args: {
+          agent_email: string
+        }
+        Returns: {
+          page_id: string
+          published_at: string
+          expires_at: string
+          flyer: Json
+          lo_slug: string
+          lo_name: string | null
+          lo_company: string | null
+          lo_nmls_id: string | null
+          lo_photo_url: string | null
+          lo_published: boolean
+          views: number
+          qr_views: number
+          views_30d: number
+          last_view_at: string | null
+        }[]
+      }
+      realtor_email_has_flyers: {
+        Args: {
+          agent_email: string
+        }
+        Returns: boolean
+      }
       rentcast_try_consume_request: {
         Args: {
           target_month: string
