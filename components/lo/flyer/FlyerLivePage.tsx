@@ -353,31 +353,32 @@ export function FlyerLivePage({
         {/* Room under the footer on phones so the fixed bar never hides the last lines. */}
         <Box className="flyer-screen" style={vars} sx={{ minHeight: '100vh', bgcolor: PAGE_BG, color: 'text.primary', pb: { xs: '96px', sm: 0 } }}>
           <Box component="header" sx={{ bgcolor: '#fff', borderBottom: `1px solid ${LINE}` }}>
-            <Box sx={{ maxWidth: 1160, mx: 'auto', px: { xs: 2, md: 3 }, minHeight: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', py: 1 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap', fontSize: 14, minWidth: 0 }}>
+            {/* One line on desktop: the long company and brokerage names shorten with "…" so the
+                Call / Email buttons stay on the right instead of dropping to a second row. */}
+            <Box sx={{ maxWidth: 1160, mx: 'auto', px: { xs: 2, md: 3 }, minHeight: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: { xs: 'wrap', md: 'nowrap' }, py: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: { xs: 'wrap', md: 'nowrap' }, fontSize: 14, minWidth: 0, flex: '1 1 auto' }}>
                 {profile.logoUrl ? (
-                  <Box component="img" src={profile.logoUrl} alt={profile.companyLine} sx={{ height: 32, maxWidth: 140, objectFit: 'contain' }} />
-                ) : (
-                  <Avatar name={profile.fullName} url={profile.photoUrl} size={36} />
-                )}
-                <b>{profile.fullName}</b>
-                <Box component="span" sx={{ color: MUTED, display: { xs: 'none', sm: 'inline' } }}>
+                  <Box component="img" src={profile.logoUrl} alt={profile.companyLine} sx={{ height: 32, maxWidth: 140, objectFit: 'contain', flex: 'none' }} />
+                ) : null}
+                {profile.photoUrl || !profile.logoUrl ? <Avatar name={profile.fullName} url={profile.photoUrl} size={36} /> : null}
+                <Box component="b" sx={{ whiteSpace: 'nowrap', flex: 'none' }}>{profile.fullName}</Box>
+                <Box component="span" title={profile.companyLine} sx={{ color: MUTED, display: { xs: 'none', sm: 'inline' }, ...shrinkText }}>
                   {profile.companyLine}
                 </Box>
                 {flyer.realtor ? (
                   <>
-                    <Box component="span" sx={{ color: MUTED, mx: 0.5 }}>+</Box>
+                    <Box component="span" sx={{ color: MUTED, mx: 0.5, flex: 'none' }}>+</Box>
                     <Avatar name={flyer.realtor.name} url={flyer.realtor.photoUrl} size={36} dark />
-                    <b>{flyer.realtor.name}</b>
+                    <Box component="b" sx={{ whiteSpace: 'nowrap', flex: 'none' }}>{flyer.realtor.name}</Box>
                     {flyer.realtor.brokerage ? (
-                      <Box component="span" sx={{ color: MUTED, display: { xs: 'none', md: 'inline' } }}>
+                      <Box component="span" title={flyer.realtor.brokerage} sx={{ color: MUTED, display: { xs: 'none', md: 'inline' }, ...shrinkText }}>
                         {flyer.realtor.brokerage}
                       </Box>
                     ) : null}
                   </>
                 ) : null}
               </Box>
-              <Box sx={{ display: 'flex', gap: 1 }}>
+              <Box sx={{ display: 'flex', gap: 1, flex: 'none' }}>
                 {profile.phoneHref ? (
                   <Box component="a" href={profile.phoneHref} sx={{ ...btn(false) }}>
                     Call {loFirst}
@@ -1024,6 +1025,9 @@ function AffordabilityNote({ affordability, downPercent }: { affordability: Flye
     </Box>
   );
 }
+
+/** Header text that gives way first: one line, cut with "…" when space runs out. */
+const shrinkText = { whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, flex: '0 1 auto' };
 
 function btn(primary: boolean) {
   return {
