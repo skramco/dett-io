@@ -67,7 +67,7 @@ describe('sanitizeFlyer', () => {
   });
 
   it('caps photos and clears the source when there are none', () => {
-    const many = Array.from({ length: 20 }, (_, index) => `https://img.example.com/${index}.jpg`);
+    const many = Array.from({ length: 80 }, (_, index) => `https://img.example.com/${index}.jpg`);
     expect(sanitizeFlyer({ address: '1 A St, B, TX 78701', photos: many })?.photos).toHaveLength(FLYER_MAX_PHOTOS);
     expect(sanitizeFlyer({ address: '1 A St, B, TX 78701', photoSource: 'listing' })?.photoSource).toBeNull();
     expect(sanitizeFlyer({ address: '1 A St, B, TX 78701', realtor: { name: '  ' } })?.realtor).toBeNull();
@@ -173,7 +173,7 @@ describe('RealtyAPI photo extraction', () => {
       'https://ap.rdcpix.com/abc-m123456od-w1024_h768.jpg',
       'https://ap.rdcpix.com/def-m222od-w1024_h768.jpg',
     ]);
-    expect(extractRealtyApiPhotos({ photos: Array.from({ length: 30 }, (_, i) => `https://x.com/photos/${i}.jpg`) })).toHaveLength(12);
+    expect(extractRealtyApiPhotos({ photos: Array.from({ length: 80 }, (_, i) => `https://x.com/photos/${i}.jpg`) })).toHaveLength(50);
     expect(extractRealtyApiPhotos(null)).toEqual([]);
   });
 });
