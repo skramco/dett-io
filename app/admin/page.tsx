@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { AdminDashboard } from '@/components/admin/AdminDashboard';
+import { LoAccountNav } from '@/components/lo/nav/LoAccountNav';
 import { isAdminEmail } from '@/lib/admin/admin';
 import { loadAdminOverview } from '@/lib/admin/loadOverview';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
@@ -30,10 +31,13 @@ export default async function AdminPage() {
     service.from('lo_company_apply_hosts').select('company_nmls_id, host').order('company_nmls_id').limit(1000),
   ]);
   return (
-    <AdminDashboard
-      overview={overview}
-      audit={audit.error ? null : (audit.data ?? [])}
-      applyHosts={applyHosts.error ? null : (applyHosts.data ?? [])}
-    />
+    <>
+      <LoAccountNav active="admin" />
+      <AdminDashboard
+        overview={overview}
+        audit={audit.error ? null : (audit.data ?? [])}
+        applyHosts={applyHosts.error ? null : (applyHosts.data ?? [])}
+      />
+    </>
   );
 }

@@ -510,6 +510,7 @@ export function LoEditor({
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: editorColors.bg, color: editorColors.ink, overflowX: 'hidden' }}>
       <LoTopBar
+        showLogo={false}
         pageLabel={pageLabel}
         pill={{ text: profile.published ? 'Published' : 'Draft', tone: profile.published ? 'published' : 'draft' }}
         actions={

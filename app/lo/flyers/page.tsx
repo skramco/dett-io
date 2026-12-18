@@ -56,7 +56,7 @@ export default async function LoFlyersPage() {
   });
 
   return (
-    <LoFlowFrame>
+    <LoFlowFrame nav="flyers">
       <FlyerStudio
         slug={profile.slug}
         live={profile.published === true}

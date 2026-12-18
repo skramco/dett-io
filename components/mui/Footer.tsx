@@ -22,6 +22,7 @@ const footerLinks = {
   ],
   company: [
     { label: 'For loan officers', href: '/for-loan-officers' },
+    { label: 'Loan officer login', href: '/lo/start' },
     { label: 'About', href: '/about' },
     { label: 'Methodology', href: '/methodology' },
     { label: 'Privacy Policy', href: '/privacy' },
