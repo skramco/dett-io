@@ -12,6 +12,8 @@ export const EXTRA_AUTO_SWITCH_AT = 3;
 
 export const BASE_MONTH_DOLLARS = 5;
 export const BASE_YEAR_DOLLARS = 54;
+/** Whole-percent saving of yearly billing vs 12 monthly payments (10 at $5/mo vs $54/yr). */
+export const YEARLY_DISCOUNT_PERCENT = Math.round((1 - BASE_YEAR_DOLLARS / (BASE_MONTH_DOLLARS * 12)) * 100);
 export const EXTRA_EACH_DOLLARS = 1;
 export const EXTRA_ALL_DOLLARS = 3;
 export const REMOVE_BRAND_DOLLARS = 20;
