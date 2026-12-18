@@ -102,6 +102,17 @@ export function LoCalculatorFrame({
                 top: 16,
                 alignSelf: 'flex-start',
               },
+              // The results column is fixed at 420px here, so the public pages'
+              // 4-up metric row (sm: 3) leaves each card about 95px wide. Show
+              // the metric cards 2 per row instead; a lone last card spans the row.
+              '& [data-pdf-capture] > .MuiGrid-container > .MuiGrid-root:nth-of-type(2) .MuiGrid-root:has(> [data-metric-card])': {
+                width: 'calc(50% - var(--Grid-parent-columnSpacing) / 2) !important',
+                flexBasis: 'auto !important',
+                maxWidth: 'none !important',
+              },
+              '& [data-pdf-capture] > .MuiGrid-container > .MuiGrid-root:nth-of-type(2) .MuiGrid-root:has(> [data-metric-card]):last-child:nth-child(odd)': {
+                width: '100% !important',
+              },
             },
           })}
         >
