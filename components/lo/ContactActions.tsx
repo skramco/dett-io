@@ -4,8 +4,9 @@ import { Email, OpenInNew, Phone } from '@mui/icons-material';
 import { useId } from 'react';
 import { Box, Button } from '@mui/material';
 import { ApplyNotice } from '@/components/lo/ApplyNotice';
+import { loCallTarget, useCallPopup } from '@/components/lo/CallPopup';
 import { sendLoEvent } from '@/components/lo/LoPageBeacon';
-import type { ApplyButton } from '@/lib/lo/display';
+import type { ApplyButton, PublicLoProfile } from '@/lib/lo/display';
 import { useLoPageSlug } from '@/lib/lo/pageContext';
 
 const buttonSx = {
@@ -20,14 +21,19 @@ export function ContactActions({
   phoneHref,
   emailHref,
   apply,
+  callFor = null,
 }: {
   phoneHref: string | null;
+  /** The LO whose desktop Call popup the Call button opens. Phones still dial phoneHref directly. */
+  callFor?: PublicLoProfile | null;
   emailHref: string | null;
   /** Apply button with its notice. Null hides it. */
   apply: ApplyButton | null;
 }) {
   const slug = useLoPageSlug();
   const noteId = useId();
+  const callPopup = useCallPopup();
+  const call = callFor ? loCallTarget(callFor, slug) : null;
   if (!phoneHref && !emailHref && !apply) return null;
   const track = (kind: 'apply_click' | 'call_click' | 'email_click') => () => {
     if (slug) sendLoEvent({ slug, kind });
@@ -53,7 +59,7 @@ export function ContactActions({
       {phoneHref || emailHref ? (
         <Box sx={{ display: 'grid', gridTemplateColumns: phoneHref && emailHref ? '1fr 1fr' : '1fr', gap: 1.25 }}>
           {phoneHref ? (
-            <Button variant="outlined" color="primary" href={phoneHref} startIcon={<Phone />} onClick={track('call_click')} sx={buttonSx}>
+            <Button variant="outlined" color="primary" href={phoneHref} startIcon={<Phone />} onClick={call ? callPopup.onCall(call, track('call_click')) : track('call_click')} sx={buttonSx}>
               Call
             </Button>
           ) : null}
@@ -65,6 +71,7 @@ export function ContactActions({
         </Box>
       ) : null}
       {apply ? <ApplyNotice apply={apply} id={noteId} /> : null}
+      {call ? callPopup.dialog : null}
     </Box>
   );
 }
