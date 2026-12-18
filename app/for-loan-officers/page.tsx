@@ -34,6 +34,7 @@ import {
   AUTO_RENEWAL_AGREE_LABEL,
   BASE_MONTH_DOLLARS,
   BASE_YEAR_DOLLARS,
+  YEARLY_DISCOUNT_PERCENT,
   BRANDING_ADDON_NAME,
   BRANDING_ADDON_SUBLINE,
   CREDIT_POLICY_SENTENCE,
@@ -401,9 +402,17 @@ export default function ForLoanOfficersPage() {
                         <Typography component="p" sx={{ fontSize: { xs: 28, md: 36 }, fontWeight: 700, lineHeight: 1.15, m: 0 }}>
                           ${BASE_MONTH_DOLLARS}/month
                         </Typography>
-                        <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
-                          or ${BASE_YEAR_DOLLARS}/year
-                        </Typography>
+                        <Stack direction="row" spacing={1} sx={{ mt: 0.5, justifyContent: 'flex-end', alignItems: 'center' }}>
+                          <Typography variant="body1" color="text.secondary">
+                            or ${BASE_YEAR_DOLLARS}/year
+                          </Typography>
+                          <Chip
+                            label={`Save ${YEARLY_DISCOUNT_PERCENT}%`}
+                            size="small"
+                            color="success"
+                            sx={{ fontWeight: 700 }}
+                          />
+                        </Stack>
                       </Box>
                     </Stack>
                     <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5 }} data-auto-renewal="">
