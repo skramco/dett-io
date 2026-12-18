@@ -36,7 +36,7 @@ export interface FlyerData {
   photoSource: 'listing' | 'upload' | null;
 }
 
-export const FLYER_MAX_PHOTOS = 12;
+export const FLYER_MAX_PHOTOS = 50;
 export const FLYER_DEFAULT_DOWN_PAYMENT_PERCENT = 20;
 export const FLYER_REALTOR_BIO_MAX = 700;
 
