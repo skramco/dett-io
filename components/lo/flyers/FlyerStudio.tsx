@@ -44,6 +44,8 @@ interface FormState {
   photos: string[];
   listingPhotos: string[];
   realtor: { name: string; brokerage: string; license: string; phone: string; email: string; photoUrl: string; bio: string };
+  /** RentCast extras from the lookup, kept as they came. */
+  extras: Pick<FlyerData, 'details' | 'market'>;
 }
 
 const NUMBER_FIELDS: { key: NumberField; label: string; help?: string }[] = [
@@ -77,6 +79,7 @@ function emptyForm(address = ''): FormState {
     photos: [],
     listingPhotos: [],
     realtor: { name: '', brokerage: '', license: '', phone: '', email: '', photoUrl: '', bio: '' },
+    extras: { details: null, market: null },
   };
 }
 
@@ -88,6 +91,7 @@ function formFromDraft(draft: FlyerData): FormState {
   }
   base.mlsNumber = draft.mlsNumber ?? '';
   base.headline = draft.headline ?? '';
+  base.extras = { details: draft.details, market: draft.market };
   base.photos = [...draft.photos];
   base.listingPhotos = draft.photoSource === 'listing' ? [...draft.photos] : [];
   if (draft.realtor) {
@@ -114,6 +118,7 @@ function flyerFromForm(form: FormState): FlyerData | null {
     photos: form.photos,
     photoSource: fromListing ? 'listing' : 'upload',
     realtor: form.realtor.name.trim() ? form.realtor : null,
+    ...form.extras,
   });
 }
 

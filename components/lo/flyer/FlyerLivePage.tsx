@@ -15,6 +15,7 @@ import { flyerCalculatorInputs, type FlyerData } from '@/lib/lo/flyer';
 import {
   FLYER_CREDIT_SCORES,
   FLYER_TERMS,
+  aprText,
   computeFlyerScenario,
   defaultFlyerScenario,
   defaultRateForTerm,
@@ -575,6 +576,9 @@ export function FlyerLivePage({
                       {money(result.monthlyTotal)}{' '}
                       <Box component="small" sx={{ fontSize: 18, color: MUTED, fontWeight: 600 }}>/ mo</Box>
                     </Box>
+                    <Box data-flyer-apr="" sx={{ fontSize: 14, color: MUTED, mt: 1 }}>
+                      {scenario.rate}% rate · {aprText(result.apr)} APR (estimated) · {scenario.termYears}-year fixed, {scenario.termYears * 12} monthly payments · {scenario.downPercent}% down
+                    </Box>
                     <Box sx={{ display: 'flex', height: 14, borderRadius: '7px', overflow: 'hidden', my: 2, bgcolor: '#EEF1F5' }}>
                       {parts.map((part) => (
                         <Box key={part.key} sx={{ width: `${(part.value / result.monthlyTotal) * 100}%`, bgcolor: part.color, transition: 'width .2s' }} />
@@ -662,7 +666,7 @@ export function FlyerLivePage({
                               onClick={() => set('rate', move.rate)}
                               sx={{ flex: 1, border: 0, font: 'inherit', cursor: 'pointer', textAlign: 'center', borderRadius: '8px', py: 1.25, bgcolor: move.current ? 'var(--b)' : PAGE_BG, color: move.current ? 'var(--bo)' : 'text.primary' }}
                             >
-                              <Box sx={{ fontSize: 12, opacity: 0.85 }}>{move.rate}%</Box>
+                              <Box sx={{ fontSize: 12, opacity: 0.85 }}>{move.rate}% · {aprText(move.apr)} APR</Box>
                               <Box sx={{ fontSize: 18, fontWeight: 800 }}>{money(move.monthlyTotal)}</Box>
                             </Box>
                           ))}

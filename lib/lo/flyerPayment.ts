@@ -34,8 +34,12 @@ export interface FlyerScenarioResult {
   cashToClose: number;
   /** Gross yearly income where the housing payment is 28% of income. */
   incomeToQualify: number;
-  downOptions: { percent: number; downPayment: number; monthlyTotal: number }[];
-  rateMoves: { rate: number; monthlyTotal: number; current: boolean }[];
+  /** Estimated APR for the chosen down payment and rate. See estimateApr. */
+  apr: number;
+  /** Fees counted as prepaid finance charges in the APR. */
+  financeCharges: number;
+  downOptions: { percent: number; downPayment: number; monthlyTotal: number; apr: number }[];
+  rateMoves: { rate: number; monthlyTotal: number; current: boolean; apr: number }[];
 }
 
 /** Housing-cost share of gross income used for "income to qualify". */
@@ -109,6 +113,81 @@ function monthlyAt(price: number, scenario: FlyerScenario, downPercent: number, 
   });
 }
 
+/**
+ * Estimated APR (Reg Z appendix J actuarial method, monthly periods). Prepaid
+ * finance charges are the lender fees, prepaid interest and upfront PMI from
+ * the Closing Costs calculator; monthly PMI runs until the scheduled balance
+ * reaches 78% of the price. Dett is not the creditor, so this is an estimate
+ * on the sample fees, never a quoted APR.
+ */
+export function estimateApr(input: {
+  loanAmount: number;
+  rate: number;
+  termYears: number;
+  financeCharges: number;
+  monthlyPmi: number;
+  price: number;
+}): number {
+  const { loanAmount, rate, termYears, financeCharges, monthlyPmi, price } = input;
+  const months = termYears * 12;
+  const amountFinanced = loanAmount - financeCharges;
+  if (loanAmount <= 0 || amountFinanced <= 0 || months <= 0) return rate;
+  const r = rate / 100 / 12;
+  const pi = r === 0 ? loanAmount / months : (loanAmount * r) / (1 - (1 + r) ** -months);
+  const payments: number[] = [];
+  let balance = loanAmount;
+  for (let m = 0; m < months; m += 1) {
+    const pmi = monthlyPmi > 0 && balance > price * 0.78 ? monthlyPmi : 0;
+    payments.push(pi + pmi);
+    balance -= pi - balance * r;
+  }
+  const presentValue = (monthly: number) => payments.reduce((sum, pay, i) => sum + pay / (1 + monthly) ** (i + 1), 0);
+  let low = 0;
+  let high = 0.05;
+  for (let i = 0; i < 80; i += 1) {
+    const mid = (low + high) / 2;
+    if (presentValue(mid) > amountFinanced) low = mid;
+    else high = mid;
+  }
+  return Math.round(((low + high) / 2) * 12 * 100 * 1000) / 1000;
+}
+
+function closingFor(price: number, scenario: FlyerScenario, downPercent: number, rate: number, address: string) {
+  return calculateClosingCosts({
+    homePrice: price,
+    downPaymentPercent: downPercent,
+    interestRate: rate,
+    loanTerm: scenario.termYears,
+    state: stateFromAddress(address),
+    isNewConstruction: false,
+    propertyTaxRate: price > 0 ? (scenario.propertyTaxAnnual / price) * 100 : 1.1,
+    prepaidInsurance: scenario.insuranceAnnual,
+  });
+}
+
+/** Lender fees, prepaid interest and upfront PMI: the APR's prepaid finance charges. */
+export function prepaidFinanceCharges(lineItems: readonly { name: string; category: string; amount: number }[]): number {
+  return lineItems
+    .filter((item) => item.category === 'lender' || /^Prepaid Interest|^PMI/.test(item.name))
+    .reduce((sum, item) => sum + item.amount, 0);
+}
+
+function aprAt(price: number, scenario: FlyerScenario, downPercent: number, rate: number, address: string): { apr: number; charges: number } {
+  const cost = monthlyAt(price, scenario, downPercent, rate).details as Record<string, number>;
+  const charges = prepaidFinanceCharges(closingFor(price, scenario, downPercent, rate, address).lineItems);
+  return {
+    charges,
+    apr: estimateApr({
+      loanAmount: cost.loanAmount,
+      rate,
+      termYears: scenario.termYears,
+      financeCharges: charges,
+      monthlyPmi: cost.monthlyPMI,
+      price,
+    }),
+  };
+}
+
 /** Two-letter state from "Street, City, ST, 12345" or "Street, City, ST 12345". */
 export function stateFromAddress(address: string): string {
   const match = /,\s*([A-Z]{2})[\s,]+\d{5}(?:-\d{4})?\s*$/.exec(address);
@@ -119,16 +198,8 @@ export function computeFlyerScenario(price: number, raw: FlyerScenario, address 
   const scenario = normalizeScenario(raw);
   const base = monthlyAt(price, scenario, scenario.downPercent, scenario.rate);
   const details = base.details as Record<string, number>;
-  const closing = calculateClosingCosts({
-    homePrice: price,
-    downPaymentPercent: scenario.downPercent,
-    interestRate: scenario.rate,
-    loanTerm: scenario.termYears,
-    state: stateFromAddress(address),
-    isNewConstruction: false,
-    propertyTaxRate: price > 0 ? (scenario.propertyTaxAnnual / price) * 100 : 1.1,
-    prepaidInsurance: scenario.insuranceAnnual,
-  }).details as Record<string, number>;
+  const closing = closingFor(price, scenario, scenario.downPercent, scenario.rate, address).details as Record<string, number>;
+  const current = aprAt(price, scenario, scenario.downPercent, scenario.rate, address);
 
   const monthlyTotal = details.totalMonthlyPayment;
   return {
@@ -144,12 +215,15 @@ export function computeFlyerScenario(price: number, raw: FlyerScenario, address 
     closingCosts: Math.round(closing.netClosingCosts),
     cashToClose: Math.round(closing.totalCashNeeded),
     incomeToQualify: Math.round((monthlyTotal * 12) / FLYER_FRONT_END_RATIO),
+    apr: current.apr,
+    financeCharges: Math.round(current.charges),
     downOptions: [...new Set([...FLYER_DOWN_OPTIONS, scenario.downPercent])]
       .sort((a, b) => a - b)
       .map((percent) => ({
         percent,
         downPayment: Math.round((price * percent) / 100),
         monthlyTotal: (monthlyAt(price, scenario, percent, scenario.rate).details as Record<string, number>).totalMonthlyPayment,
+        apr: aprAt(price, scenario, percent, scenario.rate, address).apr,
       })),
     rateMoves: [-FLYER_RATE_STEP, 0, FLYER_RATE_STEP].map((step) => {
       const rate = Math.round((scenario.rate + step) * 1000) / 1000;
@@ -157,6 +231,7 @@ export function computeFlyerScenario(price: number, raw: FlyerScenario, address 
         rate,
         current: step === 0,
         monthlyTotal: (monthlyAt(price, scenario, scenario.downPercent, Math.max(0.1, rate)).details as Record<string, number>).totalMonthlyPayment,
+        apr: aprAt(price, scenario, scenario.downPercent, Math.max(0.1, rate), address).apr,
       };
     }),
   };
@@ -194,4 +269,9 @@ export function scenarioFromSearch(search: string, fallback: FlyerScenario): Fly
     changed = true;
   }
   return changed ? normalizeScenario(next) : fallback;
+}
+
+/** "7.35%": APRs print with two decimals. */
+export function aprText(apr: number): string {
+  return `${apr.toFixed(2)}%`;
 }

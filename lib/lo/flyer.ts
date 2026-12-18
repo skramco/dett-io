@@ -16,6 +16,28 @@ export interface FlyerRealtor {
   bio: string | null;
 }
 
+/** Extra listing and record facts from RentCast. Not editable in the studio. */
+export interface FlyerDetails {
+  propertyType: string | null;
+  lotSize: number | null;
+  stories: number | null;
+  garageSpaces: number | null;
+  pool: boolean | null;
+  daysOnMarket: number | null;
+}
+
+/** RentCast ZIP statistics, latest month. */
+export interface FlyerMarket {
+  zipCode: string;
+  medianPrice: number | null;
+  medianPricePerSqft: number | null;
+  medianDaysOnMarket: number | null;
+  totalListings: number | null;
+  medianRent: number | null;
+  /** YYYY-MM-DD */
+  asOf: string | null;
+}
+
 export interface FlyerData {
   address: string;
   /** The listing's MLS number, shown on the page and in its URL. */
@@ -34,6 +56,8 @@ export interface FlyerData {
   realtor: FlyerRealtor | null;
   /** Where the photos came from, for attribution on the page. */
   photoSource: 'listing' | 'upload' | null;
+  details: FlyerDetails | null;
+  market: FlyerMarket | null;
 }
 
 export const FLYER_MAX_PHOTOS = 50;
@@ -117,6 +141,37 @@ function sanitizeRealtor(value: unknown): FlyerRealtor | null {
   };
 }
 
+function sanitizeDetails(value: unknown): FlyerDetails | null {
+  if (!isRecord(value)) return null;
+  const details: FlyerDetails = {
+    propertyType: text(value.propertyType, 40),
+    lotSize: amount(value.lotSize, 2_000_000_000),
+    stories: whole(value.stories, 1, 200),
+    garageSpaces: whole(value.garageSpaces, 0, 50),
+    pool: typeof value.pool === 'boolean' ? value.pool : null,
+    daysOnMarket: whole(value.daysOnMarket, 0, 10_000),
+  };
+  return Object.values(details).some((v) => v !== null) ? details : null;
+}
+
+function sanitizeMarket(value: unknown): FlyerMarket | null {
+  if (!isRecord(value)) return null;
+  const zipCode = typeof value.zipCode === 'string' && /^\d{5}$/.test(value.zipCode) ? value.zipCode : null;
+  if (!zipCode) return null;
+  const asOf = typeof value.asOf === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.asOf) ? value.asOf : null;
+  const market: FlyerMarket = {
+    zipCode,
+    medianPrice: amount(value.medianPrice, 1_000_000_000),
+    medianPricePerSqft: amount(value.medianPricePerSqft, 100_000),
+    medianDaysOnMarket: whole(value.medianDaysOnMarket, 0, 10_000),
+    totalListings: whole(value.totalListings, 0, 1_000_000),
+    medianRent: amount(value.medianRent, 1_000_000),
+    asOf,
+  };
+  const any = [market.medianPrice, market.medianPricePerSqft, market.medianDaysOnMarket, market.medianRent].some((v) => v !== null);
+  return any ? market : null;
+}
+
 /** Accepts browser or stored input. Returns null when there is no usable address. */
 export function sanitizeFlyer(value: unknown): FlyerData | null {
   if (!isRecord(value)) return null;
@@ -152,11 +207,19 @@ export function sanitizeFlyer(value: unknown): FlyerData | null {
     photos,
     realtor: sanitizeRealtor(value.realtor),
     photoSource: photos.length > 0 ? photoSource : null,
+    details: sanitizeDetails(value.details),
+    market: sanitizeMarket(value.market),
   };
 }
 
 export function flyerToJson(flyer: FlyerData): { [key: string]: unknown } {
-  return { ...flyer, realtor: flyer.realtor ? { ...flyer.realtor } : null, photos: [...flyer.photos] };
+  return {
+    ...flyer,
+    realtor: flyer.realtor ? { ...flyer.realtor } : null,
+    photos: [...flyer.photos],
+    details: flyer.details ? { ...flyer.details } : null,
+    market: flyer.market ? { ...flyer.market } : null,
+  };
 }
 
 function round(value: number, places = 0): number {
@@ -214,12 +277,20 @@ export interface FlyerSourceRecord {
   yearBuilt: number | null;
   hoaMonthly: number | null;
   annualPropertyTax: number | null;
+  propertyType?: string | null;
+  lotSize?: number | null;
+  stories?: number | null;
+  garageSpaces?: number | null;
+  pool?: boolean | null;
 }
 
 export interface FlyerSourceListing {
   listPrice: number | null;
   mlsNumber?: string | null;
   hoaMonthly: number | null;
+  daysOnMarket?: number | null;
+  propertyType?: string | null;
+  lotSize?: number | null;
   agentName: string | null;
   agentPhone: string | null;
   agentEmail: string | null;
@@ -266,6 +337,7 @@ export function flyerDraftFromSources(input: {
   listing: FlyerSourceListing | null;
   photos: readonly string[];
   agent?: FlyerSourceAgent | null;
+  market?: FlyerMarket | null;
 }): FlyerData | null {
   const { record, listing } = input;
   return sanitizeFlyer({
@@ -284,5 +356,14 @@ export function flyerDraftFromSources(input: {
     photos: [...input.photos],
     photoSource: input.photos.length > 0 ? 'listing' : null,
     realtor: realtorFromSources(listing, input.agent ?? null),
+    details: {
+      propertyType: listing?.propertyType ?? record?.propertyType ?? null,
+      lotSize: record?.lotSize ?? listing?.lotSize ?? null,
+      stories: record?.stories ?? null,
+      garageSpaces: record?.garageSpaces ?? null,
+      pool: record?.pool ?? null,
+      daysOnMarket: listing?.daysOnMarket ?? null,
+    },
+    market: input.market ?? null,
   });
 }

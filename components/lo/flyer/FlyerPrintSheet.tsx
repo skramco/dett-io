@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import type { PublicLoProfile } from '@/lib/lo/display';
 import {
-  FLYER_PAYMENT_FIGURES,
+  FLYER_PRINT_PAYMENT_FIGURES,
   LICENSING_LINE,
   NOT_A_COMMITMENT_LINE,
   TECHNOLOGY_LINE,
@@ -12,7 +12,7 @@ import {
 } from '@/lib/lo/compliance';
 import { licensedInSentence, temporaryInSentence } from '@/lib/lo/stateFooter';
 import { type FlyerData } from '@/lib/lo/flyer';
-import type { FlyerScenario, FlyerScenarioResult } from '@/lib/lo/flyerPayment';
+import { aprText, type FlyerScenario, type FlyerScenarioResult } from '@/lib/lo/flyerPayment';
 import { formatCurrency } from '@/lib/format';
 import { RATE_SOURCE, RATES_AS_OF_LABEL } from '@/lib/rates/defaultRates';
 import { BRAND_INK, brandColorTokens, mixHex } from '@/lib/theme/contrast';
@@ -46,6 +46,7 @@ export const FLYER_PRINT_CSS = `
 .fps-h { font-size:10.5px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--bx); margin:0 0 7px; }
 .fps-grid { display:grid; grid-template-columns: 1.15fr 1fr 1.5in; gap:12px; }
 .fps-grid + .fps-grid { margin-top:12px; }
+.fps-grid.row2 { grid-template-columns: 1.15fr 1fr 1.25fr; }
 .fps-card { border:1px solid var(--ln); border-radius:10px; padding:12px 13px 11px; }
 .fps-monthly { font-size:32px; font-weight:800; letter-spacing:-.02em; line-height:1; }
 .fps-monthly small { font-size:13px; font-weight:600; color:var(--mu); }
@@ -68,7 +69,7 @@ export const FLYER_PRINT_CSS = `
 .fps-rates { display:flex; gap:7px; }
 .fps-rate { flex:1; text-align:center; border-radius:8px; background:#F4F6F9; padding:8px 3px; }
 .fps-rate.now { background:var(--b); color:var(--bo); }
-.fps-rate span { display:block; font-size:10px; opacity:.85; }
+.fps-rate span { display:block; font-size:9.5px; opacity:.85; line-height:1.3; }
 .fps-rate b { display:block; font-size:16px; margin-top:2px; }
 .fps-cash { display:grid; grid-template-columns:1fr auto; row-gap:5px; font-size:11.5px; font-variant-numeric:tabular-nums; }
 .fps-cash .t { border-top:1px solid var(--ln); padding-top:6px; font-weight:800; font-size:14.5px; color:var(--bi); }
@@ -76,6 +77,9 @@ export const FLYER_PRINT_CSS = `
 .fps-ask b { font-size:12.5px; }
 .fps-home { display:grid; grid-template-columns:1fr auto; row-gap:6px; font-size:12.5px; font-variant-numeric:tabular-nums; }
 .fps-home b { text-align:right; }
+.fps-home.sm { font-size:11px; row-gap:4px; }
+.fps-home.sm span { color:var(--mu); }
+.fps-terms { font-size:10.5px; color:var(--mu); margin-top:5px; line-height:1.35; }
 .fps-grid.lean { grid-template-columns: 1.15fr 1fr 1.9in; }
 .fps-qr.lean .code { width:1.35in; height:1.35in; }
 .fps-note { font-size:9.5px; color:var(--mu); margin:7px 0 0; line-height:1.4; }
@@ -136,6 +140,30 @@ export function brandVars(primary: string | null | undefined): Record<string, st
   };
 }
 
+function lotText(sqft: number): string {
+  if (sqft >= 21_780) return `${(sqft / 43_560).toLocaleString('en-US', { maximumFractionDigits: 2 })} acres`;
+  return `${Math.round(sqft).toLocaleString('en-US')} sq ft`;
+}
+
+/** Up to six home and ZIP facts from RentCast, for the flyer's small card. */
+export function homeAndMarketRows(flyer: FlyerData): { label: string; value: string }[] {
+  const rows: { label: string; value: string }[] = [];
+  const d = flyer.details;
+  const m = flyer.market;
+  if (flyer.listPrice !== null && flyer.squareFootage) rows.push({ label: 'This home / sq ft', value: money(flyer.listPrice / flyer.squareFootage) });
+  if (m?.medianPricePerSqft) rows.push({ label: 'ZIP median / sq ft', value: money(m.medianPricePerSqft) });
+  if (m?.medianPrice) rows.push({ label: 'ZIP median price', value: money(m.medianPrice) });
+  if (d?.daysOnMarket !== null && d?.daysOnMarket !== undefined) rows.push({ label: 'Days on market', value: String(d.daysOnMarket) });
+  if (m?.medianDaysOnMarket) rows.push({ label: 'ZIP median days', value: String(m.medianDaysOnMarket) });
+  if (d?.lotSize) rows.push({ label: 'Lot', value: lotText(d.lotSize) });
+  if (m?.totalListings) rows.push({ label: 'Homes for sale in ZIP', value: m.totalListings.toLocaleString('en-US') });
+  if (m?.medianRent) rows.push({ label: 'ZIP median rent', value: `${money(m.medianRent)}/mo` });
+  if (d?.garageSpaces) rows.push({ label: 'Garage', value: `${d.garageSpaces} car` });
+  if (d?.pool) rows.push({ label: 'Pool', value: 'Yes' });
+  if (d?.propertyType) rows.push({ label: 'Type', value: d.propertyType });
+  return rows.slice(0, 5);
+}
+
 function rateText(rate: number): string {
   return `${rate.toFixed(rate * 100 % 1 === 0 ? 2 : 3).replace(/0$/, '')}%`;
 }
@@ -156,8 +184,8 @@ export function FlyerPrintSheet({
   /** sample: the officer's printed flyer. buyer: a visitor's own numbers. */
   mode: 'sample' | 'buyer';
 }) {
-  /** Payment and rate figures. Off by FLYER_PAYMENT_FIGURES; see lib/lo/compliance.ts. */
-  const paymentFigures: boolean = FLYER_PAYMENT_FIGURES;
+  /** Payment and rate figures, each rate with its estimated APR. See FLYER_PRINT_PAYMENT_FIGURES. */
+  const paymentFigures: boolean = FLYER_PRINT_PAYMENT_FIGURES;
   const [main, ...rest] = flyer.photos;
   const side = rest.slice(0, 2);
   const parts = [
@@ -176,7 +204,9 @@ export function FlyerPrintSheet({
     flyer.hoaMonthly !== null ? { v: money(flyer.hoaMonthly), l: 'HOA / mo' } : null,
   ].filter((fact): fact is { v: string; l: string } => fact !== null);
   const loFirst = profile.fullName.split(/\s+/)[0] ?? profile.fullName;
-  const assumptions = `${mode === 'sample' ? 'Sample numbers, not a quote' : 'Your numbers, not a quote'}: ${money(result.price)} list price, ${scenario.downPercent}% down, ${scenario.termYears}-year fixed at ${rateText(scenario.rate)}${mode === 'sample' ? ` (${RATE_SOURCE.shortName}, ${RATES_AS_OF_LABEL})` : ''}, ${scenario.creditScore} credit score, ${money(scenario.propertyTaxAnnual)}/yr property tax, ${money(scenario.insuranceAnnual)}/yr insurance, ${money(scenario.hoaMonthly)}/mo HOA. Under 20% down includes estimated PMI. Closing costs are estimates. Income assumes housing at 28% of gross income.`;
+  const months = scenario.termYears * 12;
+  const assumptions = `${mode === 'sample' ? 'Sample numbers, not a quote' : 'Your numbers, not a quote'}: ${money(result.price)} list price, ${scenario.downPercent}% (${money(result.downPayment)}) down, ${money(result.loanAmount)} loan, ${scenario.termYears}-year fixed at ${rateText(scenario.rate)}${mode === 'sample' ? ` (${RATE_SOURCE.shortName}, ${RATES_AS_OF_LABEL})` : ''}, ${aprText(result.apr)} estimated APR, ${months} monthly payments, ${scenario.creditScore} credit score. APRs are Dett estimates that assume ${money(result.financeCharges)} in lender fees, prepaid interest and upfront mortgage insurance at ${scenario.downPercent}% down; your lender's APR may differ. Payments include ${money(scenario.propertyTaxAnnual)}/yr property tax, ${money(scenario.insuranceAnnual)}/yr insurance and ${money(scenario.hoaMonthly)}/mo HOA, and under 20% down, estimated mortgage insurance. Rates and payments change daily. Closing costs are estimates. Income assumes housing at 28% of gross income.`;
+  const extras = homeAndMarketRows(flyer);
 
   return (
     <article className="fps" style={brandVars(profile.primaryColor)}>
@@ -223,6 +253,11 @@ export function FlyerPrintSheet({
               <div className="fps-monthly">
                 {money(result.monthlyTotal)} <small>/ mo</small>
               </div>
+              <div className="fps-terms" data-flyer-apr="">
+                {rateText(scenario.rate)} rate · {aprText(result.apr)} APR (est.)
+                <br />
+                {scenario.termYears}-year fixed · {scenario.downPercent}% down · {months} payments
+              </div>
               <div className="fps-bar">
                 {parts.map((part) => (
                   <div key={part.key} style={{ width: `${(part.value / result.monthlyTotal) * 100}%`, background: part.color }} />
@@ -248,6 +283,7 @@ export function FlyerPrintSheet({
                     <th>Down</th>
                     <th>Cash down</th>
                     <th>Monthly</th>
+                    <th>APR (est.)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -256,6 +292,7 @@ export function FlyerPrintSheet({
                       <td>{option.percent}%</td>
                       <td>{money(option.downPayment)}</td>
                       <td>{money(option.monthlyTotal)}</td>
+                      <td>{aprText(option.apr)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -271,15 +308,16 @@ export function FlyerPrintSheet({
               <span>{mode === 'sample' ? 'Scan to change the down payment, rate and more for this home' : 'Scan to pick up where you left off'}</span>
             </div>
           </div>
-          <div className="fps-grid">
+          <div className="fps-grid row2">
             <div className="fps-card">
               <div className="fps-h">If rates move</div>
               <div className="fps-rates">
                 {result.rateMoves.map((move) => (
                   <div key={move.rate} className={`fps-rate${move.current ? ' now' : ''}`}>
                     <span>
-                      {move.current ? 'At ' : ''}
-                      {rateText(move.rate)}
+                      {rateText(move.rate)} rate
+                      <br />
+                      {aprText(move.apr)} APR
                     </span>
                     <b>{money(move.monthlyTotal)}</b>
                   </div>
@@ -288,7 +326,7 @@ export function FlyerPrintSheet({
               {step > 0 ? <p className="fps-note">Every 0.5% is about {money(step)} a month on this home.</p> : null}
             </div>
             <div className="fps-card">
-              <div className="fps-h">Cash to close at {scenario.downPercent}% down</div>
+              <div className="fps-h">Cash to close</div>
               <div className="fps-cash">
                 <div>Down payment</div>
                 <div>{money(result.downPayment)}</div>
@@ -298,10 +336,19 @@ export function FlyerPrintSheet({
                 <div className="t">{money(result.cashToClose)}</div>
               </div>
             </div>
-            <div className="fps-ask">
-              <b>Ask {loFirst} about</b>
-              Lower down payment programs, rate buydowns and seller credits on this home.
-            </div>
+            {extras.length ? (
+              <div className="fps-card">
+                <div className="fps-h">{flyer.market ? `Home & ZIP ${flyer.market.zipCode}` : 'About this home'}</div>
+                <div className="fps-home sm">
+                  {extras.map((row) => [<span key={`${row.label}-l`}>{row.label}</span>, <b key={`${row.label}-v`}>{row.value}</b>])}
+                </div>
+              </div>
+            ) : (
+              <div className="fps-ask">
+                <b>Ask {loFirst} about</b>
+                Lower down payment programs, rate buydowns and seller credits on this home.
+              </div>
+            )}
           </div>
           <p className="fps-note">{assumptions}</p>
           </>
@@ -373,6 +420,7 @@ export function FlyerPrintSheet({
           <p>
             {flyer.photoSource === 'listing' ? 'Listing photos courtesy of the listing brokerage. ' : ''}
             Listing details come from third-party sources and may change.{' '}
+            {flyer.market ? `ZIP statistics from RentCast${flyer.market.asOf ? `, as of ${flyer.market.asOf}` : ''}. ` : ''}
             {paymentFigures ? 'Estimates are for illustration only, not a loan offer or pre-approval. ' : ''}
             {NOT_A_COMMITMENT_LINE}
           </p>

@@ -5,10 +5,13 @@ import { fetchRealtyApiPhotos, readRealtyApiKey } from '@/lib/realtyapi/photos';
 import { normalizeAddress } from '@/lib/rentcast/address';
 import { buildPropertiesRequest, readRentCastApiKey } from '@/lib/rentcast/client';
 import {
+  buildMarketUrl,
   buildSaleListingUrl,
+  parseRentCastMarket,
   parseRentCastRecord,
   parseRentCastSaleListing,
   type RentCastListingDraft,
+  type RentCastMarketDraft,
   type RentCastRecordDraft,
 } from '@/lib/rentcast/listing';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
@@ -36,6 +39,8 @@ export interface FlyerLookupDeps {
   fetchRecord: (query: string) => Promise<RentCastRecordDraft | null>;
   fetchListing: (query: string) => Promise<RentCastListingDraft | null>;
   fetchPhotos: (query: string) => Promise<string[]>;
+  /** RentCast ZIP statistics. Optional so older test doubles still work. */
+  fetchMarket?: (zipCode: string) => Promise<RentCastMarketDraft | null>;
   /** Listing agent's public profile by name near the property. */
   fetchAgent: (name: string, location: string) => Promise<FlyerSourceAgent | null>;
 }
@@ -49,20 +54,22 @@ export async function lookupFlyerDraft(
   const now = deps.now();
 
   const cached = await deps.readCached(normalized.key, new Date(now.getTime() - FLYER_LOOKUP_CACHE_DAYS * DAY_MS));
-  if (cached) return { ok: true, draft: cached, cached: true };
+  // Drafts saved before home details and ZIP stats were looked up are fetched again.
+  if (cached && (cached.details !== null || cached.market !== null)) return { ok: true, draft: cached, cached: true };
 
   const recent = await deps.countRecent(input.profileId, new Date(now.getTime() - DAY_MS));
   if (recent >= FLYER_LOOKUPS_PER_DAY) return { ok: false, error: FLYER_LIMIT_ERROR, status: 429 };
 
-  const [record, listing, photos] = await Promise.all([
+  const [record, listing, photos, market] = await Promise.all([
     deps.fetchRecord(normalized.query).catch(() => null),
     deps.fetchListing(normalized.query).catch(() => null),
     deps.fetchPhotos(normalized.query).catch(() => [] as string[]),
+    deps.fetchMarket ? deps.fetchMarket(normalized.zip).catch(() => null) : Promise.resolve(null),
   ]);
   const agent = listing?.agentName
     ? await deps.fetchAgent(listing.agentName, agentSearchLocation(normalized.query)).catch(() => null)
     : null;
-  const draft = flyerDraftFromSources({ address: normalized.query, record, listing, photos, agent });
+  const draft = flyerDraftFromSources({ address: normalized.query, record, listing, photos, agent, market });
   if (!draft) return { ok: false, error: FLYER_ADDRESS_ERROR, status: 400 };
 
   const found = record !== null || listing !== null || photos.length > 0;
@@ -134,6 +141,10 @@ function defaultFlyerLookupDeps(): FlyerLookupDeps {
       return parseRentCastSaleListing(
         await getJson(buildSaleListingUrl(query), { Accept: 'application/json', 'X-Api-Key': rentcastKey }),
       );
+    },
+    fetchMarket: async (zipCode) => {
+      if (!rentcastKey) return null;
+      return parseRentCastMarket(await getJson(buildMarketUrl(zipCode), { Accept: 'application/json', 'X-Api-Key': rentcastKey }));
     },
     fetchPhotos: async (query) => (realtyKey ? fetchRealtyApiPhotos(query, realtyKey) : []),
     fetchAgent: async (name, location) => (realtyKey ? fetchRealtyApiAgent({ name, location }, realtyKey) : null),

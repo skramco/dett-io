@@ -3,6 +3,8 @@ export interface NormalizedAddress {
   key: string;
   /** `Street, City, State, Zip` sent to RentCast. */
   query: string;
+  /** Five-digit ZIP. */
+  zip: string;
 }
 
 const MAX_ADDRESS_LENGTH = 240;
@@ -192,5 +194,5 @@ export function normalizeAddress(input: string): NormalizedAddress | null {
     zip,
   ].join('|');
 
-  return { key, query };
+  return { key, query, zip };
 }
