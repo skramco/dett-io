@@ -1,5 +1,5 @@
 import 'server-only';
-import { flyerToJson, FLYER_MAX_PHOTOS, type FlyerData } from '@/lib/lo/flyer';
+import { flyerToJson, FLYER_MAX_PHOTOS, sanitizeFlyer, type FlyerData } from '@/lib/lo/flyer';
 import { lookupFlyerDraft } from '@/lib/lo/flyerLookup';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
 import type { Json } from '@/lib/supabase/types';
@@ -35,7 +35,11 @@ export async function refreshFlyerData(input: { pageId: string; profileId: strin
   if (!service) return;
   const result = await lookupFlyerDraft({ profileId: input.profileId, address: input.flyer.address });
   if (!result.ok || (result.draft.details === null && result.draft.market === null)) return;
-  const merged = mergeRefreshedFlyer(input.flyer, result.draft);
+  // Merge into the row as it is now, so an edit saved during the lookup is kept.
+  const latest = await service.from('lo_property_pages').select('flyer').eq('id', input.pageId).maybeSingle();
+  const current = latest.data?.flyer ? sanitizeFlyer(latest.data.flyer) : null;
+  if (!current || !flyerNeedsRefresh(current)) return;
+  const merged = mergeRefreshedFlyer(current, result.draft);
   const { error } = await service
     .from('lo_property_pages')
     .update({ flyer: flyerToJson(merged) as Json })
