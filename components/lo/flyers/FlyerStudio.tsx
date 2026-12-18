@@ -1,5 +1,6 @@
 'use client';
 
+import { FLYER_AGENT_INSIGHTS_NOTE } from '@/lib/realtor/copy';
 import { Box, Typography } from '@mui/material';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { QrCodePanel } from '@/components/lo/QrCodePanel';
@@ -722,6 +723,7 @@ export function FlyerStudio({
                 onChange={(event: ChangeEvent<HTMLTextAreaElement>) => update({ realtor: { ...form.realtor, bio: event.target.value } })}
                 sx={{ ...editorInputSx, height: 'auto', py: 1.25, resize: 'vertical' }}
               />
+              <FieldHelp>{FLYER_AGENT_INSIGHTS_NOTE}</FieldHelp>
             </Box>
 
             {needsAttestation ? (
