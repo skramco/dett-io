@@ -29,6 +29,12 @@ const nextConfig: NextConfig = {
     }));
 
     return [
+      // Easy-to-remember sign-in URLs for loan officers and admins.
+      ...['/login', '/signin', '/sign-in', '/log-in'].map((source) => ({
+        source,
+        destination: '/lo/start',
+        permanent: false,
+      })),
       {
         source: '/partners',
         destination: '/embed',

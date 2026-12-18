@@ -8,7 +8,9 @@ export function LoTopBar({
   pageLabel,
   pill,
   actions,
+  showLogo = true,
 }: {
+  showLogo?: boolean;
   pageLabel?: string;
   pill?: { text: string; tone: 'draft' | 'published' };
   actions?: ReactNode;
@@ -29,15 +31,15 @@ export function LoTopBar({
         px: { xs: '14px', sm: 3 },
       }}
     >
-      <Box component="img" src="/logo.png" alt="Dett.io" sx={{ height: 28, width: 'auto', display: 'block' }} />
+      {showLogo ? (
+        <Box component="img" src="/logo.png" alt="Dett.io" sx={{ height: 28, width: 'auto', display: 'block' }} />
+      ) : null}
       {pageLabel ? (
         <Box
           sx={{
             fontWeight: 700,
             fontSize: 15,
-            borderLeft: `1px solid ${editorColors.line}`,
-            pl: 2,
-            ml: 0.5,
+            ...(showLogo ? { borderLeft: `1px solid ${editorColors.line}`, pl: 2, ml: 0.5 } : {}),
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',

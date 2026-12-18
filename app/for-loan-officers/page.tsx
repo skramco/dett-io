@@ -145,6 +145,12 @@ function PageActions({ align }: { align: 'flex-start' | 'center' }) {
       >
         See an example
       </Button>
+      <Typography variant="body2" color="text.secondary" sx={{ alignSelf: 'center', textAlign: 'center' }}>
+        Already have a page?{' '}
+        <Link href="/lo/start" style={{ color: 'inherit', fontWeight: 700 }}>
+          Log in
+        </Link>
+      </Typography>
     </Stack>
   );
 }
