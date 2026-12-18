@@ -41,7 +41,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     profile: model.profile,
     scenario: parsed.scenario,
     result,
-    pageUrl: loPropertyPageUrl(parsed.slug, pageId),
+    pageUrl: loPropertyPageUrl(parsed.slug, model.pageId, model.flyer),
   });
 
   try {
