@@ -13,7 +13,11 @@ import { LoEditor } from '../components/lo/LoEditor';
 import { COMPANY_APPROVAL_ATTESTATION, companyLicensingChanged } from '../lib/lo/attestation';
 import { saveLoDraft, type ClaimStore } from '../lib/lo/auth/claim';
 import type { LoDraftProfile } from '../lib/lo/auth/slugClaim';
-import { FLYER_PAYMENT_FIGURES } from '../lib/lo/compliance';
+import { writeFileSync } from 'node:fs';
+import { FlyerPrintSheet } from '../components/lo/flyer/FlyerPrintSheet';
+import { FLYER_PAYMENT_FIGURES, FLYER_PRINT_PAYMENT_FIGURES } from '../lib/lo/compliance';
+import { sanitizeFlyer } from '../lib/lo/flyer';
+import { aprText, computeFlyerScenario, defaultFlyerScenario, estimateApr } from '../lib/lo/flyerPayment';
 import { toPublicLoProfile } from '../lib/lo/display';
 import {
   AUTO_RENEWAL_AGREE_LABEL,
@@ -119,14 +123,56 @@ function publicProfile(overrides: Partial<LoDraftProfile> = {}) {
 const textOf = (html: string) => html.replace(/<style[^>]*>.*?<\/style>/g, '').replace(/<[^>]+>/g, '');
 
 describe('flyers', () => {
-  it('prints no payment or rate figures and keeps the Realtor block', () => {
+  it('keeps live figures behind an input and the Realtor block on print', () => {
     expect(FLYER_PAYMENT_FIGURES).toBe(false);
     const print = read('components/lo/flyer/FlyerPrintSheet.tsx');
-    expect(print).toContain('const paymentFigures: boolean = FLYER_PAYMENT_FIGURES');
+    expect(print).toContain('const paymentFigures: boolean = FLYER_PRINT_PAYMENT_FIGURES');
     expect(print).toContain('data-flyer-qr');
     const live = read('components/lo/flyer/FlyerLivePage.tsx');
     expect(live).toContain('useState(FLYER_PAYMENT_FIGURES)');
     expect(live).toContain('data-flyer-figures-waiting');
+    expect(live).toContain('data-flyer-apr');
+  });
+
+  it('prints every rate with an estimated APR and the repayment terms', () => {
+    expect(FLYER_PRINT_PAYMENT_FIGURES).toBe(true);
+    const flyer = sanitizeFlyer({
+      address: '1 Running Brook Dr, Coto De Caza, CA, 92679',
+      listPrice: 4_100_000,
+      hoaMonthly: 385,
+      bedrooms: 5,
+      bathrooms: 4.5,
+      squareFootage: 6013,
+      yearBuilt: 2002,
+      downPaymentPercent: 20,
+      photos: ['https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200'],
+      photoSource: 'listing',
+      realtor: { name: 'Pat Agent', brokerage: 'Sample Realty', phone: '949-555-0100' },
+      details: { lotSize: 21000, daysOnMarket: 12, garageSpaces: 3, pool: true, propertyType: 'Single Family' },
+      market: { zipCode: '92679', medianPrice: 2_150_000, medianPricePerSqft: 640, medianDaysOnMarket: 41, totalListings: 58, medianRent: 7400, asOf: '2026-12-01' },
+    });
+    if (!flyer || flyer.listPrice === null) throw new Error('fixture');
+    const scenario = defaultFlyerScenario(flyer);
+    const result = computeFlyerScenario(flyer.listPrice, scenario, flyer.address);
+    expect(result.apr).toBeGreaterThan(scenario.rate);
+    const html = renderToStaticMarkup(
+      <FlyerPrintSheet flyer={flyer} profile={publicProfile()!} scenario={scenario} result={result} qrSvg="<svg></svg>" mode="sample" />,
+    );
+    if (process.env.FLYER_PREVIEW) writeFileSync(process.env.FLYER_PREVIEW, `<!doctype html><html><body style="margin:0">${html}</body></html>`);
+    const text = textOf(html);
+    for (const move of result.rateMoves) expect(text).toContain(`${aprText(move.apr)} APR`);
+    for (const option of result.downOptions) expect(text).toContain(aprText(option.apr));
+    expect(text).toContain('360 monthly payments');
+    expect(text).toContain('estimated APR');
+    expect(text).toContain('ZIP statistics from RentCast');
+  });
+
+  it('estimates APR from fees with the actuarial method', () => {
+    expect(estimateApr({ loanAmount: 200_000, rate: 6, termYears: 30, financeCharges: 0, monthlyPmi: 0, price: 250_000 })).toBeCloseTo(6, 3);
+    // $200k at 6% over 30 years with $4,000 of finance charges is about 6.19%.
+    expect(estimateApr({ loanAmount: 200_000, rate: 6, termYears: 30, financeCharges: 4_000, monthlyPmi: 0, price: 250_000 })).toBeCloseTo(6.19, 1);
+    const withPmi = estimateApr({ loanAmount: 237_500, rate: 6, termYears: 30, financeCharges: 4_000, monthlyPmi: 100, price: 250_000 });
+    expect(withPmi).toBeGreaterThan(6.25);
   });
 
   it('drops the false split attestation', () => {

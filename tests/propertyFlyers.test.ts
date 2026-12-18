@@ -13,7 +13,7 @@ import {
 import { FLYER_LOOKUPS_PER_DAY, lookupFlyerDraft, type FlyerLookupDeps } from '../lib/lo/flyerLookup';
 import { agentNameMatches, agentSearchLocation, fetchRealtyApiAgent } from '../lib/realtyapi/agents';
 import { extractRealtyApiPhotos } from '../lib/realtyapi/photos';
-import { buildSaleListingUrl, latestPropertyTax, parseRentCastRecord, parseRentCastSaleListing } from '../lib/rentcast/listing';
+import { buildMarketUrl, buildSaleListingUrl, latestPropertyTax, parseRentCastMarket, parseRentCastRecord, parseRentCastSaleListing } from '../lib/rentcast/listing';
 
 const root = path.join(__dirname, '..');
 
@@ -135,17 +135,35 @@ describe('RentCast flyer parsers', () => {
   it('parses a property record and an active sale listing', () => {
     expect(
       parseRentCastRecord([{ bedrooms: 3, bathrooms: 2, squareFootage: 1500, yearBuilt: 2001, hoa: { fee: 50 }, propertyTaxes: { '2024': { year: 2024, total: 4800 } } }]),
-    ).toEqual({ bedrooms: 3, bathrooms: 2, squareFootage: 1500, yearBuilt: 2001, hoaMonthly: 50, annualPropertyTax: 4800 });
+    ).toEqual({
+      bedrooms: 3,
+      bathrooms: 2,
+      squareFootage: 1500,
+      yearBuilt: 2001,
+      hoaMonthly: 50,
+      annualPropertyTax: 4800,
+      propertyType: null,
+      lotSize: null,
+      stories: null,
+      garageSpaces: null,
+      pool: null,
+    });
+    expect(
+      parseRentCastRecord([{ propertyType: 'Single Family', lotSize: 8000, features: { floorCount: 2, garageSpaces: 2, pool: true } }]),
+    ).toMatchObject({ propertyType: 'Single Family', lotSize: 8000, stories: 2, garageSpaces: 2, pool: true });
     expect(parseRentCastRecord([])).toBeNull();
 
     const listing = parseRentCastSaleListing([
       { status: 'Inactive', price: 1 },
-      { status: 'Active', price: 425000, hoa: { fee: 120 }, listingAgent: { name: 'Pat Agent', phone: '5125550100', email: 'pat@example.com' }, listingOffice: { name: 'Hill Realty' } },
+      { status: 'Active', price: 425000, daysOnMarket: 9, hoa: { fee: 120 }, listingAgent: { name: 'Pat Agent', phone: '5125550100', email: 'pat@example.com' }, listingOffice: { name: 'Hill Realty' } },
     ]);
     expect(listing).toEqual({
       listPrice: 425000,
       hoaMonthly: 120,
       status: 'Active',
+      daysOnMarket: 9,
+      propertyType: null,
+      lotSize: null,
       agentName: 'Pat Agent',
       agentPhone: '5125550100',
       agentEmail: 'pat@example.com',
@@ -154,6 +172,19 @@ describe('RentCast flyer parsers', () => {
     expect(buildSaleListingUrl('1 A St, Austin, TX, 78701')).toBe(
       'https://api.rentcast.io/v1/listings/sale?address=1+A+St%2C+Austin%2C+TX%2C+78701&limit=5',
     );
+  });
+
+  it('parses ZIP market statistics', () => {
+    expect(buildMarketUrl('78701')).toBe('https://api.rentcast.io/v1/markets?zipCode=78701&dataType=All&historyRange=1');
+    expect(
+      parseRentCastMarket({
+        zipCode: '78701',
+        saleData: { lastUpdatedDate: '2026-12-01T00:00:00.000Z', medianPrice: 550000, medianPricePerSquareFoot: 410, medianDaysOnMarket: 38, totalListings: 120 },
+        rentalData: { medianRent: 2400 },
+      }),
+    ).toEqual({ zipCode: '78701', medianPrice: 550000, medianPricePerSqft: 410, medianDaysOnMarket: 38, totalListings: 120, medianRent: 2400, asOf: '2026-12-01' });
+    expect(parseRentCastMarket({ zipCode: '78701', saleData: {}, rentalData: {} })).toBeNull();
+    expect(parseRentCastMarket({ zipCode: 'abc', saleData: { medianPrice: 1 } })).toBeNull();
   });
 });
 
@@ -229,7 +260,7 @@ describe('lookupFlyerDraft', () => {
   });
 
   it('serves the cache without spending a request and enforces the daily cap', async () => {
-    const cached = flyer({ listPrice: 1 });
+    const cached = flyer({ listPrice: 1, details: { propertyType: null, lotSize: 5000, stories: null, garageSpaces: null, pool: null, daysOnMarket: null } });
     const hit = deps({ readCached: async () => cached, countRecent: async () => 999 });
     expect(await lookupFlyerDraft({ profileId: 'p', address: '1 A St, Austin, TX 78701' }, hit)).toEqual({
       ok: true,
@@ -244,6 +275,12 @@ describe('lookupFlyerDraft', () => {
       status: 429,
     });
     expect(capped.fetched).toBe(0);
+  });
+
+  it('looks up again when a cached draft predates home details and ZIP stats', async () => {
+    const d = deps({ readCached: async () => flyer({ listPrice: 1 }), fetchMarket: async () => ({ zipCode: '78701', medianPrice: 500000, medianPricePerSqft: null, medianDaysOnMarket: 30, totalListings: null, medianRent: null, asOf: null }) });
+    const result = await lookupFlyerDraft({ profileId: 'p', address: '1 A St, Austin, TX 78701' }, d);
+    expect(result).toMatchObject({ ok: true, cached: false, draft: { listPrice: 425000, market: { zipCode: '78701', medianPrice: 500000 } } });
   });
 
   it('does not cache an empty result', async () => {

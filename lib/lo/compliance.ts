@@ -32,6 +32,16 @@ export function equalHousingLogoSrc(variant: EqualHousingVariant): string {
  */
 export const FLYER_PAYMENT_FIGURES = false as boolean;
 
+/**
+ * Payment figures on the printed flyer (the officer's sample flyer and a
+ * buyer's "Print my flyer"). On by Mark's call, Dec 18 2026: every rate prints
+ * with an APR Dett estimates from the sample fees (estimateApr in
+ * lib/lo/flyerPayment.ts), along with the down payment and repayment terms
+ * that 12 CFR 1026.24(d)(2) asks for. Dett is not the creditor, so the APR is
+ * labeled an estimate.
+ */
+export const FLYER_PRINT_PAYMENT_FIGURES = true as boolean;
+
 export const FLYER_QR_HEADING = 'What would this home cost you each month?';
 
 export function flyerQrBody(loName: string): string {
