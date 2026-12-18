@@ -5,6 +5,7 @@ import { Box, TextField, Typography } from '@mui/material';
 import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { LoCalculatorPicker } from '@/components/lo/LoCalculatorPicker';
 import { LicensingFields } from '@/components/lo/editor/LicensingFields';
+import { applyNmlsPaste, parseNmlsLicensePaste, type NmlsFillSummary, type NmlsPasteKind } from '@/lib/lo/nmlsPaste';
 import { LoLivePreview } from '@/components/lo/editor/LoLivePreview';
 import { LoTopBar } from '@/components/lo/editor/LoTopBar';
 import { QrCodePanel } from '@/components/lo/QrCodePanel';
@@ -728,6 +729,11 @@ export function LoEditor({
                 onNewYorkConfirm={(value) => setField('ny_dfs_confirm', value)}
                 onClear={() => setForm((current) => withLicensedStates(current, []))}
                 onStateLicense={(code, key, value) => setForm((current) => setStateLicenseValue(current, code, key, value))}
+                onNmlsPaste={(kind, text) => {
+                  const result = applyNmlsPaste(form, parseNmlsLicensePaste(text), kind);
+                  if (!result.summary.empty) setForm(result.form);
+                  return result.summary;
+                }}
               />
             ) : null}
 
@@ -1129,6 +1135,7 @@ function ProfileStep({
   onStateLicense,
   newYorkConfirmed,
   onNewYorkConfirm,
+  onNmlsPaste,
 }: {
   form: LoEditorForm;
   setField: <Key extends keyof LoEditorForm>(key: Key, value: LoEditorForm[Key]) => void;
@@ -1148,6 +1155,7 @@ function ProfileStep({
   onStateLicense: (code: string, key: keyof StateLicenseInfo, value: string) => void;
   newYorkConfirmed: boolean;
   onNewYorkConfirm: (value: boolean) => void;
+  onNmlsPaste: (kind: NmlsPasteKind, text: string) => NmlsFillSummary;
 }) {
   return (
     <Box>
@@ -1236,6 +1244,7 @@ function ProfileStep({
         onEqualHousing={(value) => setField('equal_housing_variant', value)}
         onIndividualNmls={(value) => setField('individual_nmls_id', value)}
         onCompanyNmls={(value) => setField('company_nmls_id', value)}
+        onNmlsPaste={onNmlsPaste}
       />
       <EditorCard title="Contact" sub="Used by the Call and Email buttons.">
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
