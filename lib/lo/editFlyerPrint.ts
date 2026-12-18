@@ -8,22 +8,26 @@ type Client = SupabaseClient<Database>;
 export interface FlyerPrintOptions {
   printPhotos: string[];
   printGallery: boolean;
+  galleryPhotos: string[];
 }
 
 /** Reads print options from a request body. Photo URLs are checked against the flyer when saved. */
 export function parseFlyerPrintOptions(body: unknown): FlyerPrintOptions | null {
   if (!body || typeof body !== 'object') return null;
-  const record = body as { printPhotos?: unknown; printGallery?: unknown };
+  const record = body as { printPhotos?: unknown; printGallery?: unknown; galleryPhotos?: unknown };
   if (!Array.isArray(record.printPhotos) || typeof record.printGallery !== 'boolean') return null;
+  if (record.galleryPhotos !== undefined && !Array.isArray(record.galleryPhotos)) return null;
+  const strings = (list: unknown[]) => list.filter((value): value is string => typeof value === 'string').slice(0, 50);
   return {
-    printPhotos: record.printPhotos.filter((value): value is string => typeof value === 'string').slice(0, 50),
+    printPhotos: strings(record.printPhotos),
     printGallery: record.printGallery,
+    galleryPhotos: Array.isArray(record.galleryPhotos) ? strings(record.galleryPhotos) : [],
   };
 }
 
 /** The flyer with only its print photo picks and page 2 switch changed. */
 export function withPrintOptions(flyer: FlyerData, options: FlyerPrintOptions): FlyerData | null {
-  return sanitizeFlyer({ ...flyerToJson(flyer), printPhotos: options.printPhotos, printGallery: options.printGallery });
+  return sanitizeFlyer({ ...flyerToJson(flyer), printPhotos: options.printPhotos, printGallery: options.printGallery, galleryPhotos: options.galleryPhotos });
 }
 
 /**

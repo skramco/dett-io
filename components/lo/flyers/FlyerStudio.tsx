@@ -4,6 +4,8 @@ import { FLYER_AGENT_INSIGHTS_NOTE } from '@/lib/realtor/copy';
 import { Box, Typography } from '@mui/material';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { QrCodePanel } from '@/components/lo/QrCodePanel';
+import { PrintPhotoPicker } from '@/components/lo/flyers/PrintPhotoPicker';
+import type { PrintPhotoChoice } from '@/lib/lo/flyerPhotoRoles';
 import { EditorCard, FieldHelp, FieldLabel, FlowButton, LoLegalLine, Note, editorColors, editorInputSx } from '@/components/lo/editor/ui';
 import { FREE_FLYERS_PER_NMLS, PAGE_COST_CENTS, PAGE_COST_DOLLARS, PROPERTY_PAGE_LIFE_DAYS } from '@/lib/lo/editorPlan';
 import { UPGRADE_PROMPTS } from '@/lib/lo/tier';
@@ -11,7 +13,6 @@ import { withQrSource } from '@/lib/lo/analytics';
 import {
   FLYER_DEFAULT_DOWN_PAYMENT_PERCENT,
   FLYER_REALTOR_BIO_MAX,
-  FLYER_GALLERY_PHOTOS,
   FLYER_MAX_PHOTOS,
   FLYER_PRINT_PHOTOS,
   FLYER_RESPA_ATTESTATION,
@@ -31,6 +32,7 @@ export interface FlyerListItem {
   /** Page one picks as saved; empty means the first three. */
   printPhotos: string[];
   printGallery: boolean;
+  galleryPhotos: string[];
 }
 
 type NumberField =
@@ -55,6 +57,7 @@ interface FormState {
   /** Photos for page one of the printed flyer, at most FLYER_PRINT_PHOTOS. */
   printPhotos: string[];
   printGallery: boolean;
+  galleryPhotos: string[];
   /** RentCast extras from the lookup, kept as they came. */
   extras: Pick<FlyerData, 'details' | 'market'>;
 }
@@ -92,6 +95,7 @@ function emptyForm(address = ''): FormState {
     realtor: { name: '', brokerage: '', license: '', phone: '', email: '', photoUrl: '', bio: '' },
     printPhotos: [],
     printGallery: false,
+    galleryPhotos: [],
     extras: { details: null, market: null },
   };
 }
@@ -107,6 +111,7 @@ function formFromDraft(draft: FlyerData): FormState {
   base.extras = { details: draft.details, market: draft.market };
   base.printPhotos = flyerPrintPhotos(draft);
   base.printGallery = draft.printGallery;
+  base.galleryPhotos = draft.galleryPhotos;
   base.photos = [...draft.photos];
   base.listingPhotos = draft.photoSource === 'listing' ? [...draft.photos] : [];
   if (draft.realtor) {
@@ -135,6 +140,7 @@ function flyerFromForm(form: FormState): FlyerData | null {
     realtor: form.realtor.name.trim() ? form.realtor : null,
     printPhotos: form.printPhotos,
     printGallery: form.printGallery,
+    galleryPhotos: form.galleryPhotos,
     ...form.extras,
   });
 }
@@ -193,7 +199,7 @@ export function FlyerStudio({
   const [openQr, setOpenQr] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   /** The published flyer whose print photos and page 2 are being edited. */
-  const [editing, setEditing] = useState<{ id: string; printPhotos: string[]; printGallery: boolean } | null>(null);
+  const [editing, setEditing] = useState<({ id: string } & PrintPhotoChoice) | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -322,15 +328,11 @@ export function FlyerStudio({
     const photos = [...form.photos];
     const [photo] = photos.splice(index, 1);
     if (toFront) photos.unshift(photo);
-    update({ photos, printPhotos: toFront ? form.printPhotos : form.printPhotos.filter((p) => p !== photo) });
-  }
-
-  function togglePrintPhoto(photo: string) {
-    if (!form) return;
-    const on = form.printPhotos.includes(photo);
-    if (!on && form.printPhotos.length >= FLYER_PRINT_PHOTOS) return;
-    const picked = on ? form.printPhotos.filter((p) => p !== photo) : [...form.printPhotos, photo];
-    update({ printPhotos: form.photos.filter((p) => picked.includes(p)) });
+    update({
+      photos,
+      printPhotos: toFront ? form.printPhotos : form.printPhotos.filter((p) => p !== photo),
+      galleryPhotos: form.galleryPhotos.filter((p) => p !== photo),
+    });
   }
 
   async function publish() {
@@ -366,6 +368,7 @@ export function FlyerStudio({
           photos: flyer.photos,
           printPhotos: flyer.printPhotos,
           printGallery: flyer.printGallery,
+          galleryPhotos: flyer.galleryPhotos,
         },
         ...current,
       ]);
@@ -387,15 +390,7 @@ export function FlyerStudio({
       setEditing(null);
       return;
     }
-    setEditing({ id: item.id, printPhotos: flyerPrintPhotos(item), printGallery: item.printGallery });
-  }
-
-  function toggleEditPhoto(item: FlyerListItem, photo: string) {
-    if (!editing) return;
-    const on = editing.printPhotos.includes(photo);
-    if (!on && editing.printPhotos.length >= FLYER_PRINT_PHOTOS) return;
-    const picked = on ? editing.printPhotos.filter((p) => p !== photo) : [...editing.printPhotos, photo];
-    setEditing({ ...editing, printPhotos: item.photos.filter((p) => picked.includes(p)) });
+    setEditing({ id: item.id, printPhotos: flyerPrintPhotos(item), printGallery: item.printGallery, galleryPhotos: item.galleryPhotos });
   }
 
   async function saveEdit() {
@@ -407,9 +402,9 @@ export function FlyerStudio({
       const response = await fetch(`/api/lo/flyers/${encodeURIComponent(editing.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ printPhotos: editing.printPhotos, printGallery: editing.printGallery }),
+        body: JSON.stringify({ printPhotos: editing.printPhotos, printGallery: editing.printGallery, galleryPhotos: editing.galleryPhotos }),
       });
-      const json = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; printPhotos?: string[]; printGallery?: boolean } | null;
+      const json = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; printPhotos?: string[]; printGallery?: boolean; galleryPhotos?: string[] } | null;
       if (!response.ok || !json?.ok) {
         setError(json?.error ?? 'Those print settings were not saved. Try again shortly.');
         return;
@@ -417,7 +412,14 @@ export function FlyerStudio({
       const id = editing.id;
       setFlyers((current) =>
         current.map((item) =>
-          item.id === id ? { ...item, printPhotos: json.printPhotos ?? editing.printPhotos, printGallery: json.printGallery ?? editing.printGallery } : item,
+          item.id === id
+            ? {
+                ...item,
+                printPhotos: json.printPhotos ?? editing.printPhotos,
+                printGallery: json.printGallery ?? editing.printGallery,
+                galleryPhotos: json.galleryPhotos ?? editing.galleryPhotos,
+              }
+            : item,
         ),
       );
       setEditing(null);
@@ -604,51 +606,23 @@ export function FlyerStudio({
               Photos
             </Typography>
             <FieldHelp>
-              The first photo is the main one on the live page. Listing photos come from the listing service; remove any you don&apos;t want, or upload the
-              agent&apos;s own. Tick up to {FLYER_PRINT_PHOTOS} for the printed flyer ({form.printPhotos.length} of {FLYER_PRINT_PHOTOS} picked); the first one you tick in this order is the large photo.
+              Listing photos come from the listing service; remove any you don&apos;t want, or upload the agent&apos;s own. The main photo also leads the live page.
             </FieldHelp>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1.5 }}>
-              {form.photos.map((photo, index) => (
-                <Box key={photo} sx={{ position: 'relative', width: 120 }}>
-                  <Box component="img" src={photo} alt={`Photo ${index + 1}`} sx={{ width: 120, height: 90, objectFit: 'cover', borderRadius: '6px', display: 'block' }} />
-                  <Box
-                    component="label"
-                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: 12, mt: 0.5, cursor: 'pointer', color: form.printPhotos.includes(photo) ? 'inherit' : editorColors.muted }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={form.printPhotos.includes(photo)}
-                      disabled={!form.printPhotos.includes(photo) && form.printPhotos.length >= FLYER_PRINT_PHOTOS}
-                      onChange={() => togglePrintPhoto(photo)}
-                    />
-                    On printed flyer
-                  </Box>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
-                    {index > 0 ? (
-                      <FlowButton kind="text" size="sm" type="button" onClick={() => movePhoto(index, true)} sx={{ px: 0.5, minWidth: 0 }}>
-                        Make main
-                      </FlowButton>
-                    ) : (
-                      <Box sx={{ fontSize: 12, color: editorColors.muted, pt: 0.75 }}>Main</Box>
-                    )}
-                    <FlowButton kind="text" size="sm" type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => movePhoto(index, false)} sx={{ px: 0.5, minWidth: 0 }}>
-                      Remove
-                    </FlowButton>
-                  </Box>
-                </Box>
-              ))}
-            </Box>
-            {form.photos.length > form.printPhotos.length ? (
-              <Box component="label" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mt: 1.5, fontSize: 14, cursor: 'pointer' }}>
-                <input type="checkbox" checked={form.printGallery} onChange={(event) => update({ printGallery: event.target.checked })} style={{ marginTop: 3 }} />
-                <span>
-                  Add a second printed page with a photo gallery
-                  <Box component="span" sx={{ display: 'block', fontSize: 12, color: editorColors.muted }}>
-                    Shows up to {FLYER_GALLERY_PHOTOS} of the photos that aren&apos;t on page one.
-                  </Box>
-                </span>
-              </Box>
-            ) : null}
+            <PrintPhotoPicker
+              photos={form.photos}
+              value={{ printPhotos: form.printPhotos, printGallery: form.printGallery, galleryPhotos: form.galleryPhotos }}
+              onChange={(next) => {
+                // The print main photo also leads the live page.
+                const main = next.printPhotos[0];
+                const photos = main ? [main, ...form.photos.filter((p) => p !== main)] : form.photos;
+                update({ ...next, photos });
+              }}
+              extra={(photo, index) => (
+                <FlowButton kind="text" size="sm" type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => movePhoto(index, false)} sx={{ px: 0.5, minWidth: 0, mt: 0.25 }}>
+                  Remove
+                </FlowButton>
+              )}
+            />
             <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(event) => void addPhotos(event)} />
             <FlowButton
               kind="secondary"
@@ -818,45 +792,12 @@ export function FlyerStudio({
               {editing?.id === item.id ? (
                 <Box sx={{ mt: 1.5, p: 1.5, border: `1px solid ${editorColors.line}`, borderRadius: 1 }}>
                   <Typography sx={{ fontWeight: 700, fontSize: 15 }}>Printed flyer photos</Typography>
-                  <FieldHelp>
-                    Tick up to {FLYER_PRINT_PHOTOS} for page one ({editing.printPhotos.length} of {FLYER_PRINT_PHOTOS} picked). The first one in this order prints large.
-                    Changes are free and keep the same expiry date.
-                  </FieldHelp>
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
-                    {item.photos.map((photo, index) => {
-                      const on = editing.printPhotos.includes(photo);
-                      return (
-                        <Box key={photo} component="label" sx={{ width: 104, cursor: 'pointer', opacity: on || editing.printPhotos.length < FLYER_PRINT_PHOTOS ? 1 : 0.5 }}>
-                          <Box component="img" src={photo} alt={`Photo ${index + 1}`} sx={{ width: 104, height: 78, objectFit: 'cover', borderRadius: '6px', display: 'block', outline: on ? '3px solid var(--mui-palette-primary-main, #196bc0)' : 'none' }} />
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: 12, mt: 0.5 }}>
-                            <input
-                              type="checkbox"
-                              checked={on}
-                              disabled={!on && editing.printPhotos.length >= FLYER_PRINT_PHOTOS}
-                              onChange={() => toggleEditPhoto(item, photo)}
-                            />
-                            On printed flyer
-                          </Box>
-                        </Box>
-                      );
-                    })}
-                  </Box>
-                  {item.photos.length > editing.printPhotos.length ? (
-                    <Box component="label" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mt: 1.5, fontSize: 14, cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        checked={editing.printGallery}
-                        onChange={(event) => setEditing({ ...editing, printGallery: event.target.checked })}
-                        style={{ marginTop: 3 }}
-                      />
-                      <span>
-                        Add a second printed page with a photo gallery
-                        <Box component="span" sx={{ display: 'block', fontSize: 12, color: editorColors.muted }}>
-                          Shows up to {FLYER_GALLERY_PHOTOS} of the photos that aren&apos;t on page one.
-                        </Box>
-                      </span>
-                    </Box>
-                  ) : null}
+                  <PrintPhotoPicker
+                    photos={item.photos}
+                    value={editing}
+                    onChange={(next) => setEditing({ ...editing, ...next })}
+                  />
+                  <FieldHelp>Changes are free and keep the same expiry date.</FieldHelp>
                   <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
                     <FlowButton size="sm" type="button" disabled={savingEdit} onClick={() => void saveEdit()}>
                       {savingEdit ? 'Saving…' : 'Save'}

@@ -55,6 +55,7 @@ export default async function LoFlyersPage() {
       photos: data?.photos ?? [],
       printPhotos: data?.printPhotos ?? [],
       printGallery: data?.printGallery ?? false,
+      galleryPhotos: data?.galleryPhotos ?? [],
     };
   });
 
