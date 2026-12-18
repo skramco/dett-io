@@ -10,8 +10,11 @@ import { withQrSource } from '@/lib/lo/analytics';
 import {
   FLYER_DEFAULT_DOWN_PAYMENT_PERCENT,
   FLYER_REALTOR_BIO_MAX,
+  FLYER_GALLERY_PHOTOS,
   FLYER_MAX_PHOTOS,
+  FLYER_PRINT_PHOTOS,
   FLYER_RESPA_ATTESTATION,
+  flyerPrintPhotos,
   sanitizeFlyer,
   type FlyerData,
 } from '@/lib/lo/flyer';
@@ -44,6 +47,9 @@ interface FormState {
   photos: string[];
   listingPhotos: string[];
   realtor: { name: string; brokerage: string; license: string; phone: string; email: string; photoUrl: string; bio: string };
+  /** Photos for page one of the printed flyer, at most FLYER_PRINT_PHOTOS. */
+  printPhotos: string[];
+  printGallery: boolean;
   /** RentCast extras from the lookup, kept as they came. */
   extras: Pick<FlyerData, 'details' | 'market'>;
 }
@@ -79,6 +85,8 @@ function emptyForm(address = ''): FormState {
     photos: [],
     listingPhotos: [],
     realtor: { name: '', brokerage: '', license: '', phone: '', email: '', photoUrl: '', bio: '' },
+    printPhotos: [],
+    printGallery: false,
     extras: { details: null, market: null },
   };
 }
@@ -92,6 +100,8 @@ function formFromDraft(draft: FlyerData): FormState {
   base.mlsNumber = draft.mlsNumber ?? '';
   base.headline = draft.headline ?? '';
   base.extras = { details: draft.details, market: draft.market };
+  base.printPhotos = flyerPrintPhotos(draft);
+  base.printGallery = draft.printGallery;
   base.photos = [...draft.photos];
   base.listingPhotos = draft.photoSource === 'listing' ? [...draft.photos] : [];
   if (draft.realtor) {
@@ -118,6 +128,8 @@ function flyerFromForm(form: FormState): FlyerData | null {
     photos: form.photos,
     photoSource: fromListing ? 'listing' : 'upload',
     realtor: form.realtor.name.trim() ? form.realtor : null,
+    printPhotos: form.printPhotos,
+    printGallery: form.printGallery,
     ...form.extras,
   });
 }
@@ -221,7 +233,13 @@ export function FlyerStudio({
       const room = FLYER_MAX_PHOTOS - form.photos.length;
       const urls: string[] = [];
       for (const file of files.slice(0, Math.max(0, room))) urls.push(await uploadImage(file));
-      setForm((current) => (current ? { ...current, photos: [...current.photos, ...urls].slice(0, FLYER_MAX_PHOTOS) } : current));
+      setForm((current) => {
+        if (!current) return current;
+        const photos = [...current.photos, ...urls].slice(0, FLYER_MAX_PHOTOS);
+        // New uploads fill any open print slots.
+        const printPhotos = [...current.printPhotos, ...urls.filter((url) => photos.includes(url))].slice(0, FLYER_PRINT_PHOTOS);
+        return { ...current, photos, printPhotos: photos.filter((p) => printPhotos.includes(p)) };
+      });
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'That upload did not finish.');
     } finally {
@@ -294,7 +312,15 @@ export function FlyerStudio({
     const photos = [...form.photos];
     const [photo] = photos.splice(index, 1);
     if (toFront) photos.unshift(photo);
-    update({ photos });
+    update({ photos, printPhotos: toFront ? form.printPhotos : form.printPhotos.filter((p) => p !== photo) });
+  }
+
+  function togglePrintPhoto(photo: string) {
+    if (!form) return;
+    const on = form.printPhotos.includes(photo);
+    if (!on && form.printPhotos.length >= FLYER_PRINT_PHOTOS) return;
+    const picked = on ? form.printPhotos.filter((p) => p !== photo) : [...form.printPhotos, photo];
+    update({ printPhotos: form.photos.filter((p) => picked.includes(p)) });
   }
 
   async function publish() {
@@ -489,13 +515,25 @@ export function FlyerStudio({
               Photos
             </Typography>
             <FieldHelp>
-              The first photo is the main one. Listing photos come from the listing service; remove any you don&apos;t want, or upload the
-              agent&apos;s own.
+              The first photo is the main one on the live page. Listing photos come from the listing service; remove any you don&apos;t want, or upload the
+              agent&apos;s own. Tick up to {FLYER_PRINT_PHOTOS} for the printed flyer ({form.printPhotos.length} of {FLYER_PRINT_PHOTOS} picked); the first one you tick in this order is the large photo.
             </FieldHelp>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1.5 }}>
               {form.photos.map((photo, index) => (
                 <Box key={photo} sx={{ position: 'relative', width: 120 }}>
                   <Box component="img" src={photo} alt={`Photo ${index + 1}`} sx={{ width: 120, height: 90, objectFit: 'cover', borderRadius: '6px', display: 'block' }} />
+                  <Box
+                    component="label"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: 12, mt: 0.5, cursor: 'pointer', color: form.printPhotos.includes(photo) ? 'inherit' : editorColors.muted }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={form.printPhotos.includes(photo)}
+                      disabled={!form.printPhotos.includes(photo) && form.printPhotos.length >= FLYER_PRINT_PHOTOS}
+                      onChange={() => togglePrintPhoto(photo)}
+                    />
+                    On printed flyer
+                  </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
                     {index > 0 ? (
                       <FlowButton kind="text" size="sm" type="button" onClick={() => movePhoto(index, true)} sx={{ px: 0.5, minWidth: 0 }}>
@@ -511,6 +549,17 @@ export function FlyerStudio({
                 </Box>
               ))}
             </Box>
+            {form.photos.length > form.printPhotos.length ? (
+              <Box component="label" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mt: 1.5, fontSize: 14, cursor: 'pointer' }}>
+                <input type="checkbox" checked={form.printGallery} onChange={(event) => update({ printGallery: event.target.checked })} style={{ marginTop: 3 }} />
+                <span>
+                  Add a second printed page with a photo gallery
+                  <Box component="span" sx={{ display: 'block', fontSize: 12, color: editorColors.muted }}>
+                    Shows up to {FLYER_GALLERY_PHOTOS} of the photos that aren&apos;t on page one.
+                  </Box>
+                </span>
+              </Box>
+            ) : null}
             <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(event) => void addPhotos(event)} />
             <FlowButton
               kind="secondary"

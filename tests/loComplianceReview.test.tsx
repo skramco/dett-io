@@ -144,8 +144,17 @@ describe('flyers', () => {
       bathrooms: 4.5,
       squareFootage: 6013,
       yearBuilt: 2002,
-      downPaymentPercent: 20,
-      photos: ['https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200'],
+      downPaymentPercent: 19.5,
+      headline: 'Set at the end of a cul-de-sac in the prestigious, gated Oak View tract of Coto de Caza',
+      photos: [
+        'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200',
+        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800',
+        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
+        'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800',
+        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=800',
+        'https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=800',
+      ],
+      printGallery: true,
       photoSource: 'listing',
       realtor: { name: 'Pat Agent', brokerage: 'Sample Realty', phone: '949-555-0100' },
       details: { lotSize: 21000, daysOnMarket: 12, garageSpaces: 3, pool: true, propertyType: 'Single Family' },
@@ -165,6 +174,7 @@ describe('flyers', () => {
     expect(text).toContain('360 monthly payments');
     expect(text).toContain('estimated APR');
     expect(text).toContain('ZIP statistics from RentCast');
+    expect(html).toContain('data-flyer-gallery');
   });
 
   it('estimates APR from fees with the actuarial method', () => {

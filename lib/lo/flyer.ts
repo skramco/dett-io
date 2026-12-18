@@ -58,9 +58,17 @@ export interface FlyerData {
   photoSource: 'listing' | 'upload' | null;
   details: FlyerDetails | null;
   market: FlyerMarket | null;
+  /** Photos on the printed flyer's first page, in photo order. Empty means the first three. */
+  printPhotos: string[];
+  /** Adds a second printed page with the photos not on page one. */
+  printGallery: boolean;
 }
 
 export const FLYER_MAX_PHOTOS = 50;
+/** Photos on the printed flyer's first page: one main and two on the side. */
+export const FLYER_PRINT_PHOTOS = 3;
+/** Photos on the optional second printed page (3 x 3). */
+export const FLYER_GALLERY_PHOTOS = 9;
 export const FLYER_DEFAULT_DOWN_PAYMENT_PERCENT = 20;
 export const FLYER_REALTOR_BIO_MAX = 700;
 
@@ -172,6 +180,25 @@ function sanitizeMarket(value: unknown): FlyerMarket | null {
   return any ? market : null;
 }
 
+/** Picks that are among the flyer's photos, kept in photo order, at most FLYER_PRINT_PHOTOS. */
+function sanitizePrintPhotos(value: unknown, photos: readonly string[]): string[] {
+  if (!Array.isArray(value)) return [];
+  const picked = new Set(value.map((raw) => safeImageUrl(raw)).filter((url): url is string => url !== null));
+  return photos.filter((photo) => picked.has(photo)).slice(0, FLYER_PRINT_PHOTOS);
+}
+
+/** Page one photos: the officer's picks, or the first three. */
+export function flyerPrintPhotos(flyer: Pick<FlyerData, 'photos' | 'printPhotos'>): string[] {
+  return flyer.printPhotos.length ? flyer.printPhotos : flyer.photos.slice(0, FLYER_PRINT_PHOTOS);
+}
+
+/** Page two photos: everything not on page one, when the officer turned the gallery on. */
+export function flyerGalleryPhotos(flyer: Pick<FlyerData, 'photos' | 'printPhotos' | 'printGallery'>): string[] {
+  if (!flyer.printGallery) return [];
+  const first = new Set(flyerPrintPhotos(flyer));
+  return flyer.photos.filter((photo) => !first.has(photo)).slice(0, FLYER_GALLERY_PHOTOS);
+}
+
 /** Accepts browser or stored input. Returns null when there is no usable address. */
 export function sanitizeFlyer(value: unknown): FlyerData | null {
   if (!isRecord(value)) return null;
@@ -209,6 +236,8 @@ export function sanitizeFlyer(value: unknown): FlyerData | null {
     photoSource: photos.length > 0 ? photoSource : null,
     details: sanitizeDetails(value.details),
     market: sanitizeMarket(value.market),
+    printPhotos: sanitizePrintPhotos(value.printPhotos, photos),
+    printGallery: value.printGallery === true,
   };
 }
 
@@ -217,6 +246,7 @@ export function flyerToJson(flyer: FlyerData): { [key: string]: unknown } {
     ...flyer,
     realtor: flyer.realtor ? { ...flyer.realtor } : null,
     photos: [...flyer.photos],
+    printPhotos: [...flyer.printPhotos],
     details: flyer.details ? { ...flyer.details } : null,
     market: flyer.market ? { ...flyer.market } : null,
   };
