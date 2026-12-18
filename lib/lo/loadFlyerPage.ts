@@ -35,7 +35,13 @@ export async function loadFlyerPage(slug: string, segment: string, now = new Dat
     .select('id, profile_id, expires_at, flyer')
     .eq('id', pageId)
     .maybeSingle();
-  if (page.error || !page.data) return { kind: 'not-found' };
+  if (page.error) return { kind: 'not-found' };
+  if (!page.data) {
+    // A deleted flyer (or a mistyped id) under a real officer slug goes to the officer page,
+    // like an expired one, so printed QR codes still land somewhere useful.
+    const officer = await service.from('lo_profiles').select('id').eq('slug', slug).maybeSingle();
+    return officer.data && !officer.error ? { kind: 'expired' } : { kind: 'not-found' };
+  }
 
   const owner = await service.from('lo_profiles').select('slug').eq('id', page.data.profile_id).maybeSingle();
   if (owner.error || !owner.data || owner.data.slug !== slug) return { kind: 'not-found' };

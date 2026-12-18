@@ -174,6 +174,8 @@ export function FlyerStudio({
   const [balance, setBalance] = useState(creditCents);
   const [freeLeft, setFreeLeft] = useState(initialFreeLeft);
   const [openQr, setOpenQr] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const realtorInput = useRef<HTMLInputElement>(null);
 
@@ -334,6 +336,29 @@ export function FlyerStudio({
       setError('That flyer did not publish. Try again shortly.');
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function deleteFlyer(id: string) {
+    setDeleting(id);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/lo/flyers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const json = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      // 404 means it is already gone, so drop it from the list too.
+      if (!response.ok && response.status !== 404) {
+        setError(json?.error ?? 'That flyer was not deleted. Try again shortly.');
+        return;
+      }
+      setFlyers((current) => current.filter((item) => item.id !== id));
+      if (openQr === id) setOpenQr(null);
+      setConfirmDelete(null);
+      setNotice('Flyer deleted. Its link and QR code now open your page.');
+    } catch {
+      setError('That flyer was not deleted. Try again shortly.');
+    } finally {
+      setDeleting(null);
     }
   }
 
@@ -629,20 +654,48 @@ export function FlyerStudio({
                       : `Live through ${formatDate(item.expiresAt)}`}
                   </Typography>
                 </Box>
-                {expired ? null : (
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                    <FlowButton kind="secondary" size="sm" href={path} target="_blank" rel="noopener">
-                      Open
-                    </FlowButton>
-                    <FlowButton kind="secondary" size="sm" href={`${path}/print`} target="_blank" rel="noopener">
-                      Print
-                    </FlowButton>
-                    <FlowButton kind="text" size="sm" type="button" onClick={() => setOpenQr(openQr === item.id ? null : item.id)}>
-                      {openQr === item.id ? 'Hide QR' : 'QR code'}
-                    </FlowButton>
-                  </Box>
-                )}
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                  {expired ? null : (
+                    <>
+                      <FlowButton kind="secondary" size="sm" href={path} target="_blank" rel="noopener">
+                        Open
+                      </FlowButton>
+                      <FlowButton kind="secondary" size="sm" href={`${path}/print`} target="_blank" rel="noopener">
+                        Print
+                      </FlowButton>
+                      <FlowButton kind="text" size="sm" type="button" onClick={() => setOpenQr(openQr === item.id ? null : item.id)}>
+                        {openQr === item.id ? 'Hide QR' : 'QR code'}
+                      </FlowButton>
+                    </>
+                  )}
+                  <FlowButton
+                    kind="text"
+                    size="sm"
+                    type="button"
+                    disabled={deleting !== null}
+                    onClick={() => setConfirmDelete(confirmDelete === item.id ? null : item.id)}
+                  >
+                    Delete
+                  </FlowButton>
+                </Box>
               </Box>
+              {confirmDelete === item.id ? (
+                <Box
+                  role="alert"
+                  sx={{ mt: 1.5, p: 1.5, border: `1px solid ${editorColors.bad}`, borderRadius: 1, display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}
+                >
+                  <Typography sx={{ fontSize: 14, flex: '1 1 260px' }}>
+                    Delete this flyer for good? Its link and QR code will open your page instead. The free flyer or $
+                    {PAGE_COST_DOLLARS} of credit it used is not refunded.
+                  </Typography>
+                  <FlowButton size="sm" type="button" disabled={deleting === item.id} onClick={() => void deleteFlyer(item.id)}>
+                    {deleting === item.id ? 'Deleting…' : 'Delete flyer'}
+                  </FlowButton>
+                  <FlowButton kind="text" size="sm" type="button" disabled={deleting === item.id} onClick={() => setConfirmDelete(null)}>
+                    Keep it
+                  </FlowButton>
+                </Box>
+              ) : null}
               {openQr === item.id && !expired ? (
                 <Box sx={{ mt: 1.5 }}>
                   <QrCodePanel url={withQrSource(qrUrl)} fileBase={`dett-${slug}-flyer-${item.id.slice(0, 8)}`} caption={url} />
