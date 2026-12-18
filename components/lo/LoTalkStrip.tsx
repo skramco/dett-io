@@ -3,6 +3,7 @@
 import { useId } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { ApplyNotice } from '@/components/lo/ApplyNotice';
+import { loCallTarget, useCallPopup } from '@/components/lo/CallPopup';
 import { sendLoEvent } from '@/components/lo/LoPageBeacon';
 import type { PublicLoProfile } from '@/lib/lo/display';
 import { useLoPageSlug } from '@/lib/lo/pageContext';
@@ -10,6 +11,8 @@ import { useLoPageSlug } from '@/lib/lo/pageContext';
 export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
   const slug = useLoPageSlug();
   const noteId = useId();
+  const callPopup = useCallPopup();
+  const call = loCallTarget(profile, slug);
   const apply = profile.apply;
   const track = (kind: 'apply_click' | 'call_click' | 'email_click') => () => {
     if (slug) sendLoEvent({ slug, kind });
@@ -55,7 +58,7 @@ export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
       ) : (
         <Box sx={{ display: 'flex', gap: 1.25, flex: 'none' }}>
           {profile.phoneHref ? (
-            <Button variant="outlined" color="primary" href={profile.phoneHref} onClick={track('call_click')} sx={{ height: 46, borderRadius: '6px' }}>
+            <Button variant="outlined" color="primary" href={profile.phoneHref} onClick={call ? callPopup.onCall(call, track('call_click')) : track('call_click')} sx={{ height: 46, borderRadius: '6px' }}>
               Call
             </Button>
           ) : null}
@@ -66,6 +69,7 @@ export function LoTalkStrip({ profile }: { profile: PublicLoProfile }) {
           ) : null}
         </Box>
       )}
+      {call ? callPopup.dialog : null}
     </Box>
   );
 }

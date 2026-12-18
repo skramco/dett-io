@@ -2,6 +2,7 @@
 
 import { Box, CssBaseline, Dialog, GlobalStyles, ThemeProvider, Typography } from '@mui/material';
 import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useCallPopup } from '@/components/lo/CallPopup';
 import { ContactActions } from '@/components/lo/ContactActions';
 import { LoIllustrationLabel } from '@/components/lo/LoIllustrationLabel';
 import { LoCalculatorWorkspace } from '@/components/lo/LoCalculatorWorkspace';
@@ -194,6 +195,7 @@ export function FlyerLivePage({
   );
   const vars = useMemo(() => brandVars(profile.primaryColor), [profile.primaryColor]);
   const defaults = useMemo(() => defaultFlyerScenario(flyer), [flyer]);
+  const callPopup = useCallPopup();
   const [scenario, setScenario] = useState<FlyerScenario>(defaults);
   const [restored, setRestored] = useState(false);
   /** The visitor changed a number (or opened a link with theirs), so the URL carries them. */
@@ -343,6 +345,20 @@ export function FlyerLivePage({
   const realtorMailto = emailMailtoHref(realtor?.email);
   const realtorEmailHref = realtorMailto ? `${realtorMailto}?subject=${encodeURIComponent(`Question about ${flyer.address}`)}` : null;
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const loCall =
+    profile.phoneHref && profile.phone
+      ? { name: profile.fullName, phone: profile.phone, telHref: profile.phoneHref, request: { slug, pageId, to: 'lo' as const, topic: flyer.address } }
+      : null;
+  const realtorCall =
+    realtor?.phone && realtorPhoneHref
+      ? {
+          name: realtor.name,
+          phone: realtor.phone,
+          telHref: realtorPhoneHref,
+          // Call-back requests go by email, so an agent without one gets the number and QR code only.
+          request: realtorMailto ? { slug, pageId, to: 'realtor' as const, topic: flyer.address } : null,
+        }
+      : null;
   const card = { bgcolor: '#fff', border: `1px solid ${LINE}`, borderRadius: '12px', p: { xs: 2, md: 2.5 }, boxShadow: '0 1px 3px rgba(11,13,18,.06)' };
 
   return (
@@ -350,6 +366,7 @@ export function FlyerLivePage({
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <GlobalStyles styles={SCREEN_PRINT_CSS} />
+        {callPopup.dialog}
         {/* Room under the footer on phones so the fixed bar never hides the last lines. */}
         <Box className="flyer-screen" style={vars} sx={{ minHeight: '100vh', bgcolor: PAGE_BG, color: 'text.primary', pb: { xs: '96px', sm: 0 } }}>
           <Box component="header" sx={{ bgcolor: '#fff', borderBottom: `1px solid ${LINE}` }}>
@@ -380,7 +397,7 @@ export function FlyerLivePage({
               </Box>
               <Box sx={{ display: 'flex', gap: 1, flex: 'none' }}>
                 {profile.phoneHref ? (
-                  <Box component="a" href={profile.phoneHref} sx={{ ...btn(false) }}>
+                  <Box component="a" href={profile.phoneHref} onClick={loCall ? callPopup.onCall(loCall) : undefined} sx={{ ...btn(false) }}>
                     Call {loFirst}
                   </Box>
                 ) : null}
@@ -479,7 +496,7 @@ export function FlyerLivePage({
                     </Box>
                     <Box sx={{ display: 'flex', gap: 1 }}>
                       {realtorPhoneHref ? (
-                        <Box component="a" href={realtorPhoneHref} sx={{ ...btn(false), py: 1 }}>
+                        <Box component="a" href={realtorPhoneHref} onClick={realtorCall ? callPopup.onCall(realtorCall) : undefined} sx={{ ...btn(false), py: 1 }}>
                           Call {realtorFirst}
                         </Box>
                       ) : null}
