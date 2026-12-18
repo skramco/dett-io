@@ -8,19 +8,24 @@ import { LoCalculatorWorkspace } from '@/components/lo/LoCalculatorWorkspace';
 import { LoComplianceFooter } from '@/components/lo/LoComplianceFooter';
 import { ShareSheet } from '@/components/lo/ShareSheet';
 import { FLYER_PART_COLORS, FlyerPrintSheet, brandVars } from '@/components/lo/flyer/FlyerPrintSheet';
+import { FlyerStickyBar } from '@/components/lo/flyer/FlyerStickyBar';
 import type { LoPickInput } from '@/lib/lo/calculatorNav';
 import { emailMailtoHref, phoneTelHref, type PublicLoProfile } from '@/lib/lo/display';
 import { FLYER_PAYMENT_FIGURES } from '@/lib/lo/compliance';
 import { flyerCalculatorInputs, type FlyerData } from '@/lib/lo/flyer';
 import {
   FLYER_CREDIT_SCORES,
+  FLYER_INCOME_PARAM,
   FLYER_TERMS,
   aprText,
   computeFlyerScenario,
   defaultFlyerScenario,
   defaultRateForTerm,
+  flyerAffordability,
+  incomeFromSearch,
   scenarioFromSearch,
   scenarioToSearch,
+  type FlyerAffordability,
   type FlyerScenario,
 } from '@/lib/lo/flyerPayment';
 import { LoPageProvider } from '@/lib/lo/pageContext';
@@ -191,11 +196,12 @@ export function FlyerLivePage({
   const defaults = useMemo(() => defaultFlyerScenario(flyer), [flyer]);
   const [scenario, setScenario] = useState<FlyerScenario>(defaults);
   const [restored, setRestored] = useState(false);
-  /**
-   * Payment figures show only after the visitor changes an input (or opens a
-   * link with numbers they entered before). See FLYER_PAYMENT_FIGURES.
-   */
-  const [touched, setTouched] = useState(FLYER_PAYMENT_FIGURES);
+  /** The visitor changed a number (or opened a link with theirs), so the URL carries them. */
+  const [changed, setChanged] = useState(false);
+  /** Figures show from the start when FLYER_PAYMENT_FIGURES is on, otherwise after a change. */
+  const showFigures = FLYER_PAYMENT_FIGURES || changed;
+  /** The buyer's gross yearly income, optional. It only feeds the "does it fit" check. */
+  const [income, setIncome] = useState<number | null>(null);
   const [active, setActive] = useState(0);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const [qrSvg, setQrSvg] = useState('');
@@ -204,22 +210,27 @@ export function FlyerLivePage({
   const [sending, setSending] = useState(false);
 
   const result = useMemo(() => computeFlyerScenario(price, scenario, flyer.address), [price, scenario, flyer.address]);
+  const affordability = flyerAffordability(result.incomeToQualify, income);
   const shareUrl = `${loPropertyPageUrl(slug, pageId)}?${scenarioToSearch(scenario)}`;
 
   useEffect(() => {
     const fromLink = scenarioFromSearch(window.location.search, defaults);
     setScenario(fromLink);
-    if (fromLink !== defaults) setTouched(true);
+    const incomeFromLink = incomeFromSearch(window.location.search);
+    setIncome(incomeFromLink);
+    if (fromLink !== defaults || incomeFromLink !== null) setChanged(true);
     setRestored(true);
   }, [defaults]);
 
   useEffect(() => {
-    if (!restored || !touched) return;
+    if (!restored || !changed) return;
     const url = new URL(window.location.href);
     const ours = new URLSearchParams(scenarioToSearch(scenario));
     ours.forEach((value, key) => url.searchParams.set(key, value));
+    if (income !== null) url.searchParams.set(FLYER_INCOME_PARAM, String(income));
+    else url.searchParams.delete(FLYER_INCOME_PARAM);
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-  }, [scenario, restored, touched]);
+  }, [scenario, income, restored, changed]);
 
   useEffect(() => {
     let live = true;
@@ -250,8 +261,9 @@ export function FlyerLivePage({
       interestRate: scenario.rate,
       loanTerm: scenario.termYears,
       creditScore: scenario.creditScore,
+      ...(income !== null ? { annualIncome: income } : {}),
     }),
-    [flyer, price, scenario],
+    [flyer, price, scenario, income],
   );
 
   /**
@@ -263,7 +275,22 @@ export function FlyerLivePage({
     for (const key of Object.keys(calculatorInputs)) url.searchParams.delete(key);
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
     setScenario(update);
-    setTouched(true);
+    setChanged(true);
+  }
+
+  function changeIncome(value: number) {
+    // Same as changeScenario: drop the calculators' own income key so the buyer's flows into them.
+    const url = new URL(window.location.href);
+    url.searchParams.delete('annualIncome');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    setIncome(Number.isFinite(value) && value > 0 ? Math.round(value) : null);
+    setChanged(true);
+  }
+
+  function openCalculator() {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('run-your-numbers')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    if (income === null) window.setTimeout(() => document.getElementById('flyer-income')?.focus({ preventScroll: true }), reduceMotion ? 0 : 450);
   }
 
   function set<K extends keyof FlyerScenario>(key: K, value: FlyerScenario[K]) {
@@ -319,11 +346,12 @@ export function FlyerLivePage({
   const card = { bgcolor: '#fff', border: `1px solid ${LINE}`, borderRadius: '12px', p: { xs: 2, md: 2.5 }, boxShadow: '0 1px 3px rgba(11,13,18,.06)' };
 
   return (
-    <LoPageProvider profile={profile} slug={slug} sharedInputs={calculatorInputs}>
+    <LoPageProvider profile={profile} slug={slug} sharedInputs={calculatorInputs} pageOwnsStickyBar>
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <GlobalStyles styles={SCREEN_PRINT_CSS} />
-        <Box className="flyer-screen" style={vars} sx={{ minHeight: '100vh', bgcolor: PAGE_BG, color: 'text.primary' }}>
+        {/* Room under the footer on phones so the fixed bar never hides the last lines. */}
+        <Box className="flyer-screen" style={vars} sx={{ minHeight: '100vh', bgcolor: PAGE_BG, color: 'text.primary', pb: { xs: '96px', sm: 0 } }}>
           <Box component="header" sx={{ bgcolor: '#fff', borderBottom: `1px solid ${LINE}` }}>
             <Box sx={{ maxWidth: 1160, mx: 'auto', px: { xs: 2, md: 3 }, minHeight: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', py: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap', fontSize: 14, minWidth: 0 }}>
@@ -470,13 +498,16 @@ export function FlyerLivePage({
                 Run your numbers on this home
               </Typography>
               <Typography sx={{ color: MUTED, mt: 0.5, mb: 2.25 }}>
-                The price is set by the listing. Change any other number to see your estimate. It updates as you type.
+                The price is set by the listing. Add your income to see if this home fits, and change any other number to update your estimate.
               </Typography>
             </Box>
 
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '380px 1fr' }, gap: 2.5, alignItems: 'start' }}>
               <Box sx={card}>
                 <Box sx={{ mt: -1.75 }} />
+                <Field label="Your yearly income" hint="Optional, before taxes" htmlFor="flyer-income">
+                  <IncomeInput value={income} onChange={changeIncome} />
+                </Field>
                 <Field label="Purchase price">
                   <Box sx={{ ...inputSx, bgcolor: '#F3F5F8', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span>{money(price)}</span>
@@ -559,7 +590,8 @@ export function FlyerLivePage({
                   type="button"
                   onClick={() => {
                     changeScenario(() => defaults);
-                    setTouched(FLYER_PAYMENT_FIGURES);
+                    setIncome(null);
+                    setChanged(false);
                   }}
                   sx={{ mt: 2, p: 0, border: 0, bgcolor: 'transparent', color: 'var(--bx)', font: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
                 >
@@ -569,7 +601,8 @@ export function FlyerLivePage({
 
               <Box sx={card} aria-live="polite">
                 <LoIllustrationLabel profile={profile} calculatorSlug={null} />
-                {touched ? (
+                <AffordabilityNote affordability={affordability} downPercent={scenario.downPercent} />
+                {showFigures ? (
                   <Box data-flyer-figures="">
                     <SectionLabel>Estimated monthly cost</SectionLabel>
                     <Box sx={{ fontSize: { xs: 42, md: 52 }, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, mt: 1 }}>
@@ -793,6 +826,7 @@ export function FlyerLivePage({
           />
           <LoComplianceFooter profile={profile} />
           <ShareSheet />
+          <FlyerStickyBar affordability={affordability} downPercent={scenario.downPercent} onOpen={openCalculator} />
         </Box>
 
         <Box id="flyer-buyer-print" style={vars}>
@@ -921,6 +955,73 @@ function PhotoGallery({
         </Box>
       ) : null}
     </Dialog>
+  );
+}
+
+/** Yearly income box that may be left empty. */
+function IncomeInput({ value, onChange }: { value: number | null; onChange: (value: number) => void }) {
+  const [text, setText] = useState('');
+  const [focused, setFocused] = useState(false);
+  const shown = focused ? text : value === null ? '' : value.toLocaleString('en-US');
+  return (
+    <Box sx={{ position: 'relative' }}>
+      <Box aria-hidden sx={{ position: 'absolute', left: 12, top: 12, color: MUTED, fontSize: 15 }}>
+        $
+      </Box>
+      <Box
+        component="input"
+        id="flyer-income"
+        inputMode="numeric"
+        placeholder="e.g. 150,000"
+        value={shown}
+        onFocus={() => {
+          setText(value === null ? '' : String(value));
+          setFocused(true);
+        }}
+        onBlur={() => setFocused(false)}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => {
+          setText(event.target.value);
+          const cleaned = event.target.value.replace(/[$,\s]/g, '');
+          const parsed = Number(cleaned);
+          if (cleaned === '') onChange(0);
+          else if (Number.isFinite(parsed)) onChange(parsed);
+        }}
+        sx={{ ...inputSx, pl: '26px', pr: '40px' }}
+      />
+      <Box aria-hidden sx={{ position: 'absolute', right: 12, top: 12, color: MUTED, fontSize: 15 }}>
+        /yr
+      </Box>
+    </Box>
+  );
+}
+
+/** "Does this home fit?" in words, above the cost breakdown. */
+function AffordabilityNote({ affordability, downPercent }: { affordability: FlyerAffordability; downPercent: number }) {
+  const needed = `${money(affordability.incomeNeeded)}/yr`;
+  const tone =
+    affordability.kind === 'covers'
+      ? { bg: '#E7F5EC', fg: '#0A5C33' }
+      : affordability.kind === 'short'
+        ? { bg: '#FFF4E5', fg: '#8A4B00' }
+        : { bg: PAGE_BG, fg: 'inherit' };
+  return (
+    <Box data-flyer-affordability={affordability.kind} sx={{ bgcolor: tone.bg, color: tone.fg, borderRadius: '8px', px: 2, py: 1.5, mb: 2.25 }}>
+      <Box sx={{ fontWeight: 800, fontSize: 16 }}>
+        {affordability.kind === 'covers'
+          ? 'Your income fits this home'
+          : affordability.kind === 'short'
+            ? `About ${money(affordability.gap)}/yr short for this home`
+            : `This home takes about ${needed} in income`}
+      </Box>
+      <Typography sx={{ fontSize: 13, mt: 0.25, color: 'inherit', opacity: 0.9, lineHeight: 1.45 }}>
+        {affordability.kind === 'needs'
+          ? `With ${downPercent}% down, the housing payment stays near 28% of that income. Enter yours to check.`
+          : affordability.kind === 'covers'
+            ? `It needs about ${needed} with ${downPercent}% down, so the payment stays near 28% of your income.`
+            : `It needs about ${needed} with ${downPercent}% down. A bigger down payment or lower rate brings that down.`}{' '}
+        Estimate only, before other debts. Not a pre-approval.
+      </Typography>
+    </Box>
   );
 }
 

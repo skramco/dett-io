@@ -24,13 +24,13 @@ export function equalHousingLogoSrc(variant: EqualHousingVariant): string {
 }
 
 /**
- * Payment, down payment and rate figures on flyers. Off: a stated rate needs an
- * APR and payment figures are Reg Z trigger terms (12 CFR 1026.24(c), (d)), and
- * Dett cannot compute a creditor's APR. Print flyers show none; the live flyer
- * shows figures only inside the calculator after the visitor changes an input.
- * Turning this on needs a code change and a compliance review.
+ * Payment, down payment and rate figures on the live flyer page, shown as soon
+ * as it opens. On by Mark's call, Dec 18 2026, to match the printed flyer
+ * (FLYER_PRINT_PAYMENT_FIGURES): the figures sit beside the estimated APR, the
+ * down payment and the repayment terms that 12 CFR 1026.24(d)(2) asks for.
+ * Off, the live flyer shows figures only after the visitor changes an input.
  */
-export const FLYER_PAYMENT_FIGURES = false as boolean;
+export const FLYER_PAYMENT_FIGURES = true as boolean;
 
 /**
  * Payment figures on the printed flyer (the officer's sample flyer and a
