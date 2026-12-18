@@ -404,3 +404,18 @@ describe('refreshing existing flyers', () => {
 function photos12() {
   return Array.from({ length: 12 }, (_, i) => `https://img.example.com/p${i}.jpg`);
 }
+
+describe('editing a published flyer', () => {
+  it('changes only the print picks and page 2, and refuses bad input', async () => {
+    const { parseFlyerPrintOptions, withPrintOptions } = await import('../lib/lo/editFlyerPrint');
+    expect(parseFlyerPrintOptions({ printPhotos: 'x', printGallery: true })).toBeNull();
+    expect(parseFlyerPrintOptions({ printPhotos: [], printGallery: 'yes' })).toBeNull();
+    const photos = photos12();
+    const base = flyer({ photos, listPrice: 500000, headline: 'Keep me' });
+    const next = withPrintOptions(base, { printPhotos: [photos[5], photos[1], 'https://evil.example/x.jpg', photos[9], photos[10]], printGallery: true });
+    expect(next).toMatchObject({ listPrice: 500000, headline: 'Keep me', photos, printPhotos: [photos[1], photos[5], photos[9]], printGallery: true });
+    const route = readFileSync(path.join(root, 'app/api/lo/flyers/[pageId]/route.ts'), 'utf8');
+    expect(route).toContain("blockWhileActing(session.user, 'flyer_print_edit')");
+    expect(readFileSync(path.join(root, 'lib/lo/editFlyerPrint.ts'), 'utf8')).toContain(".eq('profile_id', profileId)");
+  });
+});

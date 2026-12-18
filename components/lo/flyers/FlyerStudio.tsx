@@ -26,6 +26,10 @@ export interface FlyerListItem {
   mlsNumber: string | null;
   publishedAt: string;
   expiresAt: string;
+  photos: string[];
+  /** Page one picks as saved; empty means the first three. */
+  printPhotos: string[];
+  printGallery: boolean;
 }
 
 type NumberField =
@@ -187,6 +191,9 @@ export function FlyerStudio({
   const [freeLeft, setFreeLeft] = useState(initialFreeLeft);
   const [openQr, setOpenQr] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  /** The published flyer whose print photos and page 2 are being edited. */
+  const [editing, setEditing] = useState<{ id: string; printPhotos: string[]; printGallery: boolean } | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const realtorInput = useRef<HTMLInputElement>(null);
@@ -349,7 +356,16 @@ export function FlyerStudio({
       const published = new Date();
       const expires = new Date(published.getTime() + PROPERTY_PAGE_LIFE_DAYS * 24 * 60 * 60 * 1000);
       setFlyers((current) => [
-        { id: json.pageId!, address: flyer.address, mlsNumber: flyer.mlsNumber, publishedAt: published.toISOString(), expiresAt: expires.toISOString() },
+        {
+          id: json.pageId!,
+          address: flyer.address,
+          mlsNumber: flyer.mlsNumber,
+          publishedAt: published.toISOString(),
+          expiresAt: expires.toISOString(),
+          photos: flyer.photos,
+          printPhotos: flyer.printPhotos,
+          printGallery: flyer.printGallery,
+        },
         ...current,
       ]);
       if (json.charged === 'credit') setBalance((current) => current - PAGE_COST_CENTS);
@@ -362,6 +378,53 @@ export function FlyerStudio({
       setError('That flyer did not publish. Try again shortly.');
     } finally {
       setBusy(null);
+    }
+  }
+
+  function startEdit(item: FlyerListItem) {
+    if (editing?.id === item.id) {
+      setEditing(null);
+      return;
+    }
+    setEditing({ id: item.id, printPhotos: flyerPrintPhotos(item), printGallery: item.printGallery });
+  }
+
+  function toggleEditPhoto(item: FlyerListItem, photo: string) {
+    if (!editing) return;
+    const on = editing.printPhotos.includes(photo);
+    if (!on && editing.printPhotos.length >= FLYER_PRINT_PHOTOS) return;
+    const picked = on ? editing.printPhotos.filter((p) => p !== photo) : [...editing.printPhotos, photo];
+    setEditing({ ...editing, printPhotos: item.photos.filter((p) => picked.includes(p)) });
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    setSavingEdit(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/lo/flyers/${encodeURIComponent(editing.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ printPhotos: editing.printPhotos, printGallery: editing.printGallery }),
+      });
+      const json = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; printPhotos?: string[]; printGallery?: boolean } | null;
+      if (!response.ok || !json?.ok) {
+        setError(json?.error ?? 'Those print settings were not saved. Try again shortly.');
+        return;
+      }
+      const id = editing.id;
+      setFlyers((current) =>
+        current.map((item) =>
+          item.id === id ? { ...item, printPhotos: json.printPhotos ?? editing.printPhotos, printGallery: json.printGallery ?? editing.printGallery } : item,
+        ),
+      );
+      setEditing(null);
+      setNotice('Saved. The printable flyer uses your new photos.');
+    } catch {
+      setError('Those print settings were not saved. Try again shortly.');
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -717,6 +780,11 @@ export function FlyerStudio({
                       </FlowButton>
                     </>
                   )}
+                  {expired || item.photos.length === 0 ? null : (
+                    <FlowButton kind="text" size="sm" type="button" aria-expanded={editing?.id === item.id} onClick={() => startEdit(item)}>
+                      {editing?.id === item.id ? 'Close editor' : 'Edit flyer'}
+                    </FlowButton>
+                  )}
                   <FlowButton
                     kind="text"
                     size="sm"
@@ -743,6 +811,58 @@ export function FlyerStudio({
                   <FlowButton kind="text" size="sm" type="button" disabled={deleting === item.id} onClick={() => setConfirmDelete(null)}>
                     Keep it
                   </FlowButton>
+                </Box>
+              ) : null}
+              {editing?.id === item.id ? (
+                <Box sx={{ mt: 1.5, p: 1.5, border: `1px solid ${editorColors.line}`, borderRadius: 1 }}>
+                  <Typography sx={{ fontWeight: 700, fontSize: 15 }}>Printed flyer photos</Typography>
+                  <FieldHelp>
+                    Tick up to {FLYER_PRINT_PHOTOS} for page one ({editing.printPhotos.length} of {FLYER_PRINT_PHOTOS} picked). The first one in this order prints large.
+                    Changes are free and keep the same expiry date.
+                  </FieldHelp>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
+                    {item.photos.map((photo, index) => {
+                      const on = editing.printPhotos.includes(photo);
+                      return (
+                        <Box key={photo} component="label" sx={{ width: 104, cursor: 'pointer', opacity: on || editing.printPhotos.length < FLYER_PRINT_PHOTOS ? 1 : 0.5 }}>
+                          <Box component="img" src={photo} alt={`Photo ${index + 1}`} sx={{ width: 104, height: 78, objectFit: 'cover', borderRadius: '6px', display: 'block', outline: on ? '3px solid var(--mui-palette-primary-main, #196bc0)' : 'none' }} />
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: 12, mt: 0.5 }}>
+                            <input
+                              type="checkbox"
+                              checked={on}
+                              disabled={!on && editing.printPhotos.length >= FLYER_PRINT_PHOTOS}
+                              onChange={() => toggleEditPhoto(item, photo)}
+                            />
+                            On printed flyer
+                          </Box>
+                        </Box>
+                      );
+                    })}
+                  </Box>
+                  {item.photos.length > editing.printPhotos.length ? (
+                    <Box component="label" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mt: 1.5, fontSize: 14, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={editing.printGallery}
+                        onChange={(event) => setEditing({ ...editing, printGallery: event.target.checked })}
+                        style={{ marginTop: 3 }}
+                      />
+                      <span>
+                        Add a second printed page with a photo gallery
+                        <Box component="span" sx={{ display: 'block', fontSize: 12, color: editorColors.muted }}>
+                          Shows up to {FLYER_GALLERY_PHOTOS} of the photos that aren&apos;t on page one.
+                        </Box>
+                      </span>
+                    </Box>
+                  ) : null}
+                  <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
+                    <FlowButton size="sm" type="button" disabled={savingEdit} onClick={() => void saveEdit()}>
+                      {savingEdit ? 'Saving…' : 'Save'}
+                    </FlowButton>
+                    <FlowButton kind="text" size="sm" type="button" disabled={savingEdit} onClick={() => setEditing(null)}>
+                      Cancel
+                    </FlowButton>
+                  </Box>
                 </Box>
               ) : null}
               {openQr === item.id && !expired ? (

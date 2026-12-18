@@ -52,6 +52,9 @@ export default async function LoFlyersPage() {
       expiresAt: row.expires_at,
       address: data?.address ?? 'Property page',
       mlsNumber: data?.mlsNumber ?? null,
+      photos: data?.photos ?? [],
+      printPhotos: data?.printPhotos ?? [],
+      printGallery: data?.printGallery ?? false,
     };
   });
 
