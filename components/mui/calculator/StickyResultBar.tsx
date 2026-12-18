@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Box, Paper, Typography } from '@mui/material';
 import { IosShare } from '@mui/icons-material';
 import { useIsEmbed } from '@/lib/embedContext';
-import { useIsLoPage, useOpenLoShare } from '@/lib/lo/pageContext';
+import { useIsLoPage, useOpenLoShare, usePageOwnsStickyBar } from '@/lib/lo/pageContext';
 import { alpha, getContrastRatio, type Theme } from '@mui/material/styles';
 import { KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material';
 import {
@@ -55,6 +55,8 @@ export interface StickyResultBarProps {
 export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps) {
   const isClient = useIsClient();
   const isEmbed = useIsEmbed();
+  // Property flyers draw their own bar about the home; a calculator's would stack on it.
+  const pageOwnsBar = usePageOwnsStickyBar();
   const onLoPage = useIsLoPage();
   const openShare = useOpenLoShare();
   const [headlineBelow, setHeadlineBelow] = useState(true);
@@ -63,7 +65,7 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
   const [hideForField, setHideForField] = useState(false);
 
   useEffect(() => {
-    if (isEmbed) return;
+    if (isEmbed || pageOwnsBar) return;
     const target = watchRef?.current;
     if (!target || typeof IntersectionObserver === 'undefined') return;
 
@@ -77,7 +79,7 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [watchRef, isEmbed]);
+  }, [watchRef, isEmbed, pageOwnsBar]);
 
   useEffect(() => {
     if (isEmbed) return;
@@ -144,6 +146,7 @@ export function StickyResultBar({ label, value, watchRef }: StickyResultBarProps
   };
 
   if (!isClient || isEmbed) return null;
+  if (pageOwnsBar) return null;
 
   const bar = onLoPage && openShare ? (
     <Paper

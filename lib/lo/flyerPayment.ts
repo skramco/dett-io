@@ -275,3 +275,29 @@ export function scenarioFromSearch(search: string, fallback: FlyerScenario): Fly
 export function aprText(apr: number): string {
   return `${apr.toFixed(2)}%`;
 }
+
+/**
+ * The flyer's mobile bar: what income this home takes, and, once the buyer
+ * gives their yearly income, whether it covers that. Income needed rounds to
+ * the nearest $1,000. Debts are not counted: the bar says so.
+ */
+export type FlyerAffordability =
+  | { kind: 'needs'; incomeNeeded: number }
+  | { kind: 'covers' | 'short'; incomeNeeded: number; income: number; gap: number };
+
+export function flyerAffordability(incomeToQualify: number, income: number | null): FlyerAffordability {
+  const incomeNeeded = Math.round(incomeToQualify / 1000) * 1000;
+  if (income === null || !Number.isFinite(income) || income <= 0) return { kind: 'needs', incomeNeeded };
+  const gap = Math.round(Math.abs(incomeToQualify - income) / 1000) * 1000;
+  return { kind: income >= incomeToQualify ? 'covers' : 'short', incomeNeeded, income, gap };
+}
+
+/** URL key for the buyer's yearly income, kept beside the scenario keys. */
+export const FLYER_INCOME_PARAM = 'inc';
+
+export function incomeFromSearch(search: string): number | null {
+  const raw = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get(FLYER_INCOME_PARAM);
+  if (raw === null || raw.trim() === '') return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+}

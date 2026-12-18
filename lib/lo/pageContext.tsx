@@ -17,6 +17,8 @@ interface LoPageContextValue {
   retainIllustrationLabel: () => void;
   releaseIllustrationLabel: () => void;
   sharedInputs: ShareInputs | null;
+  /** The page draws its own mobile bar, so calculator widgets skip theirs (property flyers). */
+  pageOwnsStickyBar: boolean;
   headline: LoShareHeadline | null;
   calculatorSlug: string | null;
   inputs: ShareInputs | null;
@@ -41,11 +43,13 @@ export function LoPageProvider({
   profile,
   slug,
   sharedInputs = null,
+  pageOwnsStickyBar = false,
   children,
 }: {
   profile: PublicLoProfile;
   slug: string;
   sharedInputs?: ShareInputs | null;
+  pageOwnsStickyBar?: boolean;
   children: ReactNode;
 }) {
   const [owners, setOwners] = useState(0);
@@ -83,6 +87,7 @@ export function LoPageProvider({
       retainIllustrationLabel,
       releaseIllustrationLabel,
       sharedInputs,
+      pageOwnsStickyBar,
       headline,
       calculatorSlug,
       inputs,
@@ -100,6 +105,7 @@ export function LoPageProvider({
       retainIllustrationLabel,
       releaseIllustrationLabel,
       sharedInputs,
+      pageOwnsStickyBar,
       headline,
       calculatorSlug,
       inputs,
@@ -116,6 +122,10 @@ export function LoPageProvider({
 
 export function useIsLoPage(): boolean {
   return useContext(LoPageContext) !== null;
+}
+
+export function usePageOwnsStickyBar(): boolean {
+  return useContext(LoPageContext)?.pageOwnsStickyBar ?? false;
 }
 
 export function useLoPageProfile(): PublicLoProfile | null {

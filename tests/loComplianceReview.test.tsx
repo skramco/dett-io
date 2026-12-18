@@ -123,13 +123,13 @@ function publicProfile(overrides: Partial<LoDraftProfile> = {}) {
 const textOf = (html: string) => html.replace(/<style[^>]*>.*?<\/style>/g, '').replace(/<[^>]+>/g, '');
 
 describe('flyers', () => {
-  it('keeps live figures behind an input and the Realtor block on print', () => {
-    expect(FLYER_PAYMENT_FIGURES).toBe(false);
+  it('shows live figures from the start and keeps the Realtor block on print', () => {
+    expect(FLYER_PAYMENT_FIGURES).toBe(true);
     const print = read('components/lo/flyer/FlyerPrintSheet.tsx');
     expect(print).toContain('const paymentFigures: boolean = FLYER_PRINT_PAYMENT_FIGURES');
     expect(print).toContain('data-flyer-qr');
     const live = read('components/lo/flyer/FlyerLivePage.tsx');
-    expect(live).toContain('useState(FLYER_PAYMENT_FIGURES)');
+    expect(live).toContain('const showFigures = FLYER_PAYMENT_FIGURES || changed');
     expect(live).toContain('data-flyer-figures-waiting');
     expect(live).toContain('data-flyer-apr');
   });
