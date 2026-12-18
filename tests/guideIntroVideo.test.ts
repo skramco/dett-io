@@ -243,6 +243,14 @@ describe('guide intro video', () => {
         durationSeconds: 29,
         uploadDate: '2026-12-15',
       },
+      'pay-off-car-loan-early-or-invest': {
+        muxPlaybackId: '601J8s9rYLXJ9eGDQ1QVfeNT9bQU1sRvXxTshs3ZJwOU',
+        title: 'Should I Pay Off My Car Loan Early or Invest the Extra Money?',
+        description:
+          'One labeled household with a $24,000 car loan at a 6.5% example rate compares paying $200 a month extra with investing that money, including interest saved, months to payoff, and whether the bigger payment fits example income and monthly debts.',
+        durationSeconds: 29,
+        uploadDate: '2026-12-18',
+      },
     } as const;
 
     for (const [slug, video] of Object.entries({
@@ -261,8 +269,8 @@ describe('guide intro video', () => {
       ...Object.keys(batch3Videos),
       ...Object.keys(batch4And5Videos),
     ]);
-    expect(guides).toHaveLength(20);
-    expect(withVideo.size).toBe(20);
+    expect(guides).toHaveLength(21);
+    expect(withVideo.size).toBe(21);
     expect(guides.every((item) => withVideo.has(item.slug))).toBe(true);
     expect(
       guides.every((item) => {

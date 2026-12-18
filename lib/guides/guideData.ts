@@ -57,6 +57,16 @@ import {
   HELOC_VS_CASH_OUT_GUIDE_SLUG,
   HELOC_VS_CASH_OUT_GUIDE_TITLE,
 } from '@/lib/guides/helocVsCashOutGuideExample';
+import {
+  CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_DESCRIPTION,
+  CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_REVIEWED_ISO,
+  CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_SLUG,
+  CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_TITLE,
+  DTI_EXTRA_200_HREF as CAR_LOAN_DTI_EXTRA_200_HREF,
+  DTI_EXTRA_600_HREF as CAR_LOAN_DTI_EXTRA_600_HREF,
+  DTI_TODAY_HREF as CAR_LOAN_DTI_TODAY_HREF,
+  EXAMPLE_PAYOFF_HREF,
+} from '@/lib/guides/carLoanPayoffOrInvestGuideExample';
 
 export interface Guide {
   slug: string;
@@ -620,6 +630,41 @@ export const guides: Guide[] = [
       {
         name: 'DTI check (after home equity loan)',
         href: DTI_EQUITY_HREF,
+      },
+    ],
+  },
+  {
+    slug: CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_SLUG,
+    title: CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_TITLE,
+    description: CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_DESCRIPTION,
+    category: 'decision',
+    readTime: '8 min',
+    datePublished: CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_REVIEWED_ISO,
+    dateModified: CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: '601J8s9rYLXJ9eGDQ1QVfeNT9bQU1sRvXxTshs3ZJwOU',
+      title: 'Should I Pay Off My Car Loan Early or Invest the Extra Money?',
+      description:
+        'One labeled household with a $24,000 car loan at a 6.5% example rate compares paying $200 a month extra with investing that money, including interest saved, months to payoff, and whether the bigger payment fits example income and monthly debts.',
+      durationSeconds: 29,
+      uploadDate: '2026-12-18',
+    },
+    calculators: [
+      {
+        name: 'Pay Off Faster (prepay vs invest)',
+        href: EXAMPLE_PAYOFF_HREF,
+      },
+      {
+        name: 'DTI check (today)',
+        href: CAR_LOAN_DTI_TODAY_HREF,
+      },
+      {
+        name: 'DTI check (with $200 a month extra)',
+        href: CAR_LOAN_DTI_EXTRA_200_HREF,
+      },
+      {
+        name: 'DTI check (with $600 a month extra)',
+        href: CAR_LOAN_DTI_EXTRA_600_HREF,
       },
     ],
   },
