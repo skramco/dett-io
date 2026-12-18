@@ -4,7 +4,7 @@ import { FlyerHero } from '@/components/lo/FlyerHero';
 import { LoPageBeacon } from '@/components/lo/LoPageBeacon';
 import { LoPageView } from '@/components/lo/LoPageView';
 import { FlyerLivePage } from '@/components/lo/flyer/FlyerLivePage';
-import { flyerCalculatorInputs } from '@/lib/lo/flyer';
+import { flyerCalculatorInputs, isDemoFlyer } from '@/lib/lo/flyer';
 import { flyerJsonLd, flyerSeoDescription, flyerSeoTitle, inlineJsonLd } from '@/lib/lo/flyerSeo';
 import { flyerPathSegment } from '@/lib/lo/flyerUrl';
 import { flyerThroughDate, loadFlyerPage } from '@/lib/lo/loadFlyerPage';
@@ -25,6 +25,8 @@ export async function generateMetadata({ params }: PageParams): Promise<Metadata
     return { title: 'Property flyer', robots: NO_INDEX };
   }
   const { flyer, profile } = model;
+  // Demo flyers (MLS number DEMO-...) are for walkthroughs, not real listings: keep them out of search.
+  if (isDemoFlyer(flyer)) return { title: flyerSeoTitle(flyer), robots: NO_INDEX };
   const title = flyerSeoTitle(flyer);
   const description = flyerSeoDescription(flyer, profile);
   const url = loPropertyPageUrl(slug, model.pageId, flyer);
@@ -73,6 +75,7 @@ export default async function PropertyFlyerPage({ params, searchParams }: PagePa
   }
 
   if (flyer && flyer.listPrice !== null && flyer.listPrice > 0) {
+    const demo = isDemoFlyer(flyer);
     const jsonLd = flyerJsonLd({
       flyer,
       profile: model.profile,
@@ -81,7 +84,7 @@ export default async function PropertyFlyerPage({ params, searchParams }: PagePa
     });
     return (
       <>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: inlineJsonLd(jsonLd) }} />
+        {demo ? null : <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: inlineJsonLd(jsonLd) }} />}
         <LoPageBeacon slug={slug} kind="flyer_view" pageId={model.pageId} />
         <FlyerLivePage
         flyer={flyer}

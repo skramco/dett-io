@@ -83,6 +83,11 @@ export const FLYER_RESPA_ATTESTATION =
 export const FLYER_DATA_DISCLAIMER =
   'Listing details come from third-party sources and the loan officer. They are not verified and may change. Payment figures are estimates for illustration, not a loan offer or a commitment to lend.';
 
+/** Sample flyers for demos carry an MLS number that starts with DEMO-. They are never indexed. */
+export function isDemoFlyer(flyer: Pick<FlyerData, 'mlsNumber'>): boolean {
+  return /^DEMO-/i.test(flyer.mlsNumber ?? '');
+}
+
 const MLS_NUMBER = /^[A-Za-z0-9][A-Za-z0-9-]{0,23}$/;
 const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const PHONE = /^[0-9+().\-\s]{7,24}$/;
