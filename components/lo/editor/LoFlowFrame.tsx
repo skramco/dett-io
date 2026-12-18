@@ -1,12 +1,6 @@
-import { Inter } from 'next/font/google';
+import { inter } from '@/lib/fonts/inter';
 import type { ReactNode } from 'react';
 import { AdminActingBanner } from '@/components/admin/AdminActingBanner';
-
-const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
-  weight: ['400', '500', '600', '700', '800'],
-});
 
 export function LoFlowFrame({ children }: { children: ReactNode }) {
   return (
