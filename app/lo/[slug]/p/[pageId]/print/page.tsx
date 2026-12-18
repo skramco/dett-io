@@ -37,6 +37,7 @@ export default async function PrintableFlyerPage({ params }: PageParams) {
   const { flyer, profile } = model;
   const scenario = defaultFlyerScenario(flyer);
   const result = computeFlyerScenario(model.flyer.listPrice, scenario, flyer.address);
+  // The QR keeps the short id link, which scans more reliably and redirects to the readable URL.
   const qrSvg = await qrCodeSvg(withQrSource(loPropertyPageUrl(slug, model.pageId)), { margin: 0 });
 
   return (

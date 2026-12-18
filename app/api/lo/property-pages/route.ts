@@ -3,6 +3,7 @@ import { blockWhileActing } from '@/lib/admin/acting';
 import { flyerToJson, sanitizeFlyer } from '@/lib/lo/flyer';
 import { publishFlyer } from '@/lib/lo/flyerPricing';
 import { loHasFeature, loPlanTier, UPGRADE_PROMPTS } from '@/lib/lo/tier';
+import { loPropertyPagePath } from '@/lib/lo/publicUrls';
 import { checkoutErrorLogFields } from '@/lib/stripe/checkout';
 import { freeFlyersUsed, insertExemptPropertyPage, loCreditBalanceCents, publishFlyerRow } from '@/lib/stripe/ledger';
 import { createServiceRoleClient } from '@/lib/supabase/serviceRole';
@@ -100,7 +101,7 @@ export async function POST(request: Request) {
       pageId: result.pageId,
       charged: result.charged,
       freeLeft: result.freeLeft,
-      path: `/lo/${profile.slug}/p/${result.pageId}`,
+      path: loPropertyPagePath(profile.slug, result.pageId, flyer),
     });
   } catch (failure) {
     console.error('[property-page]', checkoutErrorLogFields(failure));

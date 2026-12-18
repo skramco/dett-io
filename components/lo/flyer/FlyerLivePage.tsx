@@ -394,10 +394,14 @@ export function FlyerLivePage({
               </Box>
 
               <Box sx={{ minWidth: 0 }}>
-                <Typography component="h1" sx={{ fontSize: { xs: 36, md: 44 }, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1 }}>
+                <Typography component="p" sx={{ fontSize: { xs: 36, md: 44 }, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, m: 0 }}>
                   {money(price)}
                 </Typography>
-                <Typography sx={{ fontSize: 18, fontWeight: 600, mt: 1 }}>{flyer.address}</Typography>
+                {/* The address is the page's heading for search engines; the price stays the biggest type. */}
+                <Typography component="h1" sx={{ fontSize: 18, fontWeight: 600, mt: 1, mb: 0 }}>
+                  {flyer.address}
+                </Typography>
+                {flyer.mlsNumber ? <Typography sx={{ fontSize: 13, color: MUTED, mt: 0.5 }}>MLS # {flyer.mlsNumber}</Typography> : null}
                 {facts.length ? (
                   <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${facts.length}, 1fr)`, gap: 1, mt: 2.25 }}>
                     {facts.map((fact) => (
