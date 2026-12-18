@@ -2,7 +2,7 @@ import 'server-only';
 import { flyerDraftFromSources, flyerToJson, sanitizeFlyer, type FlyerData, type FlyerSourceAgent } from '@/lib/lo/flyer';
 import { agentSearchLocation, fetchRealtyApiAgent } from '@/lib/realtyapi/agents';
 import { fetchRealtyApiPhotos, readRealtyApiKey } from '@/lib/realtyapi/photos';
-import { normalizeAddress } from '@/lib/rentcast/address';
+import { addressProblem, normalizeAddress } from '@/lib/rentcast/address';
 import { buildPropertiesRequest, readRentCastApiKey } from '@/lib/rentcast/client';
 import {
   buildMarketUrl,
@@ -50,7 +50,7 @@ export async function lookupFlyerDraft(
   deps: FlyerLookupDeps = defaultFlyerLookupDeps(),
 ): Promise<FlyerLookupResult> {
   const normalized = normalizeAddress(input.address);
-  if (!normalized) return { ok: false, error: FLYER_ADDRESS_ERROR, status: 400 };
+  if (!normalized) return { ok: false, error: addressProblem(input.address) ?? FLYER_ADDRESS_ERROR, status: 400 };
   const now = deps.now();
 
   const cached = await deps.readCached(normalized.key, new Date(now.getTime() - FLYER_LOOKUP_CACHE_DAYS * DAY_MS));

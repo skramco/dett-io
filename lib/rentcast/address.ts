@@ -126,12 +126,42 @@ function peelUnit(street: string): { street: string; unit: string } {
   return { street: street.trim(), unit: '' };
 }
 
+const STREET_SUFFIXES = new Set([
+  'st', 'street', 'ave', 'av', 'avenue', 'blvd', 'boulevard', 'dr', 'drive', 'rd', 'road', 'ln', 'lane',
+  'ct', 'court', 'pl', 'place', 'ter', 'terrace', 'cir', 'circle', 'hwy', 'highway', 'pkwy', 'parkway',
+  'trl', 'trail', 'way', 'loop', 'sq', 'square', 'aly', 'alley', 'cv', 'cove', 'xing', 'crossing',
+]);
+const DIRECTIONS = new Set(['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw', 'north', 'south', 'east', 'west']);
+
+/**
+ * Split "1234 Main St Irvine" into street and city when the officer left out
+ * the comma, at the last street-type word (St, Ave, Dr and so on), keeping a
+ * trailing direction or unit with the street. Null when there is no such word.
+ */
+function splitStreetCity(value: string): [string, string] | null {
+  const tokens = collapse(value).split(' ');
+  for (let index = tokens.length - 2; index >= 2; index -= 1) {
+    if (!STREET_SUFFIXES.has(tokens[index].toLowerCase())) continue;
+    let end = index + 1;
+    if (end < tokens.length - 1 && DIRECTIONS.has(tokens[end].toLowerCase())) end += 1;
+    const unit = tokens.slice(end).join(' ').match(/^((?:#\s*|(?:apartment|apt|unit|suite|ste)\s+#?\s*)[a-z0-9-]+)\s+\S/i);
+    if (unit) end += unit[1].split(' ').length;
+    const street = tokens.slice(0, end).join(' ');
+    const city = tokens.slice(end).join(' ');
+    if (!/\d/.test(tokens[0]) || city.length < 2) return null;
+    return [street, city];
+  }
+  return null;
+}
+
 function splitState(parts: string[]): { parts: string[]; state: string } | null {
   const last = parts[parts.length - 1];
   const exact = toStateCode(last);
   if (exact && !/\d/.test(last)) {
     const rest = parts.slice(0, -1);
     if (rest.length >= 2) return { parts: rest, state: exact };
+    const pair = rest.length === 1 ? splitStreetCity(rest[0]) : null;
+    if (pair) return { parts: pair, state: exact };
   }
 
   const tokens = last.split(/\s+/);
@@ -140,6 +170,11 @@ function splitState(parts: string[]): { parts: string[]; state: string } | null 
     if (!code) continue;
     const city = tokens.slice(0, -size).join(' ').trim();
     if (city.length < 2) continue;
+    if (parts.length === 1) {
+      const pair = splitStreetCity(city);
+      if (!pair) continue;
+      return { parts: pair, state: code };
+    }
     return { parts: [...parts.slice(0, -1), city], state: code };
   }
   return null;
@@ -195,4 +230,28 @@ export function normalizeAddress(input: string): NormalizedAddress | null {
   ].join('|');
 
   return { key, query, zip };
+}
+
+const ADDRESS_EXAMPLE = '1234 Main St, Irvine, CA 92620';
+
+/**
+ * Why `normalizeAddress` refused a line, in words an officer can act on.
+ * Null when the line normalizes.
+ */
+export function addressProblem(input: string): string | null {
+  if (normalizeAddress(input)) return null;
+  const cleaned = typeof input === 'string' ? input.normalize('NFKC').replace(/\./g, ' ').replace(/\s+/g, ' ').trim() : '';
+  if (!cleaned) return 'Enter the property address, like ' + ADDRESS_EXAMPLE + '.';
+  if (cleaned.length > MAX_ADDRESS_LENGTH) return 'That address is too long. Enter just the street, city, state and ZIP.';
+  const zipMatch = cleaned.match(/^(.*?)(?:,|\s)+(\d{5})(?:-\d{4})?$/);
+  if (!zipMatch) return 'Add the 5-digit ZIP code at the end, like ' + ADDRESS_EXAMPLE + '.';
+  const parts = zipMatch[1].replace(/[,\s]+$/, '').split(',').map((part) => part.trim()).filter(Boolean);
+  const last = parts[parts.length - 1] ?? '';
+  const tokens = last.split(/\s+/);
+  const hasState = [1, 2, 3].some((size) => size <= tokens.length && toStateCode(tokens.slice(-size).join(' ')) !== null);
+  if (!hasState) return 'Add the state before the ZIP, like ' + ADDRESS_EXAMPLE + '.';
+  if (!/\d/.test(parts[0] ?? '')) {
+    return 'Start with the house number and street, like ' + ADDRESS_EXAMPLE + '.';
+  }
+  return 'Put a comma between the street and the city, like ' + ADDRESS_EXAMPLE + '.';
 }
