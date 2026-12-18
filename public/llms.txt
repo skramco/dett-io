@@ -42,6 +42,7 @@ Dett.io is a free mortgage education platform built by Knowe LLC. It provides 20
 - [How Much Is PMI?](https://dett.io/guides/how-much-is-pmi): PMI costs and elimination strategies
 - [True Monthly Payment](https://dett.io/guides/true-monthly-mortgage-payment): Why your real payment is higher than quoted
 - [HELOC vs Cash-Out Refinance](https://dett.io/guides/heloc-vs-cash-out-refinance): Compare a HELOC or home equity loan with a cash-out refinance on one labeled example, with payments checked against income and monthly debts
+- [Pay Off Car Loan Early or Invest](https://dett.io/guides/pay-off-car-loan-early-or-invest): Compare paying extra on a car loan with investing that money on one labeled example, with the bigger payment checked against income and monthly debts
 
 ## Glossary
 

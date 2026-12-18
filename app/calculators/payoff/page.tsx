@@ -129,6 +129,11 @@ export default function PayoffCalculator() {
                 value={inputs.loanTerm}
                 onChange={(v) => handleInputChange('loanTerm', v as number)}
                 options={[
+                  { value: 3, label: '3 years' },
+                  { value: 4, label: '4 years' },
+                  { value: 5, label: '5 years' },
+                  { value: 6, label: '6 years' },
+                  { value: 7, label: '7 years' },
                   { value: 15, label: '15 years' },
                   { value: 20, label: '20 years' },
                   { value: 30, label: '30 years' },
