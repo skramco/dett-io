@@ -15,11 +15,12 @@ import {
   sanitizeFlyer,
   type FlyerData,
 } from '@/lib/lo/flyer';
-import { loPropertyPageUrl } from '@/lib/lo/publicUrls';
+import { loPropertyPagePath, loPropertyPageUrl } from '@/lib/lo/publicUrls';
 
 export interface FlyerListItem {
   id: string;
   address: string;
+  mlsNumber: string | null;
   publishedAt: string;
   expiresAt: string;
 }
@@ -37,6 +38,7 @@ type NumberField =
 
 interface FormState {
   address: string;
+  mlsNumber: string;
   numbers: Record<NumberField, string>;
   headline: string;
   photos: string[];
@@ -61,6 +63,7 @@ const NUMBER_FIELDS: { key: NumberField; label: string; help?: string }[] = [
 function emptyForm(address = ''): FormState {
   return {
     address,
+    mlsNumber: '',
     numbers: {
       listPrice: '',
       annualPropertyTax: '',
@@ -86,6 +89,7 @@ function formFromDraft(draft: FlyerData): FormState {
     const value = draft[field.key];
     if (value !== null) base.numbers[field.key] = String(value);
   }
+  base.mlsNumber = draft.mlsNumber ?? '';
   base.headline = draft.headline ?? '';
   base.extras = { details: draft.details, market: draft.market };
   base.photos = [...draft.photos];
@@ -108,6 +112,7 @@ function flyerFromForm(form: FormState): FlyerData | null {
   const fromListing = form.photos.some((photo) => form.listingPhotos.includes(photo));
   return sanitizeFlyer({
     address: form.address,
+    mlsNumber: form.mlsNumber,
     ...form.numbers,
     headline: form.headline,
     photos: form.photos,
@@ -316,7 +321,7 @@ export function FlyerStudio({
       const published = new Date();
       const expires = new Date(published.getTime() + PROPERTY_PAGE_LIFE_DAYS * 24 * 60 * 60 * 1000);
       setFlyers((current) => [
-        { id: json.pageId!, address: flyer.address, publishedAt: published.toISOString(), expiresAt: expires.toISOString() },
+        { id: json.pageId!, address: flyer.address, mlsNumber: flyer.mlsNumber, publishedAt: published.toISOString(), expiresAt: expires.toISOString() },
         ...current,
       ]);
       if (json.charged === 'credit') setBalance((current) => current - PAGE_COST_CENTS);
@@ -451,6 +456,20 @@ export function FlyerStudio({
                   {field.help ? <FieldHelp>{field.help}</FieldHelp> : null}
                 </Box>
               ))}
+            </Box>
+
+            <Box sx={{ mt: 2 }}>
+              <FieldLabel htmlFor="flyer-mls">MLS # (optional)</FieldLabel>
+              <Box
+                component="input"
+                id="flyer-mls"
+                maxLength={24}
+                value={form.mlsNumber}
+                placeholder="2245187"
+                onChange={(event: ChangeEvent<HTMLInputElement>) => update({ mlsNumber: event.target.value })}
+                sx={editorInputSx}
+              />
+              <FieldHelp>Shown on the flyer and in its link, so searches for the MLS number can find it.</FieldHelp>
             </Box>
 
             <Box sx={{ mt: 2 }}>
@@ -595,7 +614,10 @@ export function FlyerStudio({
       <EditorCard title="Your flyers" sub={flyers.length ? undefined : 'Flyers you publish show up here with their QR codes.'}>
         {flyers.map((item) => {
           const expired = Date.parse(item.expiresAt) <= now;
-          const url = loPropertyPageUrl(slug, item.id);
+          const url = loPropertyPageUrl(slug, item.id, item);
+          const path = loPropertyPagePath(slug, item.id, item);
+          // QR codes keep the short id link: fewer modules, easier scans. It redirects to the readable URL.
+          const qrUrl = loPropertyPageUrl(slug, item.id);
           return (
             <Box key={item.id} sx={{ py: 1.75, borderTop: `1px solid ${editorColors.line}`, '&:first-of-type': { borderTop: 0, pt: 0 } }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -609,10 +631,10 @@ export function FlyerStudio({
                 </Box>
                 {expired ? null : (
                   <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                    <FlowButton kind="secondary" size="sm" href={`/lo/${slug}/p/${item.id}`} target="_blank" rel="noopener">
+                    <FlowButton kind="secondary" size="sm" href={path} target="_blank" rel="noopener">
                       Open
                     </FlowButton>
-                    <FlowButton kind="secondary" size="sm" href={`/lo/${slug}/p/${item.id}/print`} target="_blank" rel="noopener">
+                    <FlowButton kind="secondary" size="sm" href={`${path}/print`} target="_blank" rel="noopener">
                       Print
                     </FlowButton>
                     <FlowButton kind="text" size="sm" type="button" onClick={() => setOpenQr(openQr === item.id ? null : item.id)}>
@@ -623,7 +645,7 @@ export function FlyerStudio({
               </Box>
               {openQr === item.id && !expired ? (
                 <Box sx={{ mt: 1.5 }}>
-                  <QrCodePanel url={withQrSource(url)} fileBase={`dett-${slug}-flyer-${item.id.slice(0, 8)}`} caption={url} />
+                  <QrCodePanel url={withQrSource(qrUrl)} fileBase={`dett-${slug}-flyer-${item.id.slice(0, 8)}`} caption={url} />
                 </Box>
               ) : null}
             </Box>

@@ -33,6 +33,7 @@ export interface RentCastMarketDraft {
 
 export interface RentCastListingDraft {
   listPrice: number | null;
+  mlsNumber: string | null;
   hoaMonthly: number | null;
   status: string | null;
   daysOnMarket?: number | null;
@@ -110,6 +111,7 @@ export function parseRentCastSaleListing(body: unknown): RentCastListingDraft | 
   const office = isRecord(listing.listingOffice) ? listing.listingOffice : {};
   return {
     listPrice: positive(listing.price),
+    mlsNumber: str(listing.mlsNumber, 24),
     hoaMonthly: hoaFee(listing),
     status: str(listing.status, 40),
     daysOnMarket: num(listing.daysOnMarket),

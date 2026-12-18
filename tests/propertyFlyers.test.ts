@@ -155,10 +155,11 @@ describe('RentCast flyer parsers', () => {
 
     const listing = parseRentCastSaleListing([
       { status: 'Inactive', price: 1 },
-      { status: 'Active', price: 425000, daysOnMarket: 9, hoa: { fee: 120 }, listingAgent: { name: 'Pat Agent', phone: '5125550100', email: 'pat@example.com' }, listingOffice: { name: 'Hill Realty' } },
+      { status: 'Active', price: 425000, mlsNumber: '2245187', daysOnMarket: 9, hoa: { fee: 120 }, listingAgent: { name: 'Pat Agent', phone: '5125550100', email: 'pat@example.com' }, listingOffice: { name: 'Hill Realty' } },
     ]);
     expect(listing).toEqual({
       listPrice: 425000,
+      mlsNumber: '2245187',
       hoaMonthly: 120,
       status: 'Active',
       daysOnMarket: 9,
@@ -224,6 +225,7 @@ describe('lookupFlyerDraft', () => {
       },
       fetchListing: async () => ({
         listPrice: 425000,
+        mlsNumber: null,
         hoaMonthly: 40,
         status: 'Active',
         agentName: 'Pat Agent',

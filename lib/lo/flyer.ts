@@ -40,6 +40,8 @@ export interface FlyerMarket {
 
 export interface FlyerData {
   address: string;
+  /** The listing's MLS number, shown on the page and in its URL. */
+  mlsNumber: string | null;
   listPrice: number | null;
   annualPropertyTax: number | null;
   hoaMonthly: number | null;
@@ -73,6 +75,7 @@ export const FLYER_RESPA_ATTESTATION =
 export const FLYER_DATA_DISCLAIMER =
   'Listing details come from third-party sources and the loan officer. They are not verified and may change. Payment figures are estimates for illustration, not a loan offer or a commitment to lend.';
 
+const MLS_NUMBER = /^[A-Za-z0-9][A-Za-z0-9-]{0,23}$/;
 const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const PHONE = /^[0-9+().\-\s]{7,24}$/;
 
@@ -187,8 +190,10 @@ export function sanitizeFlyer(value: unknown): FlyerData | null {
   const down = asNumber(value.downPaymentPercent);
   const photoSource = value.photoSource === 'listing' || value.photoSource === 'upload' ? value.photoSource : null;
 
+  const mls = text(value.mlsNumber, 24);
   return {
     address,
+    mlsNumber: mls && MLS_NUMBER.test(mls) ? mls : null,
     listPrice: amount(value.listPrice, 1_000_000_000),
     annualPropertyTax: amount(value.annualPropertyTax, 10_000_000),
     hoaMonthly: amount(value.hoaMonthly, 100_000),
@@ -281,6 +286,7 @@ export interface FlyerSourceRecord {
 
 export interface FlyerSourceListing {
   listPrice: number | null;
+  mlsNumber?: string | null;
   hoaMonthly: number | null;
   daysOnMarket?: number | null;
   propertyType?: string | null;
@@ -336,6 +342,7 @@ export function flyerDraftFromSources(input: {
   const { record, listing } = input;
   return sanitizeFlyer({
     address: input.address,
+    mlsNumber: listing?.mlsNumber ?? null,
     listPrice: listing?.listPrice ?? null,
     annualPropertyTax: record?.annualPropertyTax ?? null,
     hoaMonthly: listing?.hoaMonthly ?? record?.hoaMonthly ?? null,

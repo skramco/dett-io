@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, CssBaseline, GlobalStyles, ThemeProvider, Typography } from '@mui/material';
+import { Box, CssBaseline, Dialog, GlobalStyles, ThemeProvider, Typography } from '@mui/material';
 import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ContactActions } from '@/components/lo/ContactActions';
 import { LoIllustrationLabel } from '@/components/lo/LoIllustrationLabel';
@@ -9,7 +9,7 @@ import { LoComplianceFooter } from '@/components/lo/LoComplianceFooter';
 import { ShareSheet } from '@/components/lo/ShareSheet';
 import { FLYER_PART_COLORS, FlyerPrintSheet, brandVars } from '@/components/lo/flyer/FlyerPrintSheet';
 import type { LoPickInput } from '@/lib/lo/calculatorNav';
-import type { PublicLoProfile } from '@/lib/lo/display';
+import { emailMailtoHref, phoneTelHref, type PublicLoProfile } from '@/lib/lo/display';
 import { FLYER_PAYMENT_FIGURES } from '@/lib/lo/compliance';
 import { flyerCalculatorInputs, type FlyerData } from '@/lib/lo/flyer';
 import {
@@ -197,6 +197,7 @@ export function FlyerLivePage({
    */
   const [touched, setTouched] = useState(FLYER_PAYMENT_FIGURES);
   const [active, setActive] = useState(0);
+  const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const [qrSvg, setQrSvg] = useState('');
   const [email, setEmail] = useState('');
   const [emailState, setEmailState] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
@@ -309,6 +310,11 @@ export function FlyerLivePage({
     flyer.yearBuilt !== null ? { v: String(flyer.yearBuilt), l: 'Built' } : null,
   ].filter((fact): fact is { v: string; l: string } => fact !== null);
   const loFirst = profile.fullName.split(/\s+/)[0] ?? profile.fullName;
+  const realtor = flyer.realtor;
+  const realtorFirst = realtor ? (realtor.name.split(/\s+/)[0] ?? realtor.name) : '';
+  const realtorPhoneHref = phoneTelHref(realtor?.phone);
+  const realtorMailto = emailMailtoHref(realtor?.email);
+  const realtorEmailHref = realtorMailto ? `${realtorMailto}?subject=${encodeURIComponent(`Question about ${flyer.address}`)}` : null;
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const card = { bgcolor: '#fff', border: `1px solid ${LINE}`, borderRadius: '12px', p: { xs: 2, md: 2.5 }, boxShadow: '0 1px 3px rgba(11,13,18,.06)' };
 
@@ -362,7 +368,17 @@ export function FlyerLivePage({
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.55fr 1fr' }, gap: { xs: 2.5, md: 3.5 }, pt: { xs: 2.5, md: 3.5 } }}>
               <Box sx={{ display: 'grid', gridTemplateColumns: thumbs.length ? { xs: '1fr', sm: '1fr 150px' } : '1fr', gap: '6px', height: { xs: 'auto', sm: 400 } }}>
                 <Box sx={{ position: 'relative', borderRadius: '10px', overflow: 'hidden', bgcolor: '#3D4148', minHeight: { xs: 240, sm: 0 } }}>
-                  {main ? <Box component="img" src={main} alt={`Photo of ${flyer.address}`} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : null}
+                  {main ? (
+                    <Box
+                      component="button"
+                      type="button"
+                      aria-label={`View all ${photos.length} photos`}
+                      onClick={() => setGalleryIndex(Math.min(active, photos.length - 1))}
+                      sx={{ p: 0, border: 0, width: '100%', height: '100%', display: 'block', cursor: photos.length > 1 ? 'zoom-in' : 'default', bgcolor: 'transparent' }}
+                    >
+                      <Box component="img" src={main} alt={`Photo of ${flyer.address}`} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    </Box>
+                  ) : null}
                   <Box sx={{ position: 'absolute', top: 14, left: 14, bgcolor: '#fff', color: 'var(--bx)', fontWeight: 800, fontSize: 11, letterSpacing: '0.14em', px: 1.25, py: 0.75, borderRadius: '3px' }}>
                     FOR SALE
                   </Box>
@@ -377,8 +393,8 @@ export function FlyerLivePage({
                           key={photo}
                           component="button"
                           type="button"
-                          aria-label={`Show photo ${realIndex + 1}`}
-                          onClick={() => setActive(realIndex)}
+                          aria-label={more ? `View all ${photos.length} photos` : `Show photo ${realIndex + 1}`}
+                          onClick={() => (more ? setGalleryIndex(realIndex) : setActive(realIndex))}
                           sx={{ position: 'relative', p: 0, border: 0, borderRadius: '10px', overflow: 'hidden', cursor: 'pointer', flex: 1, minHeight: { xs: 70, sm: 0 }, bgcolor: '#9AA3AE' }}
                         >
                           <Box component="img" src={photo} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
@@ -395,10 +411,14 @@ export function FlyerLivePage({
               </Box>
 
               <Box sx={{ minWidth: 0 }}>
-                <Typography component="h1" sx={{ fontSize: { xs: 36, md: 44 }, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1 }}>
+                <Typography component="p" sx={{ fontSize: { xs: 36, md: 44 }, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, m: 0 }}>
                   {money(price)}
                 </Typography>
-                <Typography sx={{ fontSize: 18, fontWeight: 600, mt: 1 }}>{flyer.address}</Typography>
+                {/* The address is the page's heading for search engines; the price stays the biggest type. */}
+                <Typography component="h1" sx={{ fontSize: 18, fontWeight: 600, mt: 1, mb: 0 }}>
+                  {flyer.address}
+                </Typography>
+                {flyer.mlsNumber ? <Typography sx={{ fontSize: 13, color: MUTED, mt: 0.5 }}>MLS # {flyer.mlsNumber}</Typography> : null}
                 {facts.length ? (
                   <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${facts.length}, 1fr)`, gap: 1, mt: 2.25 }}>
                     {facts.map((fact) => (
@@ -418,6 +438,30 @@ export function FlyerLivePage({
                   <Box sx={{ fontSize: 18, fontWeight: 800 }}>What would this home cost you each month?</Box>
                   <Box sx={{ fontSize: 13, opacity: 0.85, textAlign: 'right', whiteSpace: 'nowrap' }}>Enter your numbers ↓</Box>
                 </Box>
+                {realtor && (realtorPhoneHref || realtorEmailHref) ? (
+                  <Box sx={{ ...card, mt: 1.5, p: { xs: 1.75, md: 2 }, display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <Avatar name={realtor.name} url={realtor.photoUrl} size={44} dark />
+                    <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
+                      <Box sx={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: MUTED }}>Want to see this home?</Box>
+                      <Box sx={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>
+                        Contact {realtor.name}
+                        {realtor.brokerage ? <Box component="span" sx={{ color: MUTED, fontWeight: 500 }}>, {realtor.brokerage}</Box> : null}
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                      {realtorPhoneHref ? (
+                        <Box component="a" href={realtorPhoneHref} sx={{ ...btn(false), py: 1 }}>
+                          Call {realtorFirst}
+                        </Box>
+                      ) : null}
+                      {realtorEmailHref ? (
+                        <Box component="a" href={realtorEmailHref} sx={{ ...btn(false), py: 1 }}>
+                          Email {realtorFirst}
+                        </Box>
+                      ) : null}
+                    </Box>
+                  </Box>
+                ) : null}
               </Box>
             </Box>
 
@@ -717,7 +761,17 @@ export function FlyerLivePage({
                     <Box sx={{ fontSize: 13.5, color: '#3B414B', lineHeight: 1.5, overflowWrap: 'anywhere' }}>
                       {[flyer.realtor.brokerage, flyer.realtor.license ? `License ${flyer.realtor.license}` : null].filter(Boolean).join(' · ')}
                       <br />
-                      {[flyer.realtor.phone, flyer.realtor.email].filter(Boolean).join(' · ')}
+                      {flyer.realtor.phone && realtorPhoneHref ? (
+                        <Box component="a" href={realtorPhoneHref} sx={{ color: 'inherit', fontWeight: 600 }}>
+                          {flyer.realtor.phone}
+                        </Box>
+                      ) : null}
+                      {flyer.realtor.phone && realtorPhoneHref && realtorEmailHref ? ' · ' : null}
+                      {flyer.realtor.email && realtorEmailHref ? (
+                        <Box component="a" href={realtorEmailHref} sx={{ color: 'inherit', fontWeight: 600 }}>
+                          {flyer.realtor.email}
+                        </Box>
+                      ) : null}
                     </Box>
                     {flyer.realtor.bio ? <Box sx={{ fontSize: 13, color: '#3B414B', mt: 0.75, lineHeight: 1.5 }}>{flyer.realtor.bio}</Box> : null}
                   </Box>
@@ -730,6 +784,13 @@ export function FlyerLivePage({
               offer, pre-approval or commitment to lend.
             </Typography>
           </Box>
+          <PhotoGallery
+            photos={photos}
+            address={flyer.address}
+            index={galleryIndex}
+            onChange={setGalleryIndex}
+            onClose={() => setGalleryIndex(null)}
+          />
           <LoComplianceFooter profile={profile} />
           <ShareSheet />
         </Box>
@@ -739,6 +800,127 @@ export function FlyerLivePage({
         </Box>
       </ThemeProvider>
     </LoPageProvider>
+  );
+}
+
+function PhotoGallery({
+  photos,
+  address,
+  index,
+  onChange,
+  onClose,
+}: {
+  photos: string[];
+  address: string;
+  index: number | null;
+  onChange: (index: number) => void;
+  onClose: () => void;
+}) {
+  const open = index !== null && photos.length > 0;
+  const current = index === null ? 0 : Math.min(Math.max(index, 0), photos.length - 1);
+  const count = photos.length;
+
+  useEffect(() => {
+    if (!open || count < 2) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'ArrowRight') onChange((current + 1) % count);
+      if (event.key === 'ArrowLeft') onChange((current - 1 + count) % count);
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, current, count, onChange]);
+
+  const navBtn = {
+    position: 'absolute' as const,
+    top: '50%',
+    transform: 'translateY(-50%)',
+    width: 48,
+    height: 48,
+    borderRadius: '50%',
+    border: 0,
+    bgcolor: 'rgba(255,255,255,.9)',
+    color: '#0B0D12',
+    fontSize: 26,
+    lineHeight: 1,
+    cursor: 'pointer',
+    display: 'grid',
+    placeItems: 'center',
+    '&:hover': { bgcolor: '#fff' },
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullScreen
+      aria-label={`Photos of ${address}`}
+      PaperProps={{ sx: { bgcolor: 'rgba(11,13,18,.96)', color: '#fff' } }}
+    >
+      {open ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: { xs: 2, md: 3 }, py: 1.5, gap: 2 }}>
+            <Typography sx={{ fontSize: 14, fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {current + 1} / {count} · {address}
+            </Typography>
+            <Box
+              component="button"
+              type="button"
+              aria-label="Close photos"
+              onClick={onClose}
+              sx={{ border: 0, bgcolor: 'transparent', color: '#fff', fontSize: 28, lineHeight: 1, cursor: 'pointer', p: 0.5 }}
+            >
+              ×
+            </Box>
+          </Box>
+          <Box sx={{ position: 'relative', flex: 1, minHeight: 0, px: { xs: 1, md: 9 } }}>
+            <Box
+              component="img"
+              src={photos[current]}
+              alt={`Photo ${current + 1} of ${count} of ${address}`}
+              sx={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+            />
+            {count > 1 ? (
+              <>
+                <Box component="button" type="button" aria-label="Previous photo" onClick={() => onChange((current - 1 + count) % count)} sx={{ ...navBtn, left: { xs: 8, md: 16 } }}>
+                  ‹
+                </Box>
+                <Box component="button" type="button" aria-label="Next photo" onClick={() => onChange((current + 1) % count)} sx={{ ...navBtn, right: { xs: 8, md: 16 } }}>
+                  ›
+                </Box>
+              </>
+            ) : null}
+          </Box>
+          {count > 1 ? (
+            <Box sx={{ display: 'flex', gap: '6px', overflowX: 'auto', px: { xs: 2, md: 3 }, py: 1.5, justifyContent: { md: 'center' } }}>
+              {photos.map((photo, i) => (
+                <Box
+                  key={photo}
+                  component="button"
+                  type="button"
+                  aria-label={`Show photo ${i + 1}`}
+                  aria-current={i === current ? 'true' : undefined}
+                  onClick={() => onChange(i)}
+                  sx={{
+                    flex: '0 0 auto',
+                    width: 84,
+                    height: 60,
+                    p: 0,
+                    borderRadius: '6px',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    border: i === current ? '2px solid #fff' : '2px solid transparent',
+                    opacity: i === current ? 1 : 0.6,
+                    bgcolor: '#3D4148',
+                  }}
+                >
+                  <Box component="img" src={photo} alt="" loading="lazy" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                </Box>
+              ))}
+            </Box>
+          ) : null}
+        </Box>
+      ) : null}
+    </Dialog>
   );
 }
 

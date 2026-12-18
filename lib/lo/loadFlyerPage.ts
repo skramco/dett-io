@@ -1,3 +1,4 @@
+import { flyerIdFromSegment } from '@/lib/lo/flyerUrl';
 import { isLoSlug, type PublicLoProfile } from '@/lib/lo/display';
 import type { LoPickInput } from '@/lib/lo/calculatorNav';
 import { sanitizeFlyer, type FlyerData } from '@/lib/lo/flyer';
@@ -20,11 +21,12 @@ export type FlyerPageModel =
     };
 
 /**
- * One flyer by id. Expired flyers report 'expired' so the caller redirects
+ * One flyer by id, or by a readable path segment that ends in the id. Expired flyers report 'expired' so the caller redirects
  * to the officer page. A flyer under an unpublished profile is not found.
  */
-export async function loadFlyerPage(slug: string, pageId: string, now = new Date()): Promise<FlyerPageModel> {
-  if (!isLoSlug(slug) || !PROPERTY_PAGE_ID.test(pageId)) return { kind: 'not-found' };
+export async function loadFlyerPage(slug: string, segment: string, now = new Date()): Promise<FlyerPageModel> {
+  const pageId = flyerIdFromSegment(segment);
+  if (!isLoSlug(slug) || !pageId || !PROPERTY_PAGE_ID.test(pageId)) return { kind: 'not-found' };
   const service = createServiceRoleClient();
   if (!service) return { kind: 'not-found' };
 
