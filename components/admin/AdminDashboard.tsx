@@ -3,8 +3,10 @@
 import { Box } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { AdminApplyHosts, type ApplyHostRow } from '@/components/admin/AdminApplyHosts';
+import { AdminFlyers } from '@/components/admin/AdminFlyers';
 import { FlowButton, Note, editorColors, editorInputSx } from '@/components/lo/editor/ui';
 import type { AdminOverview, AdminProfileRow, NmlsReviewAction } from '@/lib/admin/admin';
+import type { AdminFlyerList } from '@/lib/admin/flyers';
 import type { LoPageStatus } from '@/lib/lo/dashboard';
 
 const STATUS_LABEL: Record<LoPageStatus, string> = {
@@ -59,10 +61,15 @@ export function AdminDashboard({
   overview,
   audit = null,
   applyHosts = null,
+  flyers = null,
+  nowIso = new Date().toISOString(),
 }: {
   overview: AdminOverview;
   audit?: AdminAuditRow[] | null;
   applyHosts?: ApplyHostRow[] | null;
+  /** Every property flyer; null when it could not be read. */
+  flyers?: AdminFlyerList | null;
+  nowIso?: string;
 }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
@@ -138,7 +145,9 @@ export function AdminDashboard({
         <Stat label="Paid / free / ended" value={`${totals.paid} / ${totals.free} / ${totals.lapsed}`} />
         <Stat label="Total paid" value={money(totals.paidCents)} />
         <Stat label="Credit balances" value={money(totals.creditCents)} />
-        <Stat label="Flyers" value={totals.flyers} />
+        <Box component="a" href="#flyers" sx={{ textDecoration: 'none', color: 'inherit' }}>
+          <Stat label="Flyers (see list)" value={flyers ? `${totals.flyers} / ${flyers.totals.active} live` : totals.flyers} />
+        </Box>
         <Stat label="Views, 30 days" value={totals.views30} />
         <Stat label="Leads, 30 days" value={totals.leads30} />
       </Box>
@@ -295,6 +304,15 @@ export function AdminDashboard({
           </tbody>
         </Box>
       </Box>
+
+      <Box component="h2" id="flyers" sx={{ fontSize: 18, fontWeight: 700, mt: 4, mb: 1 }}>
+        Property flyers
+      </Box>
+      {flyers === null ? (
+        <Note tone="warn">The flyer list could not be read. Reload to try again.</Note>
+      ) : (
+        <AdminFlyers list={flyers} nowIso={nowIso} />
+      )}
 
       <Box component="h2" sx={{ fontSize: 18, fontWeight: 700, mt: 4, mb: 1 }}>
         Company apply hosts
