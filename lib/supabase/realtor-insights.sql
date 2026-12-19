@@ -12,6 +12,10 @@
 -- matched the signed-in email.
 --
 -- Every table here is service-role only.
+--
+-- Flyers of loan officers deleted at /admin (lo-delete.sql) are skipped.
+
+ALTER TABLE public.lo_property_pages ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP WITH TIME ZONE;
 
 -- One row per code mailed. The code itself is stored only as a salted hash.
 CREATE TABLE IF NOT EXISTS realtor_sign_in_codes (
@@ -85,6 +89,7 @@ AS $$
     SELECT p.id, p.flyer
     FROM public.lo_property_pages p
     WHERE p.flyer IS NOT NULL
+      AND p.deleted_at IS NULL
       AND lower(btrim(p.flyer->'realtor'->>'email')) = lower(btrim(agent_email))
   ),
   agents AS (
@@ -103,7 +108,7 @@ AS $$
     JOIN agents a
       ON upper(regexp_replace(p.flyer->'realtor'->>'license', '[^A-Za-z0-9]', '', 'g')) = a.license
      AND lower(regexp_replace(btrim(p.flyer->'realtor'->>'name'), '\s+', ' ', 'g')) = a.name
-    WHERE p.flyer IS NOT NULL AND a.license <> ''
+    WHERE p.flyer IS NOT NULL AND p.deleted_at IS NULL AND a.license <> ''
   )
   SELECT
     p.id,
@@ -152,6 +157,7 @@ AS $$
     SELECT 1
     FROM public.lo_property_pages p
     WHERE p.flyer IS NOT NULL
+      AND p.deleted_at IS NULL
       AND lower(btrim(p.flyer->'realtor'->>'email')) = lower(btrim(agent_email))
   );
 $$;

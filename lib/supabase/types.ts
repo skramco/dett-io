@@ -166,6 +166,10 @@ export interface Database {
           company_attested_at: string | null
           company_attestation_text: string | null
           owner_user_id: string | null
+          /** Set when an admin deleted the LO. Deleted rows are hidden everywhere. */
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_snapshot?: Json | null
           free_calculator_slug: string | null
           free_plan_chosen: boolean
           temporary_authority_states: string[]
@@ -208,6 +212,9 @@ export interface Database {
           company_attested_at?: string | null
           company_attestation_text?: string | null
           owner_user_id?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_snapshot?: Json | null
           free_calculator_slug?: string | null
           free_plan_chosen?: boolean
           temporary_authority_states?: string[]
@@ -250,6 +257,9 @@ export interface Database {
           company_attested_at?: string | null
           company_attestation_text?: string | null
           owner_user_id?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_snapshot?: Json | null
           free_calculator_slug?: string | null
           free_plan_chosen?: boolean
           temporary_authority_states?: string[]
@@ -559,6 +569,7 @@ export interface Database {
           expires_at: string
           flyer: Json | null
           created_at: string
+          deleted_at?: string | null
         }
         Insert: {
           id?: string
@@ -567,6 +578,7 @@ export interface Database {
           expires_at: string
           flyer?: Json | null
           created_at?: string
+          deleted_at?: string | null
         }
         Update: {
           id?: string
@@ -575,6 +587,7 @@ export interface Database {
           expires_at?: string
           flyer?: Json | null
           created_at?: string
+          deleted_at?: string | null
         }
         Relationships: []
       }
@@ -781,6 +794,13 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
+      lo_admin_delete_profile: {
+        Args: {
+          target_id: string
+          admin_email: string
+        }
+        Returns: string | null
+      }
       realtor_listing_flyers: {
         Args: {
           agent_email: string
