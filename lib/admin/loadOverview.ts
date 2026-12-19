@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buildAdminOverview, type AdminOverview } from '@/lib/admin/admin';
+import { withoutDeleted } from '@/lib/admin/deleteLo';
 import type { Database } from '@/lib/supabase/types';
 
 const MAX_ROWS = 10000;
@@ -33,7 +34,8 @@ export async function loadAdminOverview(service: SupabaseClient<Database>, now: 
   }
 
   return buildAdminOverview({
-    profiles: must(profiles, 'profiles'),
+    // Deleted LOs (and so their flyers, calculators and events) drop out of every count.
+    profiles: withoutDeleted(must(profiles, 'profiles')),
     billing: must(billing, 'billing'),
     payments: must(payments, 'payments'),
     ledger: must(ledger, 'ledger'),

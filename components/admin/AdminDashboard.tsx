@@ -75,6 +75,7 @@ export function AdminDashboard({
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const { totals } = overview;
 
   const rows = useMemo(() => {
@@ -127,6 +128,28 @@ export function AdminDashboard({
     } catch {
       setMessage({ tone: 'warn', text: 'That change did not save.' });
     }
+    setBusy(null);
+  }
+
+  async function remove(row: AdminProfileRow) {
+    setBusy(`${row.id}:delete`);
+    setMessage(null);
+    try {
+      const response = await fetch('/api/admin/delete-lo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile_id: row.id }),
+      });
+      const json = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (response.ok && json.ok) {
+        window.location.reload();
+        return;
+      }
+      setMessage({ tone: 'warn', text: json.error ?? 'The delete did not save.' });
+    } catch {
+      setMessage({ tone: 'warn', text: 'The delete did not save.' });
+    }
+    setConfirmDelete(null);
     setBusy(null);
   }
 
@@ -291,6 +314,34 @@ export function AdminDashboard({
                   >
                     Edit as LO
                   </FlowButton>
+                  {confirmDelete === row.id ? (
+                    <Box sx={{ mt: 0.75, whiteSpace: 'normal', maxWidth: 220 }}>
+                      <Box sx={{ color: editorColors.muted, fontSize: 12.5, mb: 0.5 }}>
+                        Takes the page and its flyers down for good and removes them from this list.
+                        {row.tier === 'paid' ? ' The Stripe subscription is canceled now, with no refund.' : ''}
+                      </Box>
+                      <Box sx={{ display: 'flex', gap: 0.5 }}>
+                        <FlowButton kind="primary" size="sm" disabled={busy !== null} onClick={() => remove(row)}>
+                          Yes, delete
+                        </FlowButton>
+                        <FlowButton kind="secondary" size="sm" disabled={busy !== null} onClick={() => setConfirmDelete(null)}>
+                          Keep
+                        </FlowButton>
+                      </Box>
+                    </Box>
+                  ) : (
+                    <Box sx={{ mt: 0.75 }}>
+                      <FlowButton
+                        kind="secondary"
+                        size="sm"
+                        disabled={busy !== null}
+                        title="Delete this loan officer, their page and their flyers."
+                        onClick={() => setConfirmDelete(row.id)}
+                      >
+                        Delete LO
+                      </FlowButton>
+                    </Box>
+                  )}
                 </Box>
               </tr>
             ))}
