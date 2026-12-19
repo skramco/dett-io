@@ -199,3 +199,73 @@ export function buildAdminFlyerList(input: {
     },
   };
 }
+
+export interface AdminFlyerOfficerRow extends AdminFlyerRow {
+  propertyKey: string;
+  address: string;
+  mlsNumber: string | null;
+  photo: string | null;
+  /** How many loan officers, this one included, have a flyer for the same home. */
+  officersOnHome: number;
+}
+
+export interface AdminFlyerOfficer {
+  profileId: string;
+  name: string | null;
+  slug: string | null;
+  loLive: boolean;
+  flyers: AdminFlyerOfficerRow[];
+  activeCount: number;
+  views: number;
+  nextExpiry: string | null;
+  lastPublishedAt: string;
+}
+
+/** The same flyers, pivoted to one group per loan officer. Pure. */
+export function groupFlyersByOfficer(properties: readonly AdminFlyerProperty[]): AdminFlyerOfficer[] {
+  const officers = new Map<string, AdminFlyerOfficer>();
+  for (const property of properties) {
+    const officersOnHome = new Set(property.flyers.map((row) => row.profileId)).size;
+    for (const row of property.flyers) {
+      let officer = officers.get(row.profileId);
+      if (!officer) {
+        officer = {
+          profileId: row.profileId,
+          name: row.loName,
+          slug: row.loSlug,
+          loLive: row.loLive,
+          flyers: [],
+          activeCount: 0,
+          views: 0,
+          nextExpiry: null,
+          lastPublishedAt: row.publishedAt,
+        };
+        officers.set(row.profileId, officer);
+      }
+      officer.flyers.push({
+        ...row,
+        propertyKey: property.key,
+        address: property.address,
+        mlsNumber: property.mlsNumber,
+        photo: property.photo,
+        officersOnHome,
+      });
+      officer.views += row.views;
+      if (row.publishedAt > officer.lastPublishedAt) officer.lastPublishedAt = row.publishedAt;
+      if (row.active) {
+        officer.activeCount += 1;
+        if (!officer.nextExpiry || row.expiresAt < officer.nextExpiry) officer.nextExpiry = row.expiresAt;
+      }
+    }
+  }
+  const list = [...officers.values()];
+  for (const officer of list) {
+    officer.flyers.sort((a, b) => {
+      if (a.active !== b.active) return a.active ? -1 : 1;
+      return a.active ? a.expiresAt.localeCompare(b.expiresAt) : b.expiresAt.localeCompare(a.expiresAt);
+    });
+  }
+  // Officers with the most live flyers first, then by name.
+  list.sort((a, b) => b.activeCount - a.activeCount || (a.name ?? '').localeCompare(b.name ?? ''));
+  return list;
+}
