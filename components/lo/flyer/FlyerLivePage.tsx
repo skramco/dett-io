@@ -8,6 +8,7 @@ import { LoIllustrationLabel } from '@/components/lo/LoIllustrationLabel';
 import { LoCalculatorWorkspace } from '@/components/lo/LoCalculatorWorkspace';
 import { LoComplianceFooter } from '@/components/lo/LoComplianceFooter';
 import { ShareSheet } from '@/components/lo/ShareSheet';
+import { useFlyerEmailPopup } from '@/components/lo/flyer/FlyerEmailPopup';
 import { FLYER_PART_COLORS, FlyerPrintSheet, brandVars } from '@/components/lo/flyer/FlyerPrintSheet';
 import { FlyerStickyBar } from '@/components/lo/flyer/FlyerStickyBar';
 import type { LoPickInput } from '@/lib/lo/calculatorNav';
@@ -196,6 +197,7 @@ export function FlyerLivePage({
   const vars = useMemo(() => brandVars(profile.primaryColor), [profile.primaryColor]);
   const defaults = useMemo(() => defaultFlyerScenario(flyer), [flyer]);
   const callPopup = useCallPopup();
+  const emailPopup = useFlyerEmailPopup({ slug, pageId, address: flyer.address });
   const [scenario, setScenario] = useState<FlyerScenario>(defaults);
   const [restored, setRestored] = useState(false);
   /** The visitor changed a number (or opened a link with theirs), so the URL carries them. */
@@ -367,6 +369,7 @@ export function FlyerLivePage({
         <CssBaseline />
         <GlobalStyles styles={SCREEN_PRINT_CSS} />
         {callPopup.dialog}
+        {emailPopup.dialog}
         {/* Room under the footer on phones so the fixed bar never hides the last lines. */}
         <Box className="flyer-screen" style={vars} sx={{ minHeight: '100vh', bgcolor: PAGE_BG, color: 'text.primary', pb: { xs: '96px', sm: 0 } }}>
           <Box component="header" sx={{ bgcolor: '#fff', borderBottom: `1px solid ${LINE}` }}>
@@ -402,7 +405,12 @@ export function FlyerLivePage({
                   </Box>
                 ) : null}
                 {profile.emailHref ? (
-                  <Box component="a" href={profile.emailHref} sx={{ ...btn(true) }}>
+                  <Box
+                    component="a"
+                    href={profile.emailHref}
+                    onClick={emailPopup.onEmail({ to: 'lo', name: profile.fullName, mailto: profile.emailHref })}
+                    sx={{ ...btn(true) }}
+                  >
                     Email {loFirst}
                   </Box>
                 ) : null}
@@ -501,7 +509,12 @@ export function FlyerLivePage({
                         </Box>
                       ) : null}
                       {realtorEmailHref ? (
-                        <Box component="a" href={realtorEmailHref} sx={{ ...btn(false), py: 1 }}>
+                        <Box
+                          component="a"
+                          href={realtorEmailHref}
+                          onClick={realtor && realtorMailto ? emailPopup.onEmail({ to: 'realtor', name: realtor.name, mailto: realtorMailto }) : undefined}
+                          sx={{ ...btn(false), py: 1 }}
+                        >
                           Email {realtorFirst}
                         </Box>
                       ) : null}
