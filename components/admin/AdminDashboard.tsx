@@ -3,6 +3,7 @@
 import { Box } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { AdminApplyHosts, type ApplyHostRow } from '@/components/admin/AdminApplyHosts';
+import { AdminNmlsCompare } from '@/components/admin/AdminNmlsCompare';
 import { FlowButton, Note, editorColors, editorInputSx } from '@/components/lo/editor/ui';
 import type { AdminOverview, AdminProfileRow, NmlsReviewAction } from '@/lib/admin/admin';
 import type { LoPageStatus } from '@/lib/lo/dashboard';
@@ -249,6 +250,7 @@ export function AdminDashboard({
                   {row.states.includes('NY') ? (
                     <Box sx={{ color: editorColors.muted }}>{row.newYorkConfirmedAt ? 'NY DFS: LO confirmed' : 'NY DFS: not confirmed'}</Box>
                   ) : null}
+                  <AdminNmlsCompare states={row.states} temporaryStates={row.temporaryAuthorityStates} />
                 </Box>
                 <Box component="td" sx={cellSx}>
                   {day(row.createdAt)}
