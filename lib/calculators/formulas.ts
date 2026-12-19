@@ -34,7 +34,7 @@ export const calculatorFormulas: Record<string, FormulaGenerator> = {
         { label: 'Monthly Gross Income', formula: 'Annual Income ÷ 12', description: 'Convert annual salary to monthly.', computedValue: `${formatCurrency(d.monthlyIncome as number)}` },
         { label: 'Front-End Cap (28% rule)', formula: 'Monthly Income × 0.28', description: 'Lenders typically cap housing costs at 28% of gross income.', computedValue: `${formatCurrency((d.monthlyIncome as number) * 0.28)}` },
         { label: 'Back-End Cap (36% rule)', formula: 'Monthly Income × 0.36 − Other Debts', description: 'Total debt payments (housing + other) should stay under 36%.', computedValue: `${formatCurrency((d.monthlyIncome as number) * 0.36 - (d.monthlyDebts as number || 0))}` },
-        { label: 'Binding Constraint', formula: 'min(Front-End Cap, Back-End Cap)', description: 'The lower cap is the one that actually limits your housing budget. The recommended price uses the 36% back-end cap, which includes your other debts.', computedValue: d.moderateBinding ? `${d.moderateBinding} DTI` : undefined },
+        { label: 'Binding Constraint', formula: 'min(Front-End Cap, Back-End Cap)', description: 'The lower cap is the one that actually limits your housing budget. The comfortable price uses the 36% back-end cap, which includes your other debts.', computedValue: d.moderateBinding ? `${d.moderateBinding} DTI` : undefined },
       ],
     },
     {
