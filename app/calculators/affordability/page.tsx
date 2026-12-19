@@ -100,12 +100,12 @@ export default function AffordabilityCalculator() {
         new: result.details.conservativePayment as number * 12 
       },
       { 
-        name: 'Moderate', 
+        name: 'Comfortable', 
         current: result.details.moderatePrice as number, 
         new: result.details.moderatePayment as number * 12 
       },
       { 
-        name: 'Aggressive', 
+        name: 'Max (43%)', 
         current: result.details.aggressivePrice as number, 
         new: result.details.aggressivePayment as number * 12 
       },
@@ -223,11 +223,12 @@ export default function AffordabilityCalculator() {
         <Grid size={{ xs: 12, lg: 7 }}>
           {result ? (
             <Stack spacing={4}>
-              {/* Hero Metric - Moderate recommendation */}
+              {/* Hero Metric - comfortable price (36% DTI); 43% shown only as a ceiling */}
               <HeroMetric
-                label="Recommended Home Price"
+                label="Comfortable home price (36% DTI)"
                 value={`${formatCurrency(result.details.moderatePrice as number)}`}
-                sublabel={`Moderate scenario — based on ${bindingLabel(result.details.moderateBinding as string, 36)} with ${formatCurrency(result.details.moderatePayment as number)}/month payment${(result.details.moderatePMI as number) > 0 ? ` incl. ${formatCurrency(result.details.moderatePMI as number)} PMI` : ''}`}
+                sublabel={`Based on ${bindingLabel(result.details.moderateBinding as string, 36)} with ${formatCurrency(result.details.moderatePayment as number)}/month payment${(result.details.moderatePMI as number) > 0 ? ` incl. ${formatCurrency(result.details.moderatePMI as number)} PMI` : ''}`}
+                secondary={`Max you may qualify for (43% DTI): ${formatCurrency(result.details.aggressivePrice as number)} at ${formatCurrency(result.details.aggressivePayment as number)}/month. That's a ceiling, not a target: it leaves little room for surprises.`}
               />
 
               {/* Key Metrics Grid */}
@@ -235,7 +236,8 @@ export default function AffordabilityCalculator() {
                 <Grid size={{ xs: 6, sm: 3 }}>
                   <MetricCard
                     label="Monthly Income"
-                    value={`${formatCurrency(monthlyIncome)}`}
+                    value={`${formatCurrency(monthlyIncome)}/mo`}
+                    sublabel={`${formatCurrency(inputs.annualIncome)}/yr gross`}
                     color="primary"
                   />
                 </Grid>
@@ -243,7 +245,7 @@ export default function AffordabilityCalculator() {
                   <MetricCard
                     label="Down Payment"
                     value={`${formatCurrency(inputs.downPayment)}`}
-                    sublabel={`${((inputs.downPayment / (result.details.moderatePrice as number)) * 100).toFixed(0)}% of moderate`}
+                    sublabel={`${((inputs.downPayment / (result.details.moderatePrice as number)) * 100).toFixed(0)}% of comfortable price`}
                     color="secondary"
                   />
                 </Grid>
@@ -267,7 +269,7 @@ export default function AffordabilityCalculator() {
               {/* Affordability Ranges */}
               <ResultsSection 
                 title="Alternative Scenarios" 
-                subtitle="How a safer option and maximum qualification compare to your recommended price above"
+                subtitle="How a safer option and the most you may qualify for compare to your comfortable price above"
               >
                 <Stack spacing={2}>
                   {/* Conservative */}
@@ -325,7 +327,7 @@ export default function AffordabilityCalculator() {
                         <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
                           <Warning sx={{ color: '#F59E0B', fontSize: 20 }} />
                           <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#92400E' }}>
-                            Aggressive (43% Back-End DTI)
+                            Max you may qualify for (43% DTI)
                           </Typography>
                         </Stack>
                         <Typography variant="body2" sx={{ color: '#92400E' }}>
@@ -384,14 +386,14 @@ export default function AffordabilityCalculator() {
                     formatValue={(v) => `${formatCurrency(v)} left`}
                   />
                   <HorizontalBar
-                    label="Moderate"
+                    label="Comfortable (36%)"
                     value={monthlyIncome - (result.details.moderatePayment as number)}
                     maxValue={monthlyIncome}
                     color="#196bc0"
                     formatValue={(v) => `${formatCurrency(v)} left`}
                   />
                   <HorizontalBar
-                    label="Aggressive"
+                    label="Max (43%)"
                     value={monthlyIncome - (result.details.aggressivePayment as number)}
                     maxValue={monthlyIncome}
                     color="#F59E0B"
@@ -403,7 +405,7 @@ export default function AffordabilityCalculator() {
                   <Alert severity="info" sx={{ borderRadius: '4px'}}>
                     <Typography variant="body2">
                       <strong>Rule of thumb:</strong> Keep housing costs under 30% of gross income. 
-                      Your moderate option uses {result.details.moderateDTI}% of income.
+                      Your comfortable price uses {result.details.moderateDTI}% of income.
                     </Typography>
                   </Alert>
                 </Paper>
@@ -445,7 +447,7 @@ export default function AffordabilityCalculator() {
                     </Typography>
                     <Typography variant="body1" sx={{ color: 'primary.dark' }}>
                       With a <strong>{formatCurrency(inputs.annualIncome)}</strong> annual income and <strong>{formatCurrency(inputs.downPayment)}</strong> down payment, 
-                      we recommend looking at homes up to <strong>{formatCurrency((result.details.moderatePrice as number))}</strong>. 
+                      a comfortable price range tops out around <strong>{formatCurrency((result.details.moderatePrice as number))}</strong>. 
                       This keeps your monthly payment at <strong>{formatCurrency((result.details.moderatePayment as number))}</strong>, 
                       leaving you with <strong>{formatCurrency((monthlyIncome - (result.details.moderatePayment as number)))}</strong> each month for other expenses.
                     </Typography>
