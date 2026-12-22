@@ -20,6 +20,7 @@ import { MortgageIfMovingInFiveToSevenYears } from '@/lib/guides/MortgageIfMovin
 import { RecastRefinanceOrPrepayLumpSum } from '@/lib/guides/RecastRefinanceOrPrepayLumpSum';
 import { HelocVsCashOutRefinance } from '@/lib/guides/HelocVsCashOutRefinance';
 import { CarLoanPayoffOrInvest } from '@/lib/guides/CarLoanPayoffOrInvest';
+import { IsATwoOneBuydownWorthIt } from '@/lib/guides/IsATwoOneBuydownWorthIt';
 import { DOWN_PAYMENT_GUIDE_SLUG } from '@/lib/guides/downPaymentGuideExample';
 import { MORTGAGE_INTEREST_GUIDE_SLUG } from '@/lib/guides/mortgageInterestGuideExample';
 import { RATE_SENSITIVITY_GUIDE_SLUG } from '@/lib/guides/rateSensitivityGuideExample';
@@ -28,6 +29,7 @@ import { TIMELINE_GUIDE_SLUG } from '@/lib/guides/timelineMoveGuideExample';
 import { RECAST_GUIDE_SLUG } from '@/lib/guides/recastLumpSumGuideExample';
 import { HELOC_VS_CASH_OUT_GUIDE_SLUG } from '@/lib/guides/helocVsCashOutGuideExample';
 import { CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_SLUG } from '@/lib/guides/carLoanPayoffOrInvestGuideExample';
+import { BUYDOWN_GUIDE_SLUG } from '@/lib/guides/buydownGuideExample';
 
 function Callout({ children }: { children: React.ReactNode }) {
   return (
@@ -209,4 +211,5 @@ export const guideContent: Record<string, React.FC> = {
   [RECAST_GUIDE_SLUG]: RecastRefinanceOrPrepayLumpSum,
   [HELOC_VS_CASH_OUT_GUIDE_SLUG]: HelocVsCashOutRefinance,
   [CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_SLUG]: CarLoanPayoffOrInvest,
+  [BUYDOWN_GUIDE_SLUG]: IsATwoOneBuydownWorthIt,
 };
