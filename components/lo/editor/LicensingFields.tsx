@@ -316,7 +316,7 @@ function NmlsPasteFill({ onNmlsPaste }: { onNmlsPaste: (kind: NmlsPasteKind, tex
     <Box data-nmls-paste="" sx={{ mt: 1.5, border: '1px solid #E3E6EC', borderRadius: '8px', p: 1.5, bgcolor: '#FAFBFD' }}>
       <Box sx={{ fontWeight: 600, fontSize: 14 }}>Fill in from NMLS</Box>
       <Box sx={{ color: editorColors.muted, fontSize: 13.5, mt: 0.5 }}>
-        Open your NMLS Consumer Access page with the link above. Under State Licenses/Registrations, click View Details on each row, select the whole table, copy it, and paste it below.
+        Open your NMLS Consumer Access page with the link above. Under State Licenses/Registrations, select the whole table from the Regulator heading to the last state, copy it, and paste it below.
       </Box>
       <RadioGroup row value={kind} onChange={(event) => setKind(event.target.value as NmlsPasteKind)} sx={{ mt: 1 }} aria-label="Whose NMLS record">
         <FormControlLabel value="individual" control={<Radio size="small" />} label="My record (sets my states)" sx={{ '& .MuiFormControlLabel-label': { fontSize: 13.5 } }} />
@@ -372,7 +372,7 @@ function NmlsFillResult({ summary }: { summary: NmlsFillSummary }) {
   if (summary.numbers.length) {
     lines.push(`${summary.kind === 'company' ? 'Company license numbers' : 'Your license numbers'} filled in for: ${stateList(summary.numbers)}.`);
   } else if (summary.kind === 'company') {
-    lines.push('No company license numbers matched your selected states. Click View Details on each row before copying.');
+    lines.push('No company license numbers matched your selected states. Include the License # column when you copy.');
   }
   if (summary.inactive.length) {
     lines.push(`Not active on NMLS: ${summary.inactive.map((item) => `${licenseStateLabel(item.code)} (${item.reason})`).join(', ')}.`);

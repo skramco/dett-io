@@ -36,6 +36,47 @@ Virginia
 Mortgage Loan Originator License
 Yes`;
 
+// Fictional record in the current NMLS layout (header and columns match a real Dec 2026 paste).
+const CURRENT = [
+  'Regulator\tLicense Name\tLicense #\tStatus\tAuth. to Conduct Business\tOrig. Issue Date\tStatus Date\tRenewed Through\tSponsor Start (Fictional Co #1)',
+  'Arizona\tLoan Originator License\tLO-0000001\tApproved\tYes\t02/17/2022\t02/17/2022\t2027\t01/18/2022',
+  'California - DFPI\tMortgage Loan Originator License\tCA-DBO0000001\tApproved\tYes\t01/09/2020\t12/09/2026\t2027\t01/09/2020',
+  'Colorado\tMortgage Loan Originator License\tNone\tTemporary Authority\tYes\t—\t11/28/2026\tNone\t11/20/2026',
+  'Illinois\tMortgage Loan Originator License\t031.0000001\tApproved\tYes\t11/23/2026\t11/23/2026\t2027\t11/20/2026',
+  'Indiana-DFI\tMortgage Loan Originator License\t00001\tApproved\tYes\t05/02/2025\t05/20/2025\t2027\t05/20/2025',
+  'Oregon\tMortgage Loan Originator License\tNone\tApproved\tYes\t12/30/2024\t12/30/2024\t2027\t11/08/2024',
+  'South Dakota\tMortgage Loan Originator License\t0000001.MLO\tApproved\tYes\t11/23/2026\t11/23/2026\t2027\t11/20/2026',
+  'Texas - SML\tMortgage Loan Originator\tNone\tApproved\tYes\t03/17/2022\t03/17/2022\t2027\t01/18/2022',
+  'Utah\tMortgage Loan Originator License\t0000001\tTerminated - Ended Sponsorship\tNo\t01/01/2020\t01/01/2024\t2023\t01/01/2020',
+].join('\n');
+
+describe('parseNmlsLicensePaste: current NMLS layout', () => {
+  it('reads each column, treating None as no number', () => {
+    const rows = parseNmlsLicensePaste(CURRENT);
+    expect(rows.map((row) => [row.code, row.active, row.licenseNumber, row.temporaryAuthority])).toEqual([
+      ['AZ', true, 'LO-0000001', false],
+      ['CA', true, 'CA-DBO0000001', false],
+      ['CO', true, null, true],
+      ['IL', true, '031.0000001', false],
+      ['IN', true, '00001', false],
+      ['OR', true, null, false],
+      ['SD', true, '0000001.MLO', false],
+      ['TX', true, null, false],
+      ['UT', false, '0000001', false],
+    ]);
+    expect(rows[2]).toMatchObject({ status: 'Temporary Authority', authorized: true, regulator: 'Colorado' });
+  });
+
+  it('fills the editor form from it', () => {
+    const empty: NmlsFillForm = { licensed_states: [], temporary_authority_states: [], state_license_info: {} };
+    const { form, summary } = applyNmlsPaste(empty, parseNmlsLicensePaste(CURRENT), 'individual');
+    expect(form.licensed_states).toEqual(['AZ', 'CA', 'CO', 'IL', 'IN', 'OR', 'SD', 'TX']);
+    expect(form.temporary_authority_states).toEqual(['CO']);
+    expect(form.state_license_info.CA).toEqual({ individual_license_number: 'CA-DBO0000001' });
+    expect(summary.inactive).toEqual([{ code: 'UT', reason: 'Terminated - Ended Sponsorship' }]);
+  });
+});
+
 describe('parseNmlsLicensePaste', () => {
   it('reads states, numbers, status and temporary authority from a tabbed paste', () => {
     const rows = parseNmlsLicensePaste(TABBED);

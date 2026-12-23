@@ -7,8 +7,10 @@ import { US_LICENSE_STATES } from '@/lib/lo/states';
  * pastes it here. Dett.io never fetches that site: NMLS blocks automated
  * requests, so the text only ever comes from a person's own browser.
  *
- * The parser is forgiving about layout: a browser copy can put each table
- * cell on its own line or separate cells with tabs. A row starts with a line
+ * The current NMLS table (checked against a real paste, Dec 2026) is one
+ * tab-separated row per license with a "License #" column, where "None"
+ * means no number. Older or partial copies are also read: a browser copy can
+ * put each table cell on its own line or separate cells with tabs. A row starts with a line
  * that begins with a state name ("Arizona", "California - DFPI", "Texas -
  * SML"). Everything up to the next such line belongs to that row, including
  * the expanded "View Details" text with "Lic/Reg #:" and "Status:".
@@ -90,6 +92,57 @@ function parseBlock(state: { code: string; name: string }, block: string[]): Nml
   };
 }
 
+const EMPTY_CELL = /^(none|n\/a|-|—|–)?$/i;
+
+interface TableColumns {
+  number: number;
+  status: number;
+  authorized: number;
+}
+
+/**
+ * The current NMLS layout is one tab-separated row per license under a header
+ * such as "Regulator, License Name, License #, Status, Auth. to Conduct
+ * Business, ...". Returns the column positions when such a header is found.
+ */
+function tableColumns(lines: readonly string[]): { index: number; columns: TableColumns } | null {
+  for (let index = 0; index < lines.length; index += 1) {
+    const cells = lines[index].split('\t').map((cell) => cell.trim());
+    if (cells.length < 3 || !/^regulator$/i.test(cells[0])) continue;
+    const columns: TableColumns = {
+      number: cells.findIndex((cell) => /^(license|lic\s*\/\s*reg)\s*(#|number|no\.?)$/i.test(cell)),
+      status: cells.findIndex((cell) => /^status$/i.test(cell)),
+      authorized: cells.findIndex((cell) => /^auth/i.test(cell)),
+    };
+    // Without a License # column the numbers sit in expanded detail lines: read it as blocks instead.
+    if (columns.number === -1 || (columns.status === -1 && columns.authorized === -1)) continue;
+    return { index, columns };
+  }
+  return null;
+}
+
+function parseRow(state: { code: string; name: string }, cells: readonly string[], columns: TableColumns): NmlsPastedLicense {
+  const cell = (at: number) => (at >= 0 && at < cells.length ? cells[at].trim() : '');
+  const rawNumber = cell(columns.number);
+  const licenseNumber =
+    !EMPTY_CELL.test(rawNumber) && /\d/.test(rawNumber) && /^[A-Za-z0-9][A-Za-z0-9.\-/]{0,39}$/.test(rawNumber) ? rawNumber : null;
+  const status = cell(columns.status) || null;
+  const auth = cell(columns.authorized).toLowerCase();
+  const authorized = auth === 'yes' ? true : auth === 'no' ? false : null;
+  const temporaryAuthority = cells.some((value) => /temporary\s+authority/i.test(value));
+  const inactive = (status !== null && INACTIVE_STATUS.test(status)) || authorized === false;
+  const approved = authorized === true || (status !== null && APPROVED_STATUS.test(status));
+  return {
+    code: state.code,
+    regulator: cell(0).slice(0, 120),
+    authorized,
+    status,
+    licenseNumber,
+    temporaryAuthority,
+    active: approved && !inactive,
+  };
+}
+
 /**
  * One entry per state. When a state has more than one row (for example
  * California DFPI and DRE), an active row wins, and the first license number
@@ -98,6 +151,14 @@ function parseBlock(state: { code: string; name: string }, block: string[]): Nml
 export function parseNmlsLicensePaste(text: string): NmlsPastedLicense[] {
   const lines = licenseSection(text.slice(0, NMLS_PASTE_MAX));
   const rows: NmlsPastedLicense[] = [];
+  const table = tableColumns(lines);
+  if (table) {
+    for (const line of lines.slice(table.index + 1)) {
+      const state = stateAtLineStart(line);
+      if (state && line.includes('\t')) rows.push(parseRow(state, line.split('\t'), table.columns));
+    }
+    return mergeRows(rows);
+  }
   let current: { state: { code: string; name: string }; lines: string[] } | null = null;
   for (const line of lines) {
     const state = stateAtLineStart(line);
@@ -109,7 +170,10 @@ export function parseNmlsLicensePaste(text: string): NmlsPastedLicense[] {
     }
   }
   if (current) rows.push(parseBlock(current.state, current.lines));
+  return mergeRows(rows);
+}
 
+function mergeRows(rows: readonly NmlsPastedLicense[]): NmlsPastedLicense[] {
   const merged = new Map<string, NmlsPastedLicense>();
   for (const row of rows) {
     const prior = merged.get(row.code);
