@@ -14,7 +14,7 @@ import { FlyerStickyBar } from '@/components/lo/flyer/FlyerStickyBar';
 import type { LoPickInput } from '@/lib/lo/calculatorNav';
 import { emailMailtoHref, phoneTelHref, type PublicLoProfile } from '@/lib/lo/display';
 import { FLYER_PAYMENT_FIGURES } from '@/lib/lo/compliance';
-import { flyerCalculatorInputs, type FlyerData } from '@/lib/lo/flyer';
+import { flyerCalculatorInputs, flyerSaleLabel, type FlyerData } from '@/lib/lo/flyer';
 import {
   FLYER_CREDIT_SCORES,
   FLYER_INCOME_PARAM,
@@ -182,6 +182,7 @@ export function FlyerLivePage({
   picks,
   slug,
   pageId,
+  sampleUrl = null,
 }: {
   flyer: FlyerData;
   price: number;
@@ -189,7 +190,10 @@ export function FlyerLivePage({
   picks: readonly LoPickInput[];
   slug: string;
   pageId: string;
+  /** Address of the public sample flyer. Set only there: the forms then show their result without sending. */
+  sampleUrl?: string | null;
 }) {
+  const sample = sampleUrl !== null;
   const theme = useMemo(
     () => createDettTheme({ primary: profile.primaryColor, background: PAGE_BG, font: 'inherit', radius: 6 }),
     [profile.primaryColor],
@@ -197,7 +201,7 @@ export function FlyerLivePage({
   const vars = useMemo(() => brandVars(profile.primaryColor), [profile.primaryColor]);
   const defaults = useMemo(() => defaultFlyerScenario(flyer), [flyer]);
   const callPopup = useCallPopup();
-  const emailPopup = useFlyerEmailPopup({ slug, pageId, address: flyer.address });
+  const emailPopup = useFlyerEmailPopup({ slug, pageId, address: flyer.address, sample });
   const [scenario, setScenario] = useState<FlyerScenario>(defaults);
   const [restored, setRestored] = useState(false);
   /** The visitor changed a number (or opened a link with theirs), so the URL carries them. */
@@ -215,7 +219,7 @@ export function FlyerLivePage({
 
   const result = useMemo(() => computeFlyerScenario(price, scenario, flyer.address), [price, scenario, flyer.address]);
   const affordability = flyerAffordability(result.incomeToQualify, income);
-  const shareUrl = `${loPropertyPageUrl(slug, pageId)}?${scenarioToSearch(scenario)}`;
+  const shareUrl = `${sampleUrl ?? loPropertyPageUrl(slug, pageId)}?${scenarioToSearch(scenario)}`;
 
   useEffect(() => {
     const fromLink = scenarioFromSearch(window.location.search, defaults);
@@ -302,6 +306,10 @@ export function FlyerLivePage({
   }
 
   async function sendEmail() {
+    if (sample) {
+      setEmailState({ tone: 'ok', text: `Sample only, so nothing was sent. On a real flyer, these numbers go to ${email}.` });
+      return;
+    }
     setSending(true);
     setEmailState(null);
     try {
@@ -349,7 +357,7 @@ export function FlyerLivePage({
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const loCall =
     profile.phoneHref && profile.phone
-      ? { name: profile.fullName, phone: profile.phone, telHref: profile.phoneHref, request: { slug, pageId, to: 'lo' as const, topic: flyer.address } }
+      ? { name: profile.fullName, phone: profile.phone, telHref: profile.phoneHref, sample, request: { slug, pageId, to: 'lo' as const, topic: flyer.address } }
       : null;
   const realtorCall =
     realtor?.phone && realtorPhoneHref
@@ -357,6 +365,7 @@ export function FlyerLivePage({
           name: realtor.name,
           phone: realtor.phone,
           telHref: realtorPhoneHref,
+          sample,
           // Call-back requests go by email, so an agent without one gets the number and QR code only.
           request: realtorMailto ? { slug, pageId, to: 'realtor' as const, topic: flyer.address } : null,
         }
@@ -434,7 +443,7 @@ export function FlyerLivePage({
                     </Box>
                   ) : null}
                   <Box sx={{ position: 'absolute', top: 14, left: 14, bgcolor: '#fff', color: 'var(--bx)', fontWeight: 800, fontSize: 11, letterSpacing: '0.14em', px: 1.25, py: 0.75, borderRadius: '3px' }}>
-                    FOR SALE
+                    {flyerSaleLabel(flyer)}
                   </Box>
                 </Box>
                 {thumbs.length ? (
@@ -454,7 +463,7 @@ export function FlyerLivePage({
                           <Box component="img" src={photo} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                           {more ? (
                             <Box sx={{ position: 'absolute', inset: 0, bgcolor: 'rgba(11,13,18,.45)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700 }}>
-                              +{extra} photos
+                              +{extra} {extra === 1 ? 'photo' : 'photos'}
                             </Box>
                           ) : null}
                         </Box>

@@ -24,6 +24,8 @@ export interface CallTarget {
   telHref: string;
   /** Where a call-back request goes. Null shows the number and QR code only. */
   request: { slug: string; pageId: string | null; to: CallRequestTo; topic: string | null } | null;
+  /** The public sample flyer: a made-up number, and the form works but nothing is sent. */
+  sample?: boolean;
 }
 
 /** A mouse or trackpad is the main pointer: treat the device as a computer. */
@@ -87,6 +89,10 @@ function CallPopupBody({ target, onClose }: { target: CallTarget; onClose: () =>
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!target.request || !canSend) return;
+    if (target.sample) {
+      setState('sent');
+      return;
+    }
     setState('sending');
     setError(null);
     try {
@@ -140,6 +146,7 @@ function CallPopupBody({ target, onClose }: { target: CallTarget; onClose: () =>
         />
         <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.5 }}>
           Point your phone&apos;s camera at the code and tap the link to start the call.
+          {target.sample ? ' This is a sample with a made-up number, so the call will not connect.' : null}
         </Typography>
       </Box>
 
@@ -150,7 +157,15 @@ function CallPopupBody({ target, onClose }: { target: CallTarget; onClose: () =>
           </Typography>
           {state === 'sent' ? (
             <Typography role="status" sx={{ mt: 1.25, fontSize: 15, lineHeight: 1.5 }}>
-              Sent. {first} will call you at <b>{displayPhone(phone)}</b>. Please answer when an unknown number calls.
+              {target.sample ? (
+                <>
+                  Sample only, so nothing was sent. On a real flyer, {first} is asked to call <b>{displayPhone(phone)}</b>.
+                </>
+              ) : (
+                <>
+                  Sent. {first} will call you at <b>{displayPhone(phone)}</b>. Please answer when an unknown number calls.
+                </>
+              )}
             </Typography>
           ) : (
             <Box component="form" onSubmit={submit} noValidate sx={{ display: 'grid', gap: 1.5, mt: 1.5 }}>

@@ -90,6 +90,11 @@ export function isDemoFlyer(flyer: Pick<FlyerData, 'mlsNumber'>): boolean {
   return /^DEMO-/i.test(flyer.mlsNumber ?? '');
 }
 
+/** Badge on the main photo. A demo home is never shown as for sale. */
+export function flyerSaleLabel(flyer: Pick<FlyerData, 'mlsNumber'>): string {
+  return isDemoFlyer(flyer) ? 'SAMPLE, NOT FOR SALE' : 'FOR SALE';
+}
+
 const MLS_NUMBER = /^[A-Za-z0-9][A-Za-z0-9-]{0,23}$/;
 const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const PHONE = /^[0-9+().\-\s]{7,24}$/;
