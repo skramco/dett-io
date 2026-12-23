@@ -1,6 +1,7 @@
 'use client';
 
-import { Autocomplete, Box, Checkbox, Chip, FormControlLabel, Link, MenuItem, TextField } from '@mui/material';
+import { useState } from 'react';
+import { Autocomplete, Box, Checkbox, Chip, FormControlLabel, Link, MenuItem, Radio, RadioGroup, TextField } from '@mui/material';
 import { NmlsVerifyBadge } from '@/components/lo/NmlsVerifyBadge';
 import { EditorCard, FieldHelp, FieldLabel, FlowButton, Note, editorColors } from '@/components/lo/editor/ui';
 import { nmlsCompanyConsumerAccessUrl, nmlsConsumerAccessUrl } from '@/lib/lo/display';
@@ -9,6 +10,7 @@ import { equalHousingLabel, equalHousingLogoSrc } from '@/lib/lo/compliance';
 import { missingStateFields, stateFieldRequirements, type StateLicenseInfo } from '@/lib/lo/stateFooter';
 import { NMLS_RESULT_MESSAGES, NMLS_SUPPORT_EMAIL, type NmlsCheckResult } from '@/lib/lo/nmlsCheck';
 import { filterLicenseStates, US_LICENSE_STATES } from '@/lib/lo/states';
+import { NMLS_PASTE_MAX, type NmlsFillSummary, type NmlsPasteKind } from '@/lib/lo/nmlsPaste';
 
 export function LicensingFields({
   form,
@@ -28,6 +30,7 @@ export function LicensingFields({
   onCompanyNmls,
   newYorkConfirmed,
   onNewYorkConfirm,
+  onNmlsPaste,
 }: {
   form: LoEditorForm;
   verified: boolean;
@@ -48,6 +51,8 @@ export function LicensingFields({
   /** The LO's New York DFS confirmation checkbox. */
   newYorkConfirmed: boolean;
   onNewYorkConfirm: (value: boolean) => void;
+  /** Fills states and license numbers from text the LO copied from NMLS Consumer Access. */
+  onNmlsPaste: (kind: NmlsPasteKind, text: string) => NmlsFillSummary;
 }) {
   return (
     <EditorCard title="Licensing" sub="Shown on your page and checked before you can publish.">
@@ -105,6 +110,7 @@ export function LicensingFields({
           <FieldHelp>The link opens the public NMLS record in a new tab. Use it to check your licenses and license numbers. This page does not read that site.</FieldHelp>
         ) : null}
       </Box>
+      <NmlsPasteFill onNmlsPaste={onNmlsPaste} />
       <Box sx={{ mt: 2 }}>
         <FieldLabel>Licensed states</FieldLabel>
         <Box sx={{ color: editorColors.muted, fontSize: 13.5, mb: 1 }}>
@@ -282,6 +288,105 @@ function StateFooterCard({
           <Note tone="warn">Needed for the {name} footer: {missing.join(', ')}.</Note>
         </Box>
       )}
+    </Box>
+  );
+}
+
+function stateList(codes: readonly string[]): string {
+  return codes.map((code) => licenseStateLabel(code)).join(', ');
+}
+
+/** "Fill in from NMLS": the LO pastes the licenses table copied from NMLS Consumer Access. */
+function NmlsPasteFill({ onNmlsPaste }: { onNmlsPaste: (kind: NmlsPasteKind, text: string) => NmlsFillSummary }) {
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<NmlsPasteKind>('individual');
+  const [text, setText] = useState('');
+  const [summary, setSummary] = useState<NmlsFillSummary | null>(null);
+  if (!open) {
+    return (
+      <Box sx={{ mt: 1.5 }}>
+        <FlowButton kind="secondary" size="sm" type="button" onClick={() => setOpen(true)}>
+          Fill in from NMLS
+        </FlowButton>
+        <FieldHelp>Copy the State Licenses table from your NMLS Consumer Access page and paste it here. We fill in your states and license numbers.</FieldHelp>
+      </Box>
+    );
+  }
+  return (
+    <Box data-nmls-paste="" sx={{ mt: 1.5, border: '1px solid #E3E6EC', borderRadius: '8px', p: 1.5, bgcolor: '#FAFBFD' }}>
+      <Box sx={{ fontWeight: 600, fontSize: 14 }}>Fill in from NMLS</Box>
+      <Box sx={{ color: editorColors.muted, fontSize: 13.5, mt: 0.5 }}>
+        Open your NMLS Consumer Access page with the link above. Under State Licenses/Registrations, select the whole table from the Regulator heading to the last state, copy it, and paste it below.
+      </Box>
+      <RadioGroup row value={kind} onChange={(event) => setKind(event.target.value as NmlsPasteKind)} sx={{ mt: 1 }} aria-label="Whose NMLS record">
+        <FormControlLabel value="individual" control={<Radio size="small" />} label="My record (sets my states)" sx={{ '& .MuiFormControlLabel-label': { fontSize: 13.5 } }} />
+        <FormControlLabel value="company" control={<Radio size="small" />} label="My company's record (company license numbers)" sx={{ '& .MuiFormControlLabel-label': { fontSize: 13.5 } }} />
+      </RadioGroup>
+      <TextField
+        value={text}
+        onChange={(event) => setText(event.target.value.slice(0, NMLS_PASTE_MAX))}
+        multiline
+        minRows={4}
+        maxRows={12}
+        fullWidth
+        size="small"
+        placeholder="Paste the NMLS licenses table here"
+        slotProps={{ htmlInput: { 'aria-label': 'Pasted NMLS licenses' } }}
+        sx={{ mt: 1, bgcolor: '#fff' }}
+      />
+      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
+        <FlowButton
+          kind="primary"
+          size="sm"
+          type="button"
+          disabled={!text.trim()}
+          onClick={() => {
+            setSummary(onNmlsPaste(kind, text));
+          }}
+        >
+          Fill in
+        </FlowButton>
+        <FlowButton kind="text" size="sm" type="button" onClick={() => { setOpen(false); setSummary(null); setText(''); }}>
+          Close
+        </FlowButton>
+      </Box>
+      {summary ? <NmlsFillResult summary={summary} /> : null}
+    </Box>
+  );
+}
+
+function NmlsFillResult({ summary }: { summary: NmlsFillSummary }) {
+  if (summary.empty) {
+    return (
+      <Box role="alert" sx={{ mt: 1 }}>
+        <Note tone="warn">We did not find any state licenses in that text. Copy the State Licenses/Registrations table from NMLS Consumer Access and try again. Nothing changed.</Note>
+      </Box>
+    );
+  }
+  const lines: string[] = [];
+  if (summary.kind === 'individual') {
+    lines.push(summary.states.length ? `Licensed states set from NMLS: ${stateList(summary.states)}.` : 'NMLS shows no active licenses, so no states are selected.');
+    if (summary.temporary.length) lines.push(`Marked as temporary authority: ${stateList(summary.temporary)}.`);
+    if (summary.removed.length) lines.push(`Removed because NMLS does not show them as active: ${stateList(summary.removed)}.`);
+  }
+  if (summary.numbers.length) {
+    lines.push(`${summary.kind === 'company' ? 'Company license numbers' : 'Your license numbers'} filled in for: ${stateList(summary.numbers)}.`);
+  } else if (summary.kind === 'company') {
+    lines.push('No company license numbers matched your selected states. Include the License # column when you copy.');
+  }
+  if (summary.inactive.length) {
+    lines.push(`Not active on NMLS: ${summary.inactive.map((item) => `${licenseStateLabel(item.code)} (${item.reason})`).join(', ')}.`);
+  }
+  return (
+    <Box role="status" sx={{ mt: 1 }}>
+      <Note tone="info">
+        {lines.map((line) => (
+          <Box key={line} component="span" sx={{ display: 'block' }}>
+            {line}
+          </Box>
+        ))}
+        <Box component="span" sx={{ display: 'block', mt: 0.5 }}>Check each state below, then save. Some states still need a license type you choose.</Box>
+      </Note>
     </Box>
   );
 }
