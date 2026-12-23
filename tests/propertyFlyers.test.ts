@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PAGE_COST_CENTS, PROPERTY_PAGE_LIFE_DAYS } from '../lib/lo/editorPlan';
+import { mergeRefreshedFlyer, flyerNeedsRefresh } from '../lib/lo/flyerRefresh';
 import {
+  flyerGalleryPhotos,
+  flyerPrintPhotos,
   FLYER_MAX_PHOTOS,
   flyerCalculatorInputs,
   flyerDraftFromSources,
@@ -13,7 +16,7 @@ import {
 import { FLYER_LOOKUPS_PER_DAY, lookupFlyerDraft, type FlyerLookupDeps } from '../lib/lo/flyerLookup';
 import { agentNameMatches, agentSearchLocation, fetchRealtyApiAgent } from '../lib/realtyapi/agents';
 import { extractRealtyApiPhotos } from '../lib/realtyapi/photos';
-import { buildSaleListingUrl, latestPropertyTax, parseRentCastRecord, parseRentCastSaleListing } from '../lib/rentcast/listing';
+import { buildMarketUrl, buildSaleListingUrl, latestPropertyTax, parseRentCastMarket, parseRentCastRecord, parseRentCastSaleListing } from '../lib/rentcast/listing';
 
 const root = path.join(__dirname, '..');
 
@@ -67,7 +70,7 @@ describe('sanitizeFlyer', () => {
   });
 
   it('caps photos and clears the source when there are none', () => {
-    const many = Array.from({ length: 20 }, (_, index) => `https://img.example.com/${index}.jpg`);
+    const many = Array.from({ length: 80 }, (_, index) => `https://img.example.com/${index}.jpg`);
     expect(sanitizeFlyer({ address: '1 A St, B, TX 78701', photos: many })?.photos).toHaveLength(FLYER_MAX_PHOTOS);
     expect(sanitizeFlyer({ address: '1 A St, B, TX 78701', photoSource: 'listing' })?.photoSource).toBeNull();
     expect(sanitizeFlyer({ address: '1 A St, B, TX 78701', realtor: { name: '  ' } })?.realtor).toBeNull();
@@ -135,17 +138,36 @@ describe('RentCast flyer parsers', () => {
   it('parses a property record and an active sale listing', () => {
     expect(
       parseRentCastRecord([{ bedrooms: 3, bathrooms: 2, squareFootage: 1500, yearBuilt: 2001, hoa: { fee: 50 }, propertyTaxes: { '2024': { year: 2024, total: 4800 } } }]),
-    ).toEqual({ bedrooms: 3, bathrooms: 2, squareFootage: 1500, yearBuilt: 2001, hoaMonthly: 50, annualPropertyTax: 4800 });
+    ).toEqual({
+      bedrooms: 3,
+      bathrooms: 2,
+      squareFootage: 1500,
+      yearBuilt: 2001,
+      hoaMonthly: 50,
+      annualPropertyTax: 4800,
+      propertyType: null,
+      lotSize: null,
+      stories: null,
+      garageSpaces: null,
+      pool: null,
+    });
+    expect(
+      parseRentCastRecord([{ propertyType: 'Single Family', lotSize: 8000, features: { floorCount: 2, garageSpaces: 2, pool: true } }]),
+    ).toMatchObject({ propertyType: 'Single Family', lotSize: 8000, stories: 2, garageSpaces: 2, pool: true });
     expect(parseRentCastRecord([])).toBeNull();
 
     const listing = parseRentCastSaleListing([
       { status: 'Inactive', price: 1 },
-      { status: 'Active', price: 425000, hoa: { fee: 120 }, listingAgent: { name: 'Pat Agent', phone: '5125550100', email: 'pat@example.com' }, listingOffice: { name: 'Hill Realty' } },
+      { status: 'Active', price: 425000, mlsNumber: '2245187', daysOnMarket: 9, hoa: { fee: 120 }, listingAgent: { name: 'Pat Agent', phone: '5125550100', email: 'pat@example.com' }, listingOffice: { name: 'Hill Realty' } },
     ]);
     expect(listing).toEqual({
       listPrice: 425000,
+      mlsNumber: '2245187',
       hoaMonthly: 120,
       status: 'Active',
+      daysOnMarket: 9,
+      propertyType: null,
+      lotSize: null,
       agentName: 'Pat Agent',
       agentPhone: '5125550100',
       agentEmail: 'pat@example.com',
@@ -154,6 +176,19 @@ describe('RentCast flyer parsers', () => {
     expect(buildSaleListingUrl('1 A St, Austin, TX, 78701')).toBe(
       'https://api.rentcast.io/v1/listings/sale?address=1+A+St%2C+Austin%2C+TX%2C+78701&limit=5',
     );
+  });
+
+  it('parses ZIP market statistics', () => {
+    expect(buildMarketUrl('78701')).toBe('https://api.rentcast.io/v1/markets?zipCode=78701&dataType=All&historyRange=1');
+    expect(
+      parseRentCastMarket({
+        zipCode: '78701',
+        saleData: { lastUpdatedDate: '2026-12-01T00:00:00.000Z', medianPrice: 550000, medianPricePerSquareFoot: 410, medianDaysOnMarket: 38, totalListings: 120 },
+        rentalData: { medianRent: 2400 },
+      }),
+    ).toEqual({ zipCode: '78701', medianPrice: 550000, medianPricePerSqft: 410, medianDaysOnMarket: 38, totalListings: 120, medianRent: 2400, asOf: '2026-12-01' });
+    expect(parseRentCastMarket({ zipCode: '78701', saleData: {}, rentalData: {} })).toBeNull();
+    expect(parseRentCastMarket({ zipCode: 'abc', saleData: { medianPrice: 1 } })).toBeNull();
   });
 });
 
@@ -172,7 +207,7 @@ describe('RealtyAPI photo extraction', () => {
       'https://ap.rdcpix.com/abc-m123456od-w1024_h768.jpg',
       'https://ap.rdcpix.com/def-m222od-w1024_h768.jpg',
     ]);
-    expect(extractRealtyApiPhotos({ photos: Array.from({ length: 30 }, (_, i) => `https://x.com/photos/${i}.jpg`) })).toHaveLength(12);
+    expect(extractRealtyApiPhotos({ photos: Array.from({ length: 80 }, (_, i) => `https://x.com/photos/${i}.jpg`) })).toHaveLength(50);
     expect(extractRealtyApiPhotos(null)).toEqual([]);
   });
 });
@@ -193,6 +228,7 @@ describe('lookupFlyerDraft', () => {
       },
       fetchListing: async () => ({
         listPrice: 425000,
+        mlsNumber: null,
         hoaMonthly: 40,
         status: 'Active',
         agentName: 'Pat Agent',
@@ -229,7 +265,7 @@ describe('lookupFlyerDraft', () => {
   });
 
   it('serves the cache without spending a request and enforces the daily cap', async () => {
-    const cached = flyer({ listPrice: 1 });
+    const cached = flyer({ listPrice: 1, details: { propertyType: null, lotSize: 5000, stories: null, garageSpaces: null, pool: null, daysOnMarket: null } });
     const hit = deps({ readCached: async () => cached, countRecent: async () => 999 });
     expect(await lookupFlyerDraft({ profileId: 'p', address: '1 A St, Austin, TX 78701' }, hit)).toEqual({
       ok: true,
@@ -244,6 +280,12 @@ describe('lookupFlyerDraft', () => {
       status: 429,
     });
     expect(capped.fetched).toBe(0);
+  });
+
+  it('looks up again when a cached draft predates home details and ZIP stats', async () => {
+    const d = deps({ readCached: async () => flyer({ listPrice: 1 }), fetchMarket: async () => ({ zipCode: '78701', medianPrice: 500000, medianPricePerSqft: null, medianDaysOnMarket: 30, totalListings: null, medianRent: null, asOf: null }) });
+    const result = await lookupFlyerDraft({ profileId: 'p', address: '1 A St, Austin, TX 78701' }, d);
+    expect(result).toMatchObject({ ok: true, cached: false, draft: { listPrice: 425000, market: { zipCode: '78701', medianPrice: 500000 } } });
   });
 
   it('does not cache an empty result', async () => {
@@ -320,5 +362,84 @@ describe('RealtyAPI agent profile', () => {
       photoUrl: 'https://img.example.com/pat.jpg',
       bio: 'Bio.',
     });
+  });
+});
+
+describe('printed flyer photos', () => {
+  const photos = Array.from({ length: 14 }, (_, i) => `https://img.example.com/${i}.jpg`);
+
+  it('uses the officer picks in photo order, at most three, or the first three', () => {
+    expect(flyerPrintPhotos(flyer({ photos }))).toEqual(photos.slice(0, 3));
+    const picked = sanitizeFlyer({ address: '123 Main St, Austin, TX, 78701', photos, printPhotos: [photos[9], photos[4], 'https://elsewhere.com/x.jpg', photos[7], photos[8]] });
+    expect(picked?.printPhotos).toEqual([photos[9], photos[4], photos[7]]);
+  });
+
+  it('adds a page two gallery only when turned on, without page one photos', () => {
+    expect(flyerGalleryPhotos(flyer({ photos }))).toEqual([]);
+    const gallery = flyerGalleryPhotos(flyer({ photos, printPhotos: [photos[1]], printGallery: true }));
+    expect(gallery).toHaveLength(9);
+    expect(gallery).not.toContain(photos[1]);
+    expect(gallery[0]).toBe(photos[0]);
+  });
+});
+
+describe('refreshing existing flyers', () => {
+  it('adds details and stats, keeps picks, and fills photos cut at the old cap', () => {
+    const old = flyer({ photos: photos12(), photoSource: 'listing', printPhotos: [photos12()[2]] });
+    expect(flyerNeedsRefresh(old)).toBe(true);
+    const fresh = flyer({
+      photos: [...photos12(), 'https://img.example.com/new.jpg'],
+      market: { zipCode: '78701', medianPrice: 1, medianPricePerSqft: null, medianDaysOnMarket: null, totalListings: null, medianRent: null, asOf: null },
+    });
+    const merged = mergeRefreshedFlyer(old, fresh);
+    expect(merged.market?.zipCode).toBe('78701');
+    expect(merged.photos).toHaveLength(13);
+    expect(merged.printPhotos).toEqual([photos12()[2]]);
+    expect(flyerNeedsRefresh(merged)).toBe(false);
+    const fewer = mergeRefreshedFlyer(flyer({ photos: photos12().slice(0, 5), photoSource: 'listing' }), fresh);
+    expect(fewer.photos).toHaveLength(5);
+  });
+});
+
+function photos12() {
+  return Array.from({ length: 12 }, (_, i) => `https://img.example.com/p${i}.jpg`);
+}
+
+describe('editing a published flyer', () => {
+  it('changes only the print picks and page 2, and refuses bad input', async () => {
+    const { parseFlyerPrintOptions, withPrintOptions } = await import('../lib/lo/editFlyerPrint');
+    expect(parseFlyerPrintOptions({ printPhotos: 'x', printGallery: true })).toBeNull();
+    expect(parseFlyerPrintOptions({ printPhotos: [], printGallery: 'yes' })).toBeNull();
+    const photos = photos12();
+    const base = flyer({ photos, listPrice: 500000, headline: 'Keep me' });
+    const next = withPrintOptions(base, { printPhotos: [photos[5], photos[1], 'https://evil.example/x.jpg', photos[9], photos[10]], printGallery: true, galleryPhotos: [photos[1], photos[3]] });
+    expect(next).toMatchObject({ listPrice: 500000, headline: 'Keep me', photos, printPhotos: [photos[5], photos[1], photos[9]], printGallery: true, galleryPhotos: [photos[3]] });
+    const route = readFileSync(path.join(root, 'app/api/lo/flyers/[pageId]/route.ts'), 'utf8');
+    expect(route).toContain("blockWhileActing(session.user, 'flyer_print_edit')");
+    expect(readFileSync(path.join(root, 'lib/lo/editFlyerPrint.ts'), 'utf8')).toContain(".eq('profile_id', profileId)");
+  });
+});
+
+describe('photo roles on the printed flyer', () => {
+  it('lets the officer pick the main photo and page 2 photos', async () => {
+    const { photoRoles, roleAvailable, setPhotoRole } = await import('../lib/lo/flyerPhotoRoles');
+    const photos = photos12();
+    let choice = { printPhotos: [] as string[], printGallery: false, galleryPhotos: [] as string[] };
+    expect(photoRoles(photos, choice).get(photos[0])).toBe('main');
+    // A new main keeps the old main on page 1 and drops the last page 1 photo.
+    choice = setPhotoRole(photos, choice, photos[6], 'main');
+    expect(choice.printPhotos).toEqual([photos[6], photos[0], photos[1]]);
+    expect(roleAvailable(photos, choice, photos[8], 'page1')).toBe(false);
+    // Page 2 turns the gallery on and keeps only the picked photos.
+    choice = setPhotoRole(photos, choice, photos[10], 'page2');
+    expect(choice.printGallery).toBe(true);
+    const roles = photoRoles(photos, choice);
+    expect(roles.get(photos[10])).toBe('page2');
+    expect([...roles.values()].filter((r) => r === 'page2')).toHaveLength(1);
+    // Once page 2 is explicit, a page 1 photo moved there leaves page 1.
+    choice = setPhotoRole(photos, choice, photos[1], 'page2');
+    expect(choice.printPhotos).toEqual([photos[6], photos[0]]);
+    const flyerWith = flyer({ photos, ...choice });
+    expect(flyerGalleryPhotos(flyerWith)).not.toContain(photos[6]);
   });
 });

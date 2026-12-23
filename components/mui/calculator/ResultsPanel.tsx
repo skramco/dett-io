@@ -36,6 +36,8 @@ interface HeroMetricProps {
   label: string;
   value: string;
   sublabel?: string;
+  /** Smaller secondary line under the sublabel, separated by a rule (e.g. a ceiling, not a target). */
+  secondary?: string;
   trend?: 'up' | 'down' | 'neutral';
   trendLabel?: string;
 }
@@ -56,7 +58,7 @@ function LoShareResultButton(props: Pick<ButtonProps, 'sx'>) {
   );
 }
 
-export function HeroMetric({ label, value, sublabel, trend, trendLabel }: HeroMetricProps) {
+export function HeroMetric({ label, value, sublabel, secondary, trend, trendLabel }: HeroMetricProps) {
   const heroRef = useRef<HTMLDivElement>(null);
   const theme = useTheme();
   const onLoPage = useIsLoPage();
@@ -128,6 +130,15 @@ export function HeroMetric({ label, value, sublabel, trend, trendLabel }: HeroMe
         {sublabel && (
           <Typography variant="body2" sx={{ color: onColor, opacity: 0.92 }}>
             {sublabel}
+          </Typography>
+        )}
+        {secondary && (
+          <Typography
+            variant="body2"
+            data-hero-secondary
+            sx={{ color: onColor, opacity: 0.85, mt: 1.5, pt: 1.5, borderTop: '1px solid rgba(255,255,255,0.25)', fontSize: '0.8rem' }}
+          >
+            {secondary}
           </Typography>
         )}
       </Box>
@@ -225,6 +236,7 @@ export function MetricCard({ label, value, sublabel, icon, color = 'neutral' }: 
   return (
     <Paper
       elevation={0}
+      data-metric-card=""
       sx={{
         p: 3,
         borderRadius: '10px',
@@ -232,6 +244,7 @@ export function MetricCard({ label, value, sublabel, icon, color = 'neutral' }: 
         borderColor: 'result.border',
         bgcolor: 'result.surface',
         height: '100%',
+        minWidth: 0,
       }}
     >
       <Stack direction="row" spacing={2} alignItems="flex-start">
@@ -240,15 +253,15 @@ export function MetricCard({ label, value, sublabel, icon, color = 'neutral' }: 
             {icon}
           </Avatar>
         )}
-        <Box sx={{ flex: 1 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 500, lineHeight: 1.4 }}>
             {label}
           </Typography>
-          <Typography variant="h5" sx={{ fontWeight: 700, color: valueColor }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, color: valueColor, overflowWrap: 'anywhere' }}>
             {value}
           </Typography>
           {sublabel && (
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>
               {sublabel}
             </Typography>
           )}

@@ -66,7 +66,7 @@ export default async function LoEditPage({
     : { billing: period, addon };
 
   return (
-    <LoFlowFrame>
+    <LoFlowFrame nav="edit">
       <LoEditor
         initialProfile={toLoDraftProfile(data)}
         initialPicks={picks}

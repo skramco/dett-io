@@ -101,6 +101,7 @@ describe('address normalization', () => {
     expect(normalized).toEqual({
       key: '5500 grand lake dr||san antonio|tx|78244',
       query: '5500 Grand Lake Dr, San Antonio, TX, 78244',
+      zip: '78244',
     });
   });
 

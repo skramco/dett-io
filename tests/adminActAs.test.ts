@@ -80,3 +80,11 @@ describe('admin Edit as LO', () => {
     expect(banner).not.toMatch(/[—–]/);
   });
 });
+
+describe('admin sign-in landing', () => {
+  it('sends an admin from /lo/claim to /admin unless they are editing as an LO', () => {
+    const claim = read('app/lo/claim/page.tsx');
+    expect(claim).toContain("if (!session.user.actingAdmin && isAdminEmail(session.user.email)) redirect('/admin');");
+    expect(claim.indexOf("redirect('/admin')")).toBeLessThan(claim.indexOf(".from('lo_profiles')"));
+  });
+});

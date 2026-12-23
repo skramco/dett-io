@@ -166,6 +166,10 @@ export interface Database {
           company_attested_at: string | null
           company_attestation_text: string | null
           owner_user_id: string | null
+          /** Set when an admin deleted the LO. Deleted rows are hidden everywhere. */
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_snapshot?: Json | null
           free_calculator_slug: string | null
           free_plan_chosen: boolean
           temporary_authority_states: string[]
@@ -208,6 +212,9 @@ export interface Database {
           company_attested_at?: string | null
           company_attestation_text?: string | null
           owner_user_id?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_snapshot?: Json | null
           free_calculator_slug?: string | null
           free_plan_chosen?: boolean
           temporary_authority_states?: string[]
@@ -250,6 +257,9 @@ export interface Database {
           company_attested_at?: string | null
           company_attestation_text?: string | null
           owner_user_id?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_snapshot?: Json | null
           free_calculator_slug?: string | null
           free_plan_chosen?: boolean
           temporary_authority_states?: string[]
@@ -341,6 +351,57 @@ export interface Database {
           profile_id?: string
           calculator_slug?: string
           sort_order?: number
+        }
+        Relationships: []
+      }
+      realtor_sign_in_codes: {
+        Row: {
+          id: string
+          email: string
+          code_salt: string
+          code_hash: string
+          sent_at: string
+          failed_attempts: number
+          invalidated_at: string | null
+        }
+        Insert: {
+          id?: string
+          email: string
+          code_salt: string
+          code_hash: string
+          sent_at?: string
+          failed_attempts?: number
+          invalidated_at?: string | null
+        }
+        Update: {
+          id?: string
+          email?: string
+          code_salt?: string
+          code_hash?: string
+          sent_at?: string
+          failed_attempts?: number
+          invalidated_at?: string | null
+        }
+        Relationships: []
+      }
+      realtor_sessions: {
+        Row: {
+          token_hash: string
+          email: string
+          created_at: string
+          expires_at: string
+        }
+        Insert: {
+          token_hash: string
+          email: string
+          created_at?: string
+          expires_at: string
+        }
+        Update: {
+          token_hash?: string
+          email?: string
+          created_at?: string
+          expires_at?: string
         }
         Relationships: []
       }
@@ -508,6 +569,7 @@ export interface Database {
           expires_at: string
           flyer: Json | null
           created_at: string
+          deleted_at?: string | null
         }
         Insert: {
           id?: string
@@ -516,6 +578,7 @@ export interface Database {
           expires_at: string
           flyer?: Json | null
           created_at?: string
+          deleted_at?: string | null
         }
         Update: {
           id?: string
@@ -524,6 +587,7 @@ export interface Database {
           expires_at?: string
           flyer?: Json | null
           created_at?: string
+          deleted_at?: string | null
         }
         Relationships: []
       }
@@ -730,6 +794,40 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
+      lo_admin_delete_profile: {
+        Args: {
+          target_id: string
+          admin_email: string
+        }
+        Returns: string | null
+      }
+      realtor_listing_flyers: {
+        Args: {
+          agent_email: string
+        }
+        Returns: {
+          page_id: string
+          published_at: string
+          expires_at: string
+          flyer: Json
+          lo_slug: string
+          lo_name: string | null
+          lo_company: string | null
+          lo_nmls_id: string | null
+          lo_photo_url: string | null
+          lo_published: boolean
+          views: number
+          qr_views: number
+          views_30d: number
+          last_view_at: string | null
+        }[]
+      }
+      realtor_email_has_flyers: {
+        Args: {
+          agent_email: string
+        }
+        Returns: boolean
+      }
       rentcast_try_consume_request: {
         Args: {
           target_month: string

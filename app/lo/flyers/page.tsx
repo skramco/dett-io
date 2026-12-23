@@ -44,15 +44,23 @@ export default async function LoFlyersPage() {
     service && profile.nmls_verified_id ? freeFlyersUsed(service, profile.nmls_verified_id).catch(() => null) : Promise.resolve(null),
   ]);
   const creditCents = ledger.error ? 0 : (ledger.data ?? []).reduce((sum, row) => sum + row.amount_cents, 0);
-  const flyers: FlyerListItem[] = (pages.data ?? []).map((row) => ({
-    id: row.id,
-    publishedAt: row.published_at,
-    expiresAt: row.expires_at,
-    address: (row.flyer ? sanitizeFlyer(row.flyer)?.address : null) ?? 'Property page',
-  }));
+  const flyers: FlyerListItem[] = (pages.data ?? []).map((row) => {
+    const data = row.flyer ? sanitizeFlyer(row.flyer) : null;
+    return {
+      id: row.id,
+      publishedAt: row.published_at,
+      expiresAt: row.expires_at,
+      address: data?.address ?? 'Property page',
+      mlsNumber: data?.mlsNumber ?? null,
+      photos: data?.photos ?? [],
+      printPhotos: data?.printPhotos ?? [],
+      printGallery: data?.printGallery ?? false,
+      galleryPhotos: data?.galleryPhotos ?? [],
+    };
+  });
 
   return (
-    <LoFlowFrame>
+    <LoFlowFrame nav="flyers">
       <FlyerStudio
         slug={profile.slug}
         live={profile.published === true}

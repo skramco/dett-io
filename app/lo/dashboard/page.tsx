@@ -46,7 +46,7 @@ export default async function LoDashboardPage({
   });
 
   return (
-    <LoFlowFrame>
+    <LoFlowFrame nav="dashboard">
       <LoDashboard data={dashboard} creditPackAvailable={Boolean(readCreditPackPrice())} creditNotice={creditNotice} />
     </LoFlowFrame>
   );

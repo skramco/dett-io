@@ -156,7 +156,7 @@ export function ProfileHeader({ profile }: { profile: PublicLoProfile }) {
             '@media (max-width:900px)': { maxWidth: 'none', justifySelf: 'stretch' },
           }}
         >
-          <ContactActions phoneHref={profile.phoneHref} emailHref={profile.emailHref} apply={profile.apply} />
+          <ContactActions phoneHref={profile.phoneHref} emailHref={profile.emailHref} apply={profile.apply} callFor={profile} />
         </Box>
       </Box>
     </Box>

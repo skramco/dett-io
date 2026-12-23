@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -27,11 +27,18 @@ import {
   CompareArrows,
   Tune,
   Code,
+  Login,
+  AccountCircle,
 } from '@mui/icons-material';
 import Link from 'next/link';
+import { createLoBrowserClient } from '@/lib/supabase/browser';
 
 export function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const signedIn = useLoSignedIn();
+  const account = signedIn
+    ? { href: '/lo/dashboard', label: 'My dashboard', hint: 'Your page, flyers and plan' }
+    : { href: '/lo/start', label: 'Log in', hint: 'Loan officer sign-in' };
 
   return (
     <>
@@ -120,6 +127,17 @@ export function Header() {
                   }}
                 >
                   Embed
+                </Button>
+              </Link>
+              <Link href={account.href} style={{ textDecoration: 'none' }}>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={signedIn ? <AccountCircle /> : <Login />}
+                  sx={{ ml: 1, fontWeight: 600, whiteSpace: 'nowrap' }}
+                  data-testid="header-account-link"
+                >
+                  {account.label}
                 </Button>
               </Link>
             </Stack>
@@ -263,7 +281,45 @@ export function Header() {
             </ListItemButton>
           </ListItem>
         </List>
+        <Divider />
+        <List sx={{ px: 1, py: 2 }}>
+          <ListItem disablePadding>
+            <ListItemButton
+              component={Link}
+              href={account.href}
+              onClick={() => setDrawerOpen(false)}
+              sx={{ borderRadius: '6px' }}
+            >
+              <ListItemIcon sx={{ minWidth: 40 }}>
+                {signedIn ? <AccountCircle sx={{ color: 'primary.main' }} /> : <Login sx={{ color: 'primary.main' }} />}
+              </ListItemIcon>
+              <ListItemText
+                primary={account.label}
+                secondary={account.hint}
+                primaryTypographyProps={{ fontWeight: 600 }}
+                secondaryTypographyProps={{ variant: 'caption' }}
+              />
+            </ListItemButton>
+          </ListItem>
+        </List>
       </Drawer>
     </>
   );
+}
+
+/** True once the browser has a loan officer session cookie. Reads the cookie only, no network call. */
+function useLoSignedIn(): boolean {
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    const supabase = createLoBrowserClient();
+    if (!supabase) return;
+    let cancelled = false;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!cancelled) setSignedIn(Boolean(data.session));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return signedIn;
 }

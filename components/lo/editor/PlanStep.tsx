@@ -21,6 +21,7 @@ import {
   PROPERTY_PAGE_LIFE_DAYS,
   REMOVE_BRAND_DOLLARS,
   SOLO_PLAN_NAME,
+  YEARLY_DISCOUNT_PERCENT,
   extraCalculatorCount,
   planDueToday,
   extraCalculatorCost,
@@ -99,7 +100,10 @@ export function PlanStep({
             Monthly
           </FlowButton>
           <FlowButton kind="text" size="sm" type="button" aria-pressed={annual} onClick={() => onBilling('annual')} sx={{ borderRadius: '4px', bgcolor: annual ? '#fff' : 'transparent', color: annual ? editorColors.blue : editorColors.muted }}>
-            Annual · save 10%
+            Annual
+            <Box component="span" sx={{ ml: 0.75, px: 0.75, py: '1px', borderRadius: '999px', bgcolor: '#E3F4E8', color: '#1B6B34', fontSize: 11.5, fontWeight: 700 }}>
+              Save {YEARLY_DISCOUNT_PERCENT}%
+            </Box>
           </FlowButton>
         </Box>
         )}

@@ -116,11 +116,11 @@ export function calculateAffordability(inputs: AffordabilityInputs): CalculatorR
   );
 
   insights.push(
-    `Moderate (${formatCurrency(results.moderatePrice)}): Balanced approach - most common choice for stable income`
+    `Comfortable (${formatCurrency(results.moderatePrice)}, 36% DTI): Balanced approach - most common choice for stable income`
   );
 
   insights.push(
-    `Aggressive (${formatCurrency(results.aggressivePrice)}): Top of typical guideline ranges - leaves little room for error`
+    `Max you may qualify for (${formatCurrency(results.aggressivePrice)}, 43% DTI): A ceiling, not a target - leaves little room for error`
   );
 
   if (monthlyDebts > 0 && binding.moderate === 'back-end') {
@@ -141,7 +141,7 @@ export function calculateAffordability(inputs: AffordabilityInputs): CalculatorR
 
   if (results.moderateIsJumbo === 1) {
     insights.push(
-      `At the recommended price, your loan of ${formatCurrency(results.moderateLoanAmount)} would exceed the ${LOAN_LIMIT_YEAR} conforming limit of ${formatCurrency(CONFORMING_LOAN_LIMIT)} that applies in most counties — jumbo territory, which typically means higher credit score and down payment requirements. High-cost counties have conforming limits up to ${formatCurrency(CONFORMING_HIGH_COST_LIMIT)}.`
+      `At the comfortable price, your loan of ${formatCurrency(results.moderateLoanAmount)} would exceed the ${LOAN_LIMIT_YEAR} conforming limit of ${formatCurrency(CONFORMING_LOAN_LIMIT)} that applies in most counties — jumbo territory, which typically means higher credit score and down payment requirements. High-cost counties have conforming limits up to ${formatCurrency(CONFORMING_HIGH_COST_LIMIT)}.`
     );
   } else if (results.aggressiveIsJumbo === 1) {
     insights.push(
@@ -151,7 +151,7 @@ export function calculateAffordability(inputs: AffordabilityInputs): CalculatorR
 
   if (results.moderatePMI > 0) {
     insights.push(
-      `💡 Your down payment is below 20% at the recommended price, so ${formatCurrency(results.moderatePMI)}/month PMI is already included in these payments. PMI drops off once you reach 20% equity.`
+      `💡 Your down payment is below 20% at the comfortable price, so ${formatCurrency(results.moderatePMI)}/month PMI is already included in these payments. PMI drops off once you reach 20% equity.`
     );
   }
 
@@ -195,8 +195,8 @@ export function calculateAffordability(inputs: AffordabilityInputs): CalculatorR
     },
     chartData: [
       { level: 'Conservative\n(28/36 rule)', price: results.conservativePrice, payment: results.conservativePayment },
-      { level: 'Moderate\n(36% back-end)', price: results.moderatePrice, payment: results.moderatePayment },
-      { level: 'Aggressive\n(43% back-end)', price: results.aggressivePrice, payment: results.aggressivePayment },
+      { level: 'Comfortable\n(36% back-end)', price: results.moderatePrice, payment: results.moderatePayment },
+      { level: 'Max you may qualify for\n(43% back-end)', price: results.aggressivePrice, payment: results.aggressivePayment },
     ],
     insights,
   };

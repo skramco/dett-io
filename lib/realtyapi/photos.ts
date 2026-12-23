@@ -9,7 +9,7 @@
 
 export const REALTYAPI_BASE_URL = 'https://realtor.realtyapi.io';
 export const REALTYAPI_DETAILS_BY_ADDRESS = `${REALTYAPI_BASE_URL}/details/byaddress`;
-export const REALTYAPI_MAX_PHOTOS = 12;
+export const REALTYAPI_MAX_PHOTOS = 50;
 
 const PHOTO_KEYS = new Set(['photos', 'photo', 'primary_photo', 'primaryphoto', 'images', 'image']);
 const IMAGE_HINT = /\.(jpe?g|png|webp)(\?|$)|rdcpix\.com|\/photos?\//i;

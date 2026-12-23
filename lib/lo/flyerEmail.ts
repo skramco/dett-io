@@ -44,6 +44,20 @@ function money(value: number): string {
   return formatCurrency(Math.round(value));
 }
 
+/** The loan officer's brand and sign-off lines, shared by every email a flyer sends. */
+export function flyerLoBrand(profile: PublicLoProfile) {
+  const tokens = brandColorTokens(profile.primaryColor);
+  return {
+    brandColor: tokens.color,
+    brandOn: tokens.on,
+    logoUrl: profile.logoUrl,
+    loName: profile.fullName,
+    loLine: [profile.companyLine || profile.companyLegalName, `NMLS #${profile.nmlsId}`].filter(Boolean).join(' · '),
+    loContact: [profile.phone, profile.email].filter(Boolean).join(' · '),
+    complianceLine: `${profile.companyLegalName}${profile.companyNmlsId ? `, NMLS #${profile.companyNmlsId}` : ''}. ${equalHousingLabel(profile.equalHousingVariant)}.`,
+  };
+}
+
 export function flyerEmailProps(args: {
   flyer: FlyerData;
   profile: PublicLoProfile;
@@ -52,7 +66,7 @@ export function flyerEmailProps(args: {
   pageUrl: string;
 }): FlyerNumbersEmailProps {
   const { flyer, profile, scenario, result } = args;
-  const tokens = brandColorTokens(profile.primaryColor);
+  const brand = flyerLoBrand(profile);
   const rows = [
     { label: `Down payment (${scenario.downPercent}%)`, value: money(result.downPayment) },
     { label: 'Loan amount', value: money(result.loanAmount) },
@@ -73,14 +87,14 @@ export function flyerEmailProps(args: {
     rows,
     assumptions: `Your inputs: ${scenario.termYears}-year fixed at ${scenario.rate}%, ${scenario.downPercent}% down, credit score about ${scenario.creditScore}. Income to qualify assumes housing at 28% of gross income.`,
     reopenUrl: `${args.pageUrl}?${scenarioToSearch(scenario)}`,
-    brandColor: tokens.color,
-    brandOn: tokens.on,
-    logoUrl: profile.logoUrl,
-    loName: profile.fullName,
-    loLine: [profile.companyLine || profile.companyLegalName, `NMLS #${profile.nmlsId}`].filter(Boolean).join(' · '),
-    loContact: [profile.phone, profile.email].filter(Boolean).join(' · '),
+    brandColor: brand.brandColor,
+    brandOn: brand.brandOn,
+    logoUrl: brand.logoUrl,
+    loName: brand.loName,
+    loLine: brand.loLine,
+    loContact: brand.loContact,
     agentName: realtor?.name ?? null,
     agentLine: realtor ? [realtor.brokerage, realtor.phone, realtor.email].filter(Boolean).join(' · ') || null : null,
-    complianceLine: `${profile.companyLegalName}${profile.companyNmlsId ? `, NMLS #${profile.companyNmlsId}` : ''}. ${equalHousingLabel(profile.equalHousingVariant)}.`,
+    complianceLine: brand.complianceLine,
   };
 }

@@ -4,6 +4,7 @@
  */
 
 export const RENTCAST_SALE_LISTINGS_ENDPOINT = 'https://api.rentcast.io/v1/listings/sale';
+export const RENTCAST_MARKETS_ENDPOINT = 'https://api.rentcast.io/v1/markets';
 
 export interface RentCastRecordDraft {
   bedrooms: number | null;
@@ -12,12 +13,32 @@ export interface RentCastRecordDraft {
   yearBuilt: number | null;
   hoaMonthly: number | null;
   annualPropertyTax: number | null;
+  propertyType?: string | null;
+  lotSize?: number | null;
+  stories?: number | null;
+  garageSpaces?: number | null;
+  pool?: boolean | null;
+}
+
+/** ZIP-level sale and rental statistics from GET /v1/markets. */
+export interface RentCastMarketDraft {
+  zipCode: string;
+  medianPrice: number | null;
+  medianPricePerSqft: number | null;
+  medianDaysOnMarket: number | null;
+  totalListings: number | null;
+  medianRent: number | null;
+  asOf: string | null;
 }
 
 export interface RentCastListingDraft {
   listPrice: number | null;
+  mlsNumber: string | null;
   hoaMonthly: number | null;
   status: string | null;
+  daysOnMarket?: number | null;
+  propertyType?: string | null;
+  lotSize?: number | null;
   agentName: string | null;
   agentPhone: string | null;
   agentEmail: string | null;
@@ -77,6 +98,7 @@ export function parseRentCastRecord(body: unknown): RentCastRecordDraft | null {
     yearBuilt: num(first.yearBuilt),
     hoaMonthly: hoaFee(first),
     annualPropertyTax: latestPropertyTax(first.propertyTaxes),
+    ...recordFeatures(first),
   };
 }
 
@@ -89,8 +111,12 @@ export function parseRentCastSaleListing(body: unknown): RentCastListingDraft | 
   const office = isRecord(listing.listingOffice) ? listing.listingOffice : {};
   return {
     listPrice: positive(listing.price),
+    mlsNumber: str(listing.mlsNumber, 24),
     hoaMonthly: hoaFee(listing),
     status: str(listing.status, 40),
+    daysOnMarket: num(listing.daysOnMarket),
+    propertyType: str(listing.propertyType, 40),
+    lotSize: positive(listing.lotSize),
     agentName: str(agent.name, 80),
     agentPhone: str(agent.phone, 24),
     agentEmail: str(agent.email, 120),
@@ -102,5 +128,52 @@ export function buildSaleListingUrl(queryAddress: string): string {
   const url = new URL(RENTCAST_SALE_LISTINGS_ENDPOINT);
   url.searchParams.set('address', queryAddress);
   url.searchParams.set('limit', '5');
+  return url.toString();
+}
+
+function recordFeatures(record: Record<string, unknown>) {
+  const features = isRecord(record.features) ? record.features : {};
+  const garage = num(features.garageSpaces);
+  return {
+    propertyType: str(record.propertyType, 40),
+    lotSize: positive(record.lotSize),
+    stories: positive(features.floorCount),
+    garageSpaces: garage !== null ? garage : features.garage === false ? 0 : null,
+    pool: typeof features.pool === 'boolean' ? features.pool : null,
+  };
+}
+
+function isoDate(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value.trim());
+  return match ? match[1] : null;
+}
+
+/** Latest ZIP statistics. Null when RentCast has neither sale nor rental data. */
+export function parseRentCastMarket(body: unknown): RentCastMarketDraft | null {
+  if (!isRecord(body)) return null;
+  const zipCode = typeof body.zipCode === 'string' && /^\d{5}$/.test(body.zipCode) ? body.zipCode : null;
+  if (!zipCode) return null;
+  const sale = isRecord(body.saleData) ? body.saleData : {};
+  const rental = isRecord(body.rentalData) ? body.rentalData : {};
+  const draft: RentCastMarketDraft = {
+    zipCode,
+    medianPrice: positive(sale.medianPrice),
+    medianPricePerSqft: positive(sale.medianPricePerSquareFoot),
+    medianDaysOnMarket: positive(sale.medianDaysOnMarket),
+    totalListings: positive(sale.totalListings),
+    medianRent: positive(rental.medianRent),
+    asOf: isoDate(sale.lastUpdatedDate) ?? isoDate(rental.lastUpdatedDate),
+  };
+  const any = [draft.medianPrice, draft.medianPricePerSqft, draft.medianDaysOnMarket, draft.medianRent].some((v) => v !== null);
+  return any ? draft : null;
+}
+
+/** Latest month only; the flyer does not chart history. */
+export function buildMarketUrl(zipCode: string): string {
+  const url = new URL(RENTCAST_MARKETS_ENDPOINT);
+  url.searchParams.set('zipCode', zipCode);
+  url.searchParams.set('dataType', 'All');
+  url.searchParams.set('historyRange', '1');
   return url.toString();
 }

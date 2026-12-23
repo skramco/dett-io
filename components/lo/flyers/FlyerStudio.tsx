@@ -1,8 +1,11 @@
 'use client';
 
+import { FLYER_AGENT_INSIGHTS_NOTE } from '@/lib/realtor/copy';
 import { Box, Typography } from '@mui/material';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { QrCodePanel } from '@/components/lo/QrCodePanel';
+import { PrintPhotoPicker } from '@/components/lo/flyers/PrintPhotoPicker';
+import type { PrintPhotoChoice } from '@/lib/lo/flyerPhotoRoles';
 import { EditorCard, FieldHelp, FieldLabel, FlowButton, LoLegalLine, Note, editorColors, editorInputSx } from '@/components/lo/editor/ui';
 import { FREE_FLYERS_PER_NMLS, PAGE_COST_CENTS, PAGE_COST_DOLLARS, PROPERTY_PAGE_LIFE_DAYS } from '@/lib/lo/editorPlan';
 import { UPGRADE_PROMPTS } from '@/lib/lo/tier';
@@ -11,17 +14,25 @@ import {
   FLYER_DEFAULT_DOWN_PAYMENT_PERCENT,
   FLYER_REALTOR_BIO_MAX,
   FLYER_MAX_PHOTOS,
+  FLYER_PRINT_PHOTOS,
   FLYER_RESPA_ATTESTATION,
+  flyerPrintPhotos,
   sanitizeFlyer,
   type FlyerData,
 } from '@/lib/lo/flyer';
-import { loPropertyPageUrl } from '@/lib/lo/publicUrls';
+import { loPropertyPagePath, loPropertyPageUrl } from '@/lib/lo/publicUrls';
 
 export interface FlyerListItem {
   id: string;
   address: string;
+  mlsNumber: string | null;
   publishedAt: string;
   expiresAt: string;
+  photos: string[];
+  /** Page one picks as saved; empty means the first three. */
+  printPhotos: string[];
+  printGallery: boolean;
+  galleryPhotos: string[];
 }
 
 type NumberField =
@@ -37,11 +48,18 @@ type NumberField =
 
 interface FormState {
   address: string;
+  mlsNumber: string;
   numbers: Record<NumberField, string>;
   headline: string;
   photos: string[];
   listingPhotos: string[];
   realtor: { name: string; brokerage: string; license: string; phone: string; email: string; photoUrl: string; bio: string };
+  /** Photos for page one of the printed flyer, at most FLYER_PRINT_PHOTOS. */
+  printPhotos: string[];
+  printGallery: boolean;
+  galleryPhotos: string[];
+  /** RentCast extras from the lookup, kept as they came. */
+  extras: Pick<FlyerData, 'details' | 'market'>;
 }
 
 const NUMBER_FIELDS: { key: NumberField; label: string; help?: string }[] = [
@@ -59,6 +77,7 @@ const NUMBER_FIELDS: { key: NumberField; label: string; help?: string }[] = [
 function emptyForm(address = ''): FormState {
   return {
     address,
+    mlsNumber: '',
     numbers: {
       listPrice: '',
       annualPropertyTax: '',
@@ -74,6 +93,10 @@ function emptyForm(address = ''): FormState {
     photos: [],
     listingPhotos: [],
     realtor: { name: '', brokerage: '', license: '', phone: '', email: '', photoUrl: '', bio: '' },
+    printPhotos: [],
+    printGallery: false,
+    galleryPhotos: [],
+    extras: { details: null, market: null },
   };
 }
 
@@ -83,7 +106,12 @@ function formFromDraft(draft: FlyerData): FormState {
     const value = draft[field.key];
     if (value !== null) base.numbers[field.key] = String(value);
   }
+  base.mlsNumber = draft.mlsNumber ?? '';
   base.headline = draft.headline ?? '';
+  base.extras = { details: draft.details, market: draft.market };
+  base.printPhotos = flyerPrintPhotos(draft);
+  base.printGallery = draft.printGallery;
+  base.galleryPhotos = draft.galleryPhotos;
   base.photos = [...draft.photos];
   base.listingPhotos = draft.photoSource === 'listing' ? [...draft.photos] : [];
   if (draft.realtor) {
@@ -104,11 +132,16 @@ function flyerFromForm(form: FormState): FlyerData | null {
   const fromListing = form.photos.some((photo) => form.listingPhotos.includes(photo));
   return sanitizeFlyer({
     address: form.address,
+    mlsNumber: form.mlsNumber,
     ...form.numbers,
     headline: form.headline,
     photos: form.photos,
     photoSource: fromListing ? 'listing' : 'upload',
     realtor: form.realtor.name.trim() ? form.realtor : null,
+    printPhotos: form.printPhotos,
+    printGallery: form.printGallery,
+    galleryPhotos: form.galleryPhotos,
+    ...form.extras,
   });
 }
 
@@ -164,6 +197,11 @@ export function FlyerStudio({
   const [balance, setBalance] = useState(creditCents);
   const [freeLeft, setFreeLeft] = useState(initialFreeLeft);
   const [openQr, setOpenQr] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  /** The published flyer whose print photos and page 2 are being edited. */
+  const [editing, setEditing] = useState<({ id: string } & PrintPhotoChoice) | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const realtorInput = useRef<HTMLInputElement>(null);
 
@@ -211,7 +249,13 @@ export function FlyerStudio({
       const room = FLYER_MAX_PHOTOS - form.photos.length;
       const urls: string[] = [];
       for (const file of files.slice(0, Math.max(0, room))) urls.push(await uploadImage(file));
-      setForm((current) => (current ? { ...current, photos: [...current.photos, ...urls].slice(0, FLYER_MAX_PHOTOS) } : current));
+      setForm((current) => {
+        if (!current) return current;
+        const photos = [...current.photos, ...urls].slice(0, FLYER_MAX_PHOTOS);
+        // New uploads fill any open print slots.
+        const printPhotos = [...current.printPhotos, ...urls.filter((url) => photos.includes(url))].slice(0, FLYER_PRINT_PHOTOS);
+        return { ...current, photos, printPhotos: photos.filter((p) => printPhotos.includes(p)) };
+      });
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'That upload did not finish.');
     } finally {
@@ -284,7 +328,11 @@ export function FlyerStudio({
     const photos = [...form.photos];
     const [photo] = photos.splice(index, 1);
     if (toFront) photos.unshift(photo);
-    update({ photos });
+    update({
+      photos,
+      printPhotos: toFront ? form.printPhotos : form.printPhotos.filter((p) => p !== photo),
+      galleryPhotos: form.galleryPhotos.filter((p) => p !== photo),
+    });
   }
 
   async function publish() {
@@ -311,7 +359,17 @@ export function FlyerStudio({
       const published = new Date();
       const expires = new Date(published.getTime() + PROPERTY_PAGE_LIFE_DAYS * 24 * 60 * 60 * 1000);
       setFlyers((current) => [
-        { id: json.pageId!, address: flyer.address, publishedAt: published.toISOString(), expiresAt: expires.toISOString() },
+        {
+          id: json.pageId!,
+          address: flyer.address,
+          mlsNumber: flyer.mlsNumber,
+          publishedAt: published.toISOString(),
+          expiresAt: expires.toISOString(),
+          photos: flyer.photos,
+          printPhotos: flyer.printPhotos,
+          printGallery: flyer.printGallery,
+          galleryPhotos: flyer.galleryPhotos,
+        },
         ...current,
       ]);
       if (json.charged === 'credit') setBalance((current) => current - PAGE_COST_CENTS);
@@ -324,6 +382,75 @@ export function FlyerStudio({
       setError('That flyer did not publish. Try again shortly.');
     } finally {
       setBusy(null);
+    }
+  }
+
+  function startEdit(item: FlyerListItem) {
+    if (editing?.id === item.id) {
+      setEditing(null);
+      return;
+    }
+    setEditing({ id: item.id, printPhotos: flyerPrintPhotos(item), printGallery: item.printGallery, galleryPhotos: item.galleryPhotos });
+  }
+
+  async function saveEdit() {
+    if (!editing) return;
+    setSavingEdit(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/lo/flyers/${encodeURIComponent(editing.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ printPhotos: editing.printPhotos, printGallery: editing.printGallery, galleryPhotos: editing.galleryPhotos }),
+      });
+      const json = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; printPhotos?: string[]; printGallery?: boolean; galleryPhotos?: string[] } | null;
+      if (!response.ok || !json?.ok) {
+        setError(json?.error ?? 'Those print settings were not saved. Try again shortly.');
+        return;
+      }
+      const id = editing.id;
+      setFlyers((current) =>
+        current.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                printPhotos: json.printPhotos ?? editing.printPhotos,
+                printGallery: json.printGallery ?? editing.printGallery,
+                galleryPhotos: json.galleryPhotos ?? editing.galleryPhotos,
+              }
+            : item,
+        ),
+      );
+      setEditing(null);
+      setNotice('Saved. The printable flyer uses your new photos.');
+    } catch {
+      setError('Those print settings were not saved. Try again shortly.');
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function deleteFlyer(id: string) {
+    setDeleting(id);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/lo/flyers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const json = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      // 404 means it is already gone, so drop it from the list too.
+      if (!response.ok && response.status !== 404) {
+        setError(json?.error ?? 'That flyer was not deleted. Try again shortly.');
+        return;
+      }
+      setFlyers((current) => current.filter((item) => item.id !== id));
+      if (openQr === id) setOpenQr(null);
+      setConfirmDelete(null);
+      setNotice('Flyer deleted. Its link and QR code now open your page.');
+    } catch {
+      setError('That flyer was not deleted. Try again shortly.');
+    } finally {
+      setDeleting(null);
     }
   }
 
@@ -449,6 +576,20 @@ export function FlyerStudio({
             </Box>
 
             <Box sx={{ mt: 2 }}>
+              <FieldLabel htmlFor="flyer-mls">MLS # (optional)</FieldLabel>
+              <Box
+                component="input"
+                id="flyer-mls"
+                maxLength={24}
+                value={form.mlsNumber}
+                placeholder="2245187"
+                onChange={(event: ChangeEvent<HTMLInputElement>) => update({ mlsNumber: event.target.value })}
+                sx={editorInputSx}
+              />
+              <FieldHelp>Shown on the flyer and in its link, so searches for the MLS number can find it.</FieldHelp>
+            </Box>
+
+            <Box sx={{ mt: 2 }}>
               <FieldLabel htmlFor="flyer-headline">Headline (optional)</FieldLabel>
               <Box
                 component="input"
@@ -465,28 +606,23 @@ export function FlyerStudio({
               Photos
             </Typography>
             <FieldHelp>
-              The first photo is the main one. Listing photos come from the listing service; remove any you don&apos;t want, or upload the
-              agent&apos;s own.
+              Listing photos come from the listing service; remove any you don&apos;t want, or upload the agent&apos;s own. The main photo also leads the live page.
             </FieldHelp>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1.5 }}>
-              {form.photos.map((photo, index) => (
-                <Box key={photo} sx={{ position: 'relative', width: 120 }}>
-                  <Box component="img" src={photo} alt={`Photo ${index + 1}`} sx={{ width: 120, height: 90, objectFit: 'cover', borderRadius: '6px', display: 'block' }} />
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
-                    {index > 0 ? (
-                      <FlowButton kind="text" size="sm" type="button" onClick={() => movePhoto(index, true)} sx={{ px: 0.5, minWidth: 0 }}>
-                        Make main
-                      </FlowButton>
-                    ) : (
-                      <Box sx={{ fontSize: 12, color: editorColors.muted, pt: 0.75 }}>Main</Box>
-                    )}
-                    <FlowButton kind="text" size="sm" type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => movePhoto(index, false)} sx={{ px: 0.5, minWidth: 0 }}>
-                      Remove
-                    </FlowButton>
-                  </Box>
-                </Box>
-              ))}
-            </Box>
+            <PrintPhotoPicker
+              photos={form.photos}
+              value={{ printPhotos: form.printPhotos, printGallery: form.printGallery, galleryPhotos: form.galleryPhotos }}
+              onChange={(next) => {
+                // The print main photo also leads the live page.
+                const main = next.printPhotos[0];
+                const photos = main ? [main, ...form.photos.filter((p) => p !== main)] : form.photos;
+                update({ ...next, photos });
+              }}
+              extra={(photo, index) => (
+                <FlowButton kind="text" size="sm" type="button" aria-label={`Remove photo ${index + 1}`} onClick={() => movePhoto(index, false)} sx={{ px: 0.5, minWidth: 0, mt: 0.25 }}>
+                  Remove
+                </FlowButton>
+              )}
+            />
             <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(event) => void addPhotos(event)} />
             <FlowButton
               kind="secondary"
@@ -561,6 +697,7 @@ export function FlyerStudio({
                 onChange={(event: ChangeEvent<HTMLTextAreaElement>) => update({ realtor: { ...form.realtor, bio: event.target.value } })}
                 sx={{ ...editorInputSx, height: 'auto', py: 1.25, resize: 'vertical' }}
               />
+              <FieldHelp>{FLYER_AGENT_INSIGHTS_NOTE}</FieldHelp>
             </Box>
 
             {needsAttestation ? (
@@ -590,7 +727,10 @@ export function FlyerStudio({
       <EditorCard title="Your flyers" sub={flyers.length ? undefined : 'Flyers you publish show up here with their QR codes.'}>
         {flyers.map((item) => {
           const expired = Date.parse(item.expiresAt) <= now;
-          const url = loPropertyPageUrl(slug, item.id);
+          const url = loPropertyPageUrl(slug, item.id, item);
+          const path = loPropertyPagePath(slug, item.id, item);
+          // QR codes keep the short id link: fewer modules, easier scans. It redirects to the readable URL.
+          const qrUrl = loPropertyPageUrl(slug, item.id);
           return (
             <Box key={item.id} sx={{ py: 1.75, borderTop: `1px solid ${editorColors.line}`, '&:first-of-type': { borderTop: 0, pt: 0 } }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -602,23 +742,75 @@ export function FlyerStudio({
                       : `Live through ${formatDate(item.expiresAt)}`}
                   </Typography>
                 </Box>
-                {expired ? null : (
-                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                    <FlowButton kind="secondary" size="sm" href={`/lo/${slug}/p/${item.id}`} target="_blank" rel="noopener">
-                      Open
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                  {expired ? null : (
+                    <>
+                      <FlowButton kind="secondary" size="sm" href={path} target="_blank" rel="noopener">
+                        Open
+                      </FlowButton>
+                      <FlowButton kind="secondary" size="sm" href={`${path}/print`} target="_blank" rel="noopener">
+                        Print
+                      </FlowButton>
+                      <FlowButton kind="text" size="sm" type="button" onClick={() => setOpenQr(openQr === item.id ? null : item.id)}>
+                        {openQr === item.id ? 'Hide QR' : 'QR code'}
+                      </FlowButton>
+                    </>
+                  )}
+                  {expired || item.photos.length === 0 ? null : (
+                    <FlowButton kind="text" size="sm" type="button" aria-expanded={editing?.id === item.id} onClick={() => startEdit(item)}>
+                      {editing?.id === item.id ? 'Close editor' : 'Edit flyer'}
                     </FlowButton>
-                    <FlowButton kind="secondary" size="sm" href={`/lo/${slug}/p/${item.id}/print`} target="_blank" rel="noopener">
-                      Print
+                  )}
+                  <FlowButton
+                    kind="text"
+                    size="sm"
+                    type="button"
+                    disabled={deleting !== null}
+                    onClick={() => setConfirmDelete(confirmDelete === item.id ? null : item.id)}
+                  >
+                    Delete
+                  </FlowButton>
+                </Box>
+              </Box>
+              {confirmDelete === item.id ? (
+                <Box
+                  role="alert"
+                  sx={{ mt: 1.5, p: 1.5, border: `1px solid ${editorColors.bad}`, borderRadius: 1, display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}
+                >
+                  <Typography sx={{ fontSize: 14, flex: '1 1 260px' }}>
+                    Delete this flyer for good? Its link and QR code will open your page instead. The free flyer or $
+                    {PAGE_COST_DOLLARS} of credit it used is not refunded.
+                  </Typography>
+                  <FlowButton size="sm" type="button" disabled={deleting === item.id} onClick={() => void deleteFlyer(item.id)}>
+                    {deleting === item.id ? 'Deleting…' : 'Delete flyer'}
+                  </FlowButton>
+                  <FlowButton kind="text" size="sm" type="button" disabled={deleting === item.id} onClick={() => setConfirmDelete(null)}>
+                    Keep it
+                  </FlowButton>
+                </Box>
+              ) : null}
+              {editing?.id === item.id ? (
+                <Box sx={{ mt: 1.5, p: 1.5, border: `1px solid ${editorColors.line}`, borderRadius: 1 }}>
+                  <Typography sx={{ fontWeight: 700, fontSize: 15 }}>Printed flyer photos</Typography>
+                  <PrintPhotoPicker
+                    photos={item.photos}
+                    value={editing}
+                    onChange={(next) => setEditing({ ...editing, ...next })}
+                  />
+                  <FieldHelp>Changes are free and keep the same expiry date.</FieldHelp>
+                  <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
+                    <FlowButton size="sm" type="button" disabled={savingEdit} onClick={() => void saveEdit()}>
+                      {savingEdit ? 'Saving…' : 'Save'}
                     </FlowButton>
-                    <FlowButton kind="text" size="sm" type="button" onClick={() => setOpenQr(openQr === item.id ? null : item.id)}>
-                      {openQr === item.id ? 'Hide QR' : 'QR code'}
+                    <FlowButton kind="text" size="sm" type="button" disabled={savingEdit} onClick={() => setEditing(null)}>
+                      Cancel
                     </FlowButton>
                   </Box>
-                )}
-              </Box>
+                </Box>
+              ) : null}
               {openQr === item.id && !expired ? (
                 <Box sx={{ mt: 1.5 }}>
-                  <QrCodePanel url={withQrSource(url)} fileBase={`dett-${slug}-flyer-${item.id.slice(0, 8)}`} caption={url} />
+                  <QrCodePanel url={withQrSource(qrUrl)} fileBase={`dett-${slug}-flyer-${item.id.slice(0, 8)}`} caption={url} />
                 </Box>
               ) : null}
             </Box>

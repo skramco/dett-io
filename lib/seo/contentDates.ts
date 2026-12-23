@@ -21,7 +21,7 @@ export const calculatorLastUpdated: Record<string, string> = {
   'cash-out-refi': '2026-11-30',
   'recast-vs-refi': '2026-11-30',
   'loan-timeline': '2026-11-30',
-  payoff: '2026-11-30',
+  payoff: '2026-12-18', // shorter auto-loan terms in the Loan Term dropdown
   'interest-sensitivity': '2026-11-30',
   amortization: '2026-11-30',
   dti: '2026-10-18',

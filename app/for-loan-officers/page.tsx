@@ -34,6 +34,7 @@ import {
   AUTO_RENEWAL_AGREE_LABEL,
   BASE_MONTH_DOLLARS,
   BASE_YEAR_DOLLARS,
+  YEARLY_DISCOUNT_PERCENT,
   BRANDING_ADDON_NAME,
   BRANDING_ADDON_SUBLINE,
   CREDIT_POLICY_SENTENCE,
@@ -51,6 +52,7 @@ import {
   PROPERTY_PAGE_LIFE_DAYS,
   REMOVE_BRAND_DOLLARS,
 } from '@/lib/lo/editorPlan';
+import { SAMPLE_FLYER_PATH } from '@/lib/lo/sampleFlyer';
 
 const NO_CARD_LINE = 'Start free. No credit card needed.';
 
@@ -104,6 +106,7 @@ const included = [
     title: 'Co-branded property flyers',
     body: `Flyers with the listing agent, your calculators prefilled with the home's numbers, and a QR code. Each flyer lasts ${PROPERTY_PAGE_LIFE_DAYS} days.`,
     icon: <HomeWork />,
+    link: { href: SAMPLE_FLYER_PATH, label: 'Try a sample flyer' },
   },
   {
     title: 'Embeddable "Powered by Dett.io"',
@@ -117,7 +120,8 @@ function PageActions({ align }: { align: 'flex-start' | 'center' }) {
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
       spacing={2}
-      sx={{ alignItems: { xs: 'stretch', sm: align }, justifyContent: align }}
+      useFlexGap
+      sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: align, flexWrap: { sm: 'wrap' }, '& .MuiButton-root': { whiteSpace: 'nowrap' } }}
     >
       <Button
         component={Link}
@@ -145,6 +149,15 @@ function PageActions({ align }: { align: 'flex-start' | 'center' }) {
       >
         See an example
       </Button>
+      <Button component={Link} href={SAMPLE_FLYER_PATH} variant="text" size="large">
+        Try a sample flyer
+      </Button>
+      <Typography variant="body2" color="text.secondary" sx={{ alignSelf: 'center', textAlign: 'center' }}>
+        Already have a page?{' '}
+        <Link href="/lo/start" style={{ color: 'inherit', fontWeight: 700 }}>
+          Log in
+        </Link>
+      </Typography>
     </Stack>
   );
 }
@@ -342,6 +355,11 @@ export default function ForLoanOfficersPage() {
                       <Typography variant="body1" color="text.secondary">
                         {item.body}
                       </Typography>
+                      {'link' in item && item.link ? (
+                        <Button component={Link} href={item.link.href} endIcon={<ArrowForward />} sx={{ mt: 1, px: 0 }}>
+                          {item.link.label}
+                        </Button>
+                      ) : null}
                     </CardContent>
                   </Card>
                 </Grid>
@@ -395,9 +413,17 @@ export default function ForLoanOfficersPage() {
                         <Typography component="p" sx={{ fontSize: { xs: 28, md: 36 }, fontWeight: 700, lineHeight: 1.15, m: 0 }}>
                           ${BASE_MONTH_DOLLARS}/month
                         </Typography>
-                        <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
-                          or ${BASE_YEAR_DOLLARS}/year
-                        </Typography>
+                        <Stack direction="row" spacing={1} sx={{ mt: 0.5, justifyContent: 'flex-end', alignItems: 'center' }}>
+                          <Typography variant="body1" color="text.secondary">
+                            or ${BASE_YEAR_DOLLARS}/year
+                          </Typography>
+                          <Chip
+                            label={`Save ${YEARLY_DISCOUNT_PERCENT}%`}
+                            size="small"
+                            color="success"
+                            sx={{ fontWeight: 700 }}
+                          />
+                        </Stack>
                       </Box>
                     </Stack>
                     <Typography variant="body1" color="text.secondary" sx={{ mt: 1.5 }} data-auto-renewal="">

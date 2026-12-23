@@ -243,6 +243,22 @@ describe('guide intro video', () => {
         durationSeconds: 29,
         uploadDate: '2026-12-15',
       },
+      'pay-off-car-loan-early-or-invest': {
+        muxPlaybackId: '601J8s9rYLXJ9eGDQ1QVfeNT9bQU1sRvXxTshs3ZJwOU',
+        title: 'Should I Pay Off My Car Loan Early or Invest the Extra Money?',
+        description:
+          'One labeled household with a $24,000 car loan at a 6.5% example rate compares paying $200 a month extra with investing that money, including interest saved, months to payoff, and whether the bigger payment fits example income and monthly debts.',
+        durationSeconds: 29,
+        uploadDate: '2026-12-18',
+      },
+      'is-a-2-1-buydown-worth-it': {
+        muxPlaybackId: '6zRN5yQdDTJG6p7i021LvGGzYotr9ElIGfHm9BLz5q3s',
+        title: 'Is a 2-1 Buydown Worth It? What the Payment Does After Year Two',
+        description:
+          'One labeled household offered a 2-1 buydown on a $320,000 loan at a 6.75% example note rate sees how the payment starts lower, steps up each year, and returns to the full note payment, what the buydown costs, and whether the full payment fits example income and monthly debts.',
+        durationSeconds: 30,
+        uploadDate: '2026-12-22',
+      },
     } as const;
 
     for (const [slug, video] of Object.entries({
@@ -261,8 +277,8 @@ describe('guide intro video', () => {
       ...Object.keys(batch3Videos),
       ...Object.keys(batch4And5Videos),
     ]);
-    expect(guides).toHaveLength(20);
-    expect(withVideo.size).toBe(20);
+    expect(guides).toHaveLength(22);
+    expect(withVideo.size).toBe(22);
     expect(guides.every((item) => withVideo.has(item.slug))).toBe(true);
     expect(
       guides.every((item) => {
