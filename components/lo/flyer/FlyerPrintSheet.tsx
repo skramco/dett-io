@@ -11,7 +11,7 @@ import {
   FLYER_QR_HEADING,
 } from '@/lib/lo/compliance';
 import { licensedInSentence, temporaryInSentence } from '@/lib/lo/stateFooter';
-import { flyerGalleryPhotos, flyerPrintPhotos, type FlyerData } from '@/lib/lo/flyer';
+import { flyerGalleryPhotos, flyerPrintPhotos, flyerSaleLabel, type FlyerData } from '@/lib/lo/flyer';
 import { aprText, type FlyerScenario, type FlyerScenarioResult } from '@/lib/lo/flyerPayment';
 import { formatCurrency } from '@/lib/format';
 import { RATE_SOURCE, RATES_AS_OF_LABEL } from '@/lib/rates/defaultRates';
@@ -112,6 +112,16 @@ export const FLYER_PRINT_CSS = `
 .fps-fine-text p { margin:0 0 1px; break-inside:avoid; }
 .fps-eho { width:34px; height:auto; flex-shrink:0; display:block; }
 @media print { .fps { width:auto; height:10.98in; } .fps + .fps { margin-top:0; } }
+`;
+
+/** Page around the sheet on the printable flyer pages. */
+export const FLYER_PRINT_PAGE_CSS = `
+@page { size: letter; margin: 0; }
+body { margin: 0; background: #E9ECF1; }
+.flyer-print-button { display:block; margin:16px auto; padding:10px 18px; font:600 14px Inter, system-ui, sans-serif; border-radius:6px; border:1px solid #CDD2DB; background:#fff; cursor:pointer; }
+.flyer-print-frame { padding: 0 0 32px; }
+.flyer-print-frame .fps { box-shadow: 0 4px 24px rgba(11,13,18,.12); }
+@media print { body { background:#fff; } .flyer-print-button { display:none; } .flyer-print-frame { padding:0; } .flyer-print-frame .fps { box-shadow:none; } }
 `;
 
 export const FLYER_PART_COLORS = { pi: 'var(--b)', tax: 'var(--b2)', ins: 'var(--b3)', hoa: 'var(--bi)', pmi: '#E39B2E' };
@@ -228,7 +238,7 @@ export function FlyerPrintSheet({
       <style>{FLYER_PRINT_CSS}</style>
       <div className={`fps-hero${side.length ? '' : ' one'}`}>
         <div className="fps-main" style={main ? { backgroundImage: `url("${main}")` } : undefined}>
-          <div className="fps-chip">FOR SALE</div>
+          <div className="fps-chip">{flyerSaleLabel(flyer)}</div>
           {profile.logoUrl ? (
             <div className="fps-logo">
               <img src={profile.logoUrl} alt="" />

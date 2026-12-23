@@ -19,6 +19,8 @@ import {
  * message, and Dett emails it to the loan officer or listing agent.
  */
 
+const SAMPLE_NOTICE = 'This is a sample. Nothing you type is sent or saved.';
+
 export interface EmailTarget {
   to: FlyerMessageTo;
   /** Full name, e.g. "Ken Smith". */
@@ -27,7 +29,18 @@ export interface EmailTarget {
   mailto: string;
 }
 
-export function useFlyerEmailPopup({ slug, pageId, address }: { slug: string; pageId: string; address: string }) {
+export function useFlyerEmailPopup({
+  slug,
+  pageId,
+  address,
+  sample = false,
+}: {
+  slug: string;
+  pageId: string;
+  address: string;
+  /** The public sample flyer: the form works but nothing is sent. */
+  sample?: boolean;
+}) {
   const [target, setTarget] = useState<EmailTarget | null>(null);
   const onEmail = (next: EmailTarget) => (event: MouseEvent<HTMLElement>) => {
     event.preventDefault();
@@ -36,7 +49,7 @@ export function useFlyerEmailPopup({ slug, pageId, address }: { slug: string; pa
   const dialog = (
     <Dialog open={target !== null} onClose={() => setTarget(null)} maxWidth="sm" fullWidth aria-labelledby="flyer-email-title">
       {target ? (
-        <EmailPopupBody key={`${target.to}:${target.name}`} target={target} slug={slug} pageId={pageId} address={address} onClose={() => setTarget(null)} />
+        <EmailPopupBody key={`${target.to}:${target.name}`} target={target} slug={slug} pageId={pageId} address={address} sample={sample} onClose={() => setTarget(null)} />
       ) : null}
     </Dialog>
   );
@@ -52,12 +65,14 @@ function EmailPopupBody({
   slug,
   pageId,
   address,
+  sample,
   onClose,
 }: {
   target: EmailTarget;
   slug: string;
   pageId: string;
   address: string;
+  sample: boolean;
   onClose: () => void;
 }) {
   const first = firstName(target.name);
@@ -77,6 +92,10 @@ function EmailPopupBody({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!canSend) return;
+    if (sample) {
+      setState('sent');
+      return;
+    }
     setState('sending');
     setError(null);
     try {
@@ -110,7 +129,15 @@ function EmailPopupBody({
       {state === 'sent' ? (
         <Box role="status" sx={{ mt: 2.5 }}>
           <Typography sx={{ fontSize: 16, lineHeight: 1.5 }}>
-            Sent. {first} will reply to <b>{email.trim()}</b>.
+            {sample ? (
+              <>
+                Sample only, so nothing was sent. On a real flyer, {first} gets this message and replies to <b>{email.trim()}</b>.
+              </>
+            ) : (
+              <>
+                Sent. {first} will reply to <b>{email.trim()}</b>.
+              </>
+            )}
           </Typography>
           <Button onClick={onClose} variant="contained" sx={{ mt: 2.5, height: 44, borderRadius: '6px', fontWeight: 700 }}>
             Done
@@ -163,11 +190,17 @@ function EmailPopupBody({
             {state === 'sending' ? 'Sending…' : `Send to ${first}`}
           </Button>
           <Typography sx={{ fontSize: 12.5, color: 'text.secondary', lineHeight: 1.45 }}>
-            {flyerMessageNotice(target.name)}{' '}
-            <Box component="a" href={mailtoHref} sx={{ color: 'inherit' }}>
-              Use your own email app instead
-            </Box>
-            .
+            {sample ? (
+              SAMPLE_NOTICE
+            ) : (
+              <>
+                {flyerMessageNotice(target.name)}{' '}
+                <Box component="a" href={mailtoHref} sx={{ color: 'inherit' }}>
+                  Use your own email app instead
+                </Box>
+                .
+              </>
+            )}
           </Typography>
         </Box>
       )}

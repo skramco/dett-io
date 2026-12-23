@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Box, Typography } from '@mui/material';
 import { Footer } from '@/components/mui/Footer';
@@ -6,6 +7,7 @@ import { Header } from '@/components/mui/Header';
 import { RealtorSignInForm } from '@/components/realtor/RealtorSignInForm';
 import { inter } from '@/lib/fonts/inter';
 import { getRealtorSessionEmail } from '@/lib/realtor/authServer';
+import { SAMPLE_FLYER_PATH } from '@/lib/lo/sampleFlyer';
 import { REALTOR_FREE_LINE, REALTOR_HOW_MATCHED_LINE, REALTOR_NOT_FOR_REFERRALS_LINE, REALTOR_PRIVACY_LINE } from '@/lib/realtor/copy';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +53,9 @@ export default async function RealtorsPage() {
                 </Box>
               ))}
             </Box>
+            <Link href={SAMPLE_FLYER_PATH} style={{ display: 'inline-block', marginTop: 24, color: '#1460B7', fontWeight: 700, textUnderlineOffset: '3px' }}>
+              See a sample flyer
+            </Link>
           </Box>
           <Box>
             <RealtorSignInForm />
