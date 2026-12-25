@@ -259,6 +259,15 @@ describe('guide intro video', () => {
         durationSeconds: 30,
         uploadDate: '2026-12-22',
       },
+      'should-i-refinance-to-a-15-year-mortgage': {
+        muxPlaybackId: 'RiqcLWJpRAu6K101fLhm00lJqFklSg4MEFZpfls01kJJHs',
+        title:
+          'Should I Refinance My 30-Year Mortgage Into a 15-Year Loan? The Higher Payment and the Extra-Payment Alternative',
+        description:
+          'One labeled household with a $310,000 balance and 27 years left compares refinancing into a 15-year loan at a 6.0% example rate with keeping the current loan and paying $585 a month extra, including the higher payment, the closing costs, the total cost, and whether the new payment fits example income and monthly debts.',
+        durationSeconds: 30,
+        uploadDate: '2026-12-25',
+      },
     } as const;
 
     for (const [slug, video] of Object.entries({
@@ -277,8 +286,8 @@ describe('guide intro video', () => {
       ...Object.keys(batch3Videos),
       ...Object.keys(batch4And5Videos),
     ]);
-    expect(guides).toHaveLength(22);
-    expect(withVideo.size).toBe(22);
+    expect(guides).toHaveLength(23);
+    expect(withVideo.size).toBe(23);
     expect(guides.every((item) => withVideo.has(item.slug))).toBe(true);
     expect(
       guides.every((item) => {

@@ -28,6 +28,10 @@ import {
   carLoanPayoffOrInvestGuideFaqs,
 } from '@/lib/guides/carLoanPayoffOrInvestGuideExample';
 import { BUYDOWN_GUIDE_SLUG, buydownGuideFaqs } from '@/lib/guides/buydownGuideExample';
+import {
+  REFINANCE_FIFTEEN_YEAR_GUIDE_SLUG,
+  refinanceFifteenYearGuideFaqs,
+} from '@/lib/guides/refinanceFifteenYearGuideExample';
 import { DEFAULT_RATES, RATES_AS_OF_LABEL, formatRate } from '@/lib/rates/defaultRates';
 
 export interface GuideFaq {
@@ -355,6 +359,7 @@ export const guideFaqs: Record<string, GuideFaq[]> = {
   [HELOC_VS_CASH_OUT_GUIDE_SLUG]: helocVsCashOutGuideFaqs,
   [CAR_LOAN_PAYOFF_OR_INVEST_GUIDE_SLUG]: carLoanPayoffOrInvestGuideFaqs,
   [BUYDOWN_GUIDE_SLUG]: buydownGuideFaqs,
+  [REFINANCE_FIFTEEN_YEAR_GUIDE_SLUG]: refinanceFifteenYearGuideFaqs,
   'true-monthly-mortgage-payment': [
     { question: 'What is included in a monthly mortgage payment?', answer: 'A full mortgage payment includes principal, interest, property taxes, homeowners insurance (PITI), plus potentially PMI, HOA fees, and supplemental costs. The true cost is typically 40-60% higher than principal and interest alone.' },
     { question: 'How much are property taxes on a house?', answer: 'Property taxes vary widely by location, typically 0.5% to 2.5% of home value per year. On a $350,000 home, expect $1,750-$8,750/year or $146-$729/month.' },

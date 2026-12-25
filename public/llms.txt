@@ -44,6 +44,7 @@ Dett.io is a free mortgage education platform built by Knowe LLC. It provides 20
 - [HELOC vs Cash-Out Refinance](https://dett.io/guides/heloc-vs-cash-out-refinance): Compare a HELOC or home equity loan with a cash-out refinance on one labeled example, with payments checked against income and monthly debts
 - [Pay Off Car Loan Early or Invest](https://dett.io/guides/pay-off-car-loan-early-or-invest): Compare paying extra on a car loan with investing that money on one labeled example, with the bigger payment checked against income and monthly debts
 - [Is a 2-1 Buydown Worth It?](https://dett.io/guides/is-a-2-1-buydown-worth-it): See how a 2-1 buydown payment starts lower, steps up each year, and returns to the full note payment on one labeled example, with the full payment checked against income and monthly debts
+- [Should I Refinance to a 15-Year Mortgage?](https://dett.io/guides/should-i-refinance-to-a-15-year-mortgage): Compare refinancing a 30-year mortgage into a 15-year loan with keeping the current loan and paying extra, on one labeled example, with the higher payment checked against income and monthly debts
 
 ## Glossary
 
