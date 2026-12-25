@@ -78,6 +78,16 @@ import {
   EXAMPLE_FIVE_YEAR_HREF as BUYDOWN_FIVE_YEAR_HREF,
   EXAMPLE_TIMELINE_HREF as BUYDOWN_TIMELINE_HREF,
 } from '@/lib/guides/buydownGuideExample';
+import {
+  DTI_CURRENT_HREF as REFINANCE_FIFTEEN_DTI_CURRENT_HREF,
+  DTI_FIFTEEN_HREF as REFINANCE_FIFTEEN_DTI_FIFTEEN_HREF,
+  EXAMPLE_PAYOFF_HREF as REFINANCE_FIFTEEN_PAYOFF_HREF,
+  EXAMPLE_REFINANCE_HREF as REFINANCE_FIFTEEN_REFINANCE_HREF,
+  REFINANCE_FIFTEEN_YEAR_GUIDE_DESCRIPTION,
+  REFINANCE_FIFTEEN_YEAR_GUIDE_REVIEWED_ISO,
+  REFINANCE_FIFTEEN_YEAR_GUIDE_SLUG,
+  REFINANCE_FIFTEEN_YEAR_GUIDE_TITLE,
+} from '@/lib/guides/refinanceFifteenYearGuideExample';
 
 export interface Guide {
   slug: string;
@@ -715,6 +725,42 @@ export const guides: Guide[] = [
       {
         name: 'DTI check (year 3 and after, full note payment)',
         href: DTI_YEAR3_HREF,
+      },
+    ],
+  },
+  {
+    slug: REFINANCE_FIFTEEN_YEAR_GUIDE_SLUG,
+    title: REFINANCE_FIFTEEN_YEAR_GUIDE_TITLE,
+    description: REFINANCE_FIFTEEN_YEAR_GUIDE_DESCRIPTION,
+    category: 'decision',
+    readTime: '8 min',
+    datePublished: REFINANCE_FIFTEEN_YEAR_GUIDE_REVIEWED_ISO,
+    dateModified: REFINANCE_FIFTEEN_YEAR_GUIDE_REVIEWED_ISO,
+    video: {
+      muxPlaybackId: 'RiqcLWJpRAu6K101fLhm00lJqFklSg4MEFZpfls01kJJHs',
+      title:
+        'Should I Refinance My 30-Year Mortgage Into a 15-Year Loan? The Higher Payment and the Extra-Payment Alternative',
+      description:
+        'One labeled household with a $310,000 balance and 27 years left compares refinancing into a 15-year loan at a 6.0% example rate with keeping the current loan and paying $585 a month extra, including the higher payment, the closing costs, the total cost, and whether the new payment fits example income and monthly debts.',
+      durationSeconds: 30,
+      uploadDate: '2026-12-25',
+    },
+    calculators: [
+      {
+        name: 'Refinance break-even (15-year example)',
+        href: REFINANCE_FIFTEEN_REFINANCE_HREF,
+      },
+      {
+        name: 'Payoff calculator (keep the loan and pay extra)',
+        href: REFINANCE_FIFTEEN_PAYOFF_HREF,
+      },
+      {
+        name: 'DTI check (current loan)',
+        href: REFINANCE_FIFTEEN_DTI_CURRENT_HREF,
+      },
+      {
+        name: 'DTI check (15-year refinance)',
+        href: REFINANCE_FIFTEEN_DTI_FIFTEEN_HREF,
       },
     ],
   },
